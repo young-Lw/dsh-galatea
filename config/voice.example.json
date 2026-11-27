@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "endpoint": "http://127.0.0.1:9880/tts",
+  "referenceAudio": "",
+  "referenceText": "替换为这段参考音频的准确逐字转写"
+}

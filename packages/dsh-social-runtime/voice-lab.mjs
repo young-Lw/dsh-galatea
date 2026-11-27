@@ -1,0 +1,239 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {atomicJson, safePath} from './store.mjs';
+import {VoiceAdapter, voiceFailureCode, wavDuration} from './voice.mjs';
+import {renderCosyPreview} from './cosy-preview.mjs';
+import {resolveVoiceLanguage} from './voice-language.mjs';
+
+const languages = ['zh', 'ja', 'en'];
+const styles = ['warm', 'neutral', 'happy', 'shy', 'soft', 'teasing'];
+const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
+const gptId = 'gpt-sovits';
+const cosyId = 'cosyvoice3';
+
+export class VoiceLabError extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+// The runtime owns the queue, cooldown and delivery acknowledgement for either engine.
+// Only synthesis is dispatched here; the singing pipeline has its own adapter.
+export class ChatVoiceAdapter extends VoiceAdapter {
+  constructor(config, {admin, renderCosy, ...adapterOptions} = {}) {
+    super(config, adapterOptions);
+    this.lab = admin ? new VoiceLab({paths:{admin}, voiceConfig:() => this.config, renderCosy}) : null;
+  }
+  async render(text, options = {}) {
+    options.signal?.throwIfAborted();
+    if (!this.lab) return super.render(text, options);
+    const state = this.lab.catalog();
+    if (!state.chatEngine) throw new Error('聊天语音尚未配置可用的引擎和参考音频');
+    if (state.chatEngine === gptId) {
+      const ref = state.gptRefs.get(state.chatReference);
+      return super.render(text, {...options, registeredReference:ref.id === 'profile' ? undefined : ref});
+    }
+    if (typeof text !== 'string' || !text.trim() || text.length > 160
+        || /https?:\/\/|\[.*\]|```|<\||\|>|[\x00-\x08\x0b-\x1f]/i.test(text)) {
+      throw new Error('语音只接受1–160字纯台词');
+    }
+    const ref = state.cosyRefs.get(state.chatReference);
+    const started = performance.now();
+    this.busy = true;
+    try {
+      const audio = await this.lab.renderCosy(state.cosy, {text, language:options.language ?? resolveVoiceLanguage(text),
+        referencePath:ref.path, signal:options.signal, chat:true});
+      options.signal?.throwIfAborted();
+      return {audio, seconds:wavDuration(audio), style:options.style ?? 'warm'};
+    } finally {
+      this.busy = false;
+      if (options.timing) options.timing.synthesisMs = performance.now() - started;
+    }
+  }
+}
+
+export function chatVoiceEnabled(rt, turnAlreadyAllowed = false) {
+  if (rt.cfg.controls?.voiceEnabled === false) return false;
+  // The existing switch controls permission; synthesis verifies every selected source again.
+  if (rt.cfg.voice?.enabled === true || (turnAlreadyAllowed && rt.cfg.voice?.enabled === undefined)) return true;
+  try { return Boolean(rt.voice?.lab?.catalog().chatEngine); }
+  catch { return false; }
+}
+function readConfig(file) {
+  try {
+    if (fs.statSync(file).size <= 256 * 1024) return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {}
+  return null;
+}
+function localPath(value) {
+  return typeof value === 'string' && path.isAbsolute(value) && !/^[\\/]{2}|[\x00-\x1f]/.test(value)
+    && (process.platform !== 'win32' || /^[a-zA-Z]:[\\/][^:]*$/.test(value));
+}
+function installed(file, directory = false) {
+  if (!localPath(file)) return false;
+  try {
+    const stat = fs.statSync(file);
+    return directory ? stat.isDirectory() : stat.isFile() && stat.size > 0;
+  } catch { return false; }
+}
+function gptEndpoint(endpoint = 'http://127.0.0.1:9880/tts') {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === 'http:' && ['127.0.0.1','localhost','[::1]'].includes(url.hostname)
+      && url.pathname === '/tts' && !url.username && !url.password && !url.search && !url.hash;
+  } catch { return false; }
+}
+function hasProfile(ref) {
+  const file = ref?.referenceAudio;
+  if (typeof file !== 'string' || !file.trim() || typeof ref?.referenceText !== 'string' || !ref.referenceText.trim()) return false;
+  // Existing GPT installations can name a reference relative to the engine's own working directory.
+  return path.isAbsolute(file) ? installed(file) : !/^\w+:|[\x00-\x1f]/.test(file);
+}
+function references(rows, gpt) {
+  const refs = new Map();
+  if (!Array.isArray(rows)) return refs;
+  for (const row of rows) {
+    if (!row || typeof row.id !== 'string' || !idPattern.test(row.id) || refs.has(row.id)
+        || typeof row.label !== 'string' || !row.label.trim() || row.label.length > 80
+        || !installed(row.path) || path.extname(row.path).toLowerCase() !== '.wav') continue;
+    if (gpt && (row.id === 'profile' || !languages.includes(row.language) || typeof row.text !== 'string'
+        || !row.text.trim() || row.text.length > 1000)) continue;
+    refs.set(row.id, row);
+  }
+  return refs;
+}
+const requiredModelFiles = ['cosyvoice3.yaml', 'llm.pt', 'flow.pt', 'hift.pt', 'campplus.onnx',
+  'speech_tokenizer_v3.onnx', 'CosyVoice-BlankEN/config.json', 'CosyVoice-BlankEN/model.safetensors'];
+function cosySetupIssue(cfg) {
+  if (!cfg || cfg.enabled === false) return '请在下方接入 CosyVoice 3 并保存引擎位置。';
+  if (!installed(cfg.python)) return '请选择本机 CosyVoice 环境里的 Python 解释器。';
+  if (!installed(cfg.sourceRoot,true) || !installed(path.join(cfg.sourceRoot,'cosyvoice/cli/cosyvoice.py')))
+    return '源码目录应包含 cosyvoice/cli/cosyvoice.py。';
+  if (!installed(path.join(cfg.sourceRoot,'third_party/Matcha-TTS/matcha'),true)) return '源码缺少 Matcha-TTS 子模块。';
+  if (!installed(cfg.modelDir,true)) return '请选择含 cosyvoice3.yaml 的本机模型目录。';
+  const missing = requiredModelFiles.find(name=>!installed(path.join(cfg.modelDir,name)));
+  if (missing) return '模型目录缺少 ' + missing + '。';
+  if (cfg.packageDir !== undefined && !installed(cfg.packageDir,true)) return '请检查额外 Python 包目录。';
+  if (cfg.cacheDir !== undefined && !localPath(cfg.cacheDir)) return '缓存目录应为本机绝对路径。';
+  if (cfg.device !== undefined && !['cpu','cuda'].includes(cfg.device)) return '请选择 CPU 或 CUDA。';
+  return '';
+}
+function engineView(id, label, refs, reason) {
+  return {id, label, available: !reason, languages: [...languages],
+    references: Array.from(refs.values(), ({id, label}) => ({id, label})), ...(reason ? {reason} : {})};
+}
+
+export class VoiceLab {
+  constructor({paths, settings = () => ({}), voiceConfig, fetcher = fetch, renderCosy = renderCosyPreview}) {
+    this.paths = paths;
+    this.settings = settings;
+    this.voiceConfig = voiceConfig ?? (() => readConfig(paths.deployment)?.voice);
+    this.fetcher = fetcher;
+    this.renderCosy = renderCosy;
+    this.busy = false;
+  }
+  catalog() {
+    const dir = safePath(this.paths.admin, 'voice');
+    const cfg = readConfig(safePath(dir, 'preview-engines.json')) ?? {};
+    const voice = this.voiceConfig();
+    const registered = references(cfg.gptReferences, true);
+    const gptRefs = new Map();
+    if (hasProfile(voice) || styles.some(style => hasProfile(voice?.profiles?.[style]))) {
+      gptRefs.set('profile', {id:'profile', label:'跟随所选语气'});
+    }
+    for (const [id, ref] of registered) gptRefs.set(id, ref);
+    const cosyRefs = references(cfg.cosyvoice3?.references, false);
+    const engines = [
+      engineView(gptId, 'GPT-SoVITS', gptRefs,
+        !voice?.enabled || !gptEndpoint(voice.endpoint) ? '请先配置本机 GPT-SoVITS 的 /tts 接口。'
+        : !gptRefs.size ? '请配置可用的参考音和逐字转写。' : ''),
+      engineView(cosyId, 'CosyVoice 3', cosyRefs,
+        cosySetupIssue(cfg.cosyvoice3) || (!cosyRefs.size ? '请在下方添加一段可用的参考录音。' : '')),
+    ];
+    const defaultFile = safePath(dir, 'preview-default.json');
+    const saved = readConfig(defaultFile);
+    // An unreadable preference must not silently select the first installed speaker.
+    const invalidDefault = fs.existsSync(defaultFile) && (!saved || ![gptId, cosyId].includes(saved.engine));
+    const sharedDefault = Boolean(invalidDefault || saved && Object.hasOwn(saved, 'reference'));
+    const available = engines.filter(e => e.available);
+    const preferred = available.find(e => e.id === saved?.engine);
+    // An explicit pair belongs to a particular voice. Its loss must never borrow another voice.
+    const preview = preferred ?? (sharedDefault ? null : available[0]);
+    const defaultEngine = preview?.id ?? null;
+    const defaultReference = sharedDefault
+      ? preview?.references.find(ref => ref.id === saved?.reference)?.id ?? null
+      : preview?.references[0]?.id ?? null;
+    // Pre-existing preview-only preferences did not authorize a change to QQ.
+    const chat = sharedDefault ? (defaultReference ? preview : null) : available[0];
+    const chatEngine = chat?.id ?? null;
+    const chatReference = sharedDefault ? defaultReference : chat?.references[0]?.id ?? null;
+    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference,
+      defaultFile, voice, cosy: cfg.cosyvoice3, gptRefs, cosyRefs};
+  }
+  snapshot() {
+    const {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference} = this.catalog();
+    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference};
+  }
+  saveDefault(engine, reference) {
+    if (![gptId, cosyId].includes(engine)) throw new VoiceLabError(400, '请选择一个本地试听引擎。');
+    const {engines, defaultFile, sharedDefault} = this.catalog();
+    const selected = engines.find(row => row.id === engine && row.available);
+    if (!selected) throw new VoiceLabError(409, '可用引擎已变化，请刷新后再选择。');
+    if (reference === undefined && sharedDefault) throw new VoiceLabError(409, '请刷新控制台并一起选择聊天参考音。');
+    if (reference !== undefined && !selected.references.some(ref => ref.id === reference)) {
+      throw new VoiceLabError(409, '参考音已变更，请刷新后重新选择。');
+    }
+    try {
+      fs.mkdirSync(path.dirname(defaultFile), {recursive:true});
+      atomicJson(defaultFile, {engine, reference});
+    } catch { throw new VoiceLabError(500, '无法保存本机试听偏好，请检查管理目录。'); }
+    return this.snapshot();
+  }
+  async preview(input, {signal} = {}) {
+    const state = this.catalog();
+    if (!state.engines.some(engine => engine.available)) throw new VoiceLabError(503, '还没有配置可用的本机试听引擎。');
+    if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k =>
+        !['engine','reference','language','text','style'].includes(k))) throw new VoiceLabError(400, '试听参数无效。');
+    const {text, style = 'warm', language: choice = 'auto'} = input;
+    if (typeof text !== 'string' || !text.trim() || text.length > 120 || /https?:\/\/|\[.*\]|```|<\||\|>|[\x00-\x08\x0b-\x1f]/i.test(text)
+        || !styles.includes(style) || !(choice === 'auto' || languages.includes(choice))) throw new VoiceLabError(400, '请填写 1–120 字纯台词，并选择支持的语言与语气。');
+    const language = choice === 'auto' ? resolveVoiceLanguage(text) : choice;
+    const legacy = !['engine','reference','language'].some(k => Object.hasOwn(input, k));
+    const id = input.engine === undefined ? (legacy ? gptId : state.defaultEngine) : input.engine;
+    const engine = state.engines.find(row => row.id === id);
+    if (!engine) throw new VoiceLabError(400, '未知的试听引擎。');
+    if (!engine.available) throw new VoiceLabError(503, engine.reason);
+    const refs = id === gptId ? state.gptRefs : state.cosyRefs;
+    const selectedId = input.reference === undefined
+      ? (id === state.defaultEngine && !legacy ? state.defaultReference : refs.keys().next().value) : input.reference;
+    const ref = refs.get(selectedId);
+    if (!ref) throw new VoiceLabError(400, '参考音已变更，请刷新后重新选择。');
+    if (id === gptId && selectedId === 'profile' && !hasProfile(state.voice.profiles?.[style] ?? state.voice)) {
+      throw new VoiceLabError(409, '此语气的参考音或转写不可用，请选择其他语气或参考音。');
+    }
+    if (this.busy) throw new VoiceLabError(409, '上一段语音仍在生成。');
+    this.busy = true;
+    try {
+      signal?.throwIfAborted();
+      if (id === cosyId) return await this.renderCosy(state.cosy, {text, language, referencePath:ref.path, signal});
+      return await this.gptPreview(state.voice, ref, {text, style, language, signal});
+    } catch (err) {
+      if (err instanceof VoiceLabError || Number.isInteger(err?.statusCode) && err?.name === 'CosyPreviewError') throw err;
+      if (signal?.aborted) throw new VoiceLabError(409, '本次试听已取消。');
+      if (id === gptId) {
+        const code = voiceFailureCode(err);
+        if (code === 'TTS_UNAVAILABLE') throw new VoiceLabError(503, '无法连接 GPT-SoVITS，请先启动本机服务。');
+        if (code === 'TTS_TIMEOUT') throw new VoiceLabError(504, 'GPT-SoVITS 生成超时，请缩短台词后再试。');
+      }
+      throw new VoiceLabError(502, engine.label + ' 生成试听失败，请检查本机引擎和参考音。');
+    } finally { this.busy = false; }
+  }
+  async gptPreview(voice, ref, {text, style, language, signal}) {
+    const config = {...voice, parameters:{...voice.parameters, speed_factor:this.settings()?.ttsSpeed ?? voice.parameters?.speed_factor}};
+    const {audio} = await new VoiceAdapter(config, {fetcher:this.fetcher}).synthesize(text, {
+      style, signal, language, registeredReference:ref.id === 'profile' ? undefined : ref,
+    });
+    return audio;
+  }
+}

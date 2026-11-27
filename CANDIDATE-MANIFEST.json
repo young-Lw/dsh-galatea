@@ -1,0 +1,1583 @@
+{
+  "format": 1,
+  "kind": "local-install-candidate",
+  "private": true,
+  "packageVersion": "1.70.15",
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "0d939d2eac6cf5d4a548eaa748fc2edfa7d2312eaf90f03f1c7b1c21c65d22b6",
+      "bytes": 1065
+    },
+    {
+      "path": "README.md",
+      "sha256": "2c685cac71ef3a395dfd48a629724bb94b0fe091f4f87bd04ea5d9961cdc9fc5",
+      "bytes": 5341
+    },
+    {
+      "path": "config/asr.example.json",
+      "sha256": "c121e3b5e3a0b68dcd32a260734cfc56520afb9b86b40510f2cd7640d11b8e42",
+      "bytes": 66
+    },
+    {
+      "path": "config/music-tools.example.json",
+      "sha256": "9b4c125c02ea642a6a110ded3507751231bd7377fbdcdce962605373c4275d6d",
+      "bytes": 83
+    },
+    {
+      "path": "config/release/console-host.example.json",
+      "sha256": "a913af2218bb1efd46e8e150ec782930f4be90d44ac93392234fc0e2def73dc3",
+      "bytes": 76
+    },
+    {
+      "path": "config/release/deployment.example.json",
+      "sha256": "609b28007ffaeaea3968495a839106e5cc0c353e542a2bbb6f5823efe0ccd2be",
+      "bytes": 379
+    },
+    {
+      "path": "config/release/windows-host/package-lock.json",
+      "sha256": "37b78d31af48162913e0f3bf27a58d71b99cd7f7f49b87ba1155c58252b5bbfe",
+      "bytes": 408129
+    },
+    {
+      "path": "config/release/windows-host/package.json",
+      "sha256": "ae312d0f38677b6910aecfda4111b4c33cb5aca1fccb33c7cf6e863fc4cd1b9a",
+      "bytes": 162
+    },
+    {
+      "path": "config/song-engine.example.json",
+      "sha256": "6f88495e2ce5b963e810cc3a094740fec2242f5dc164a956e1c3769a31880102",
+      "bytes": 195
+    },
+    {
+      "path": "config/video.example.json",
+      "sha256": "d2203e45aeb2b175c5f49c3dc38cb2065b3c191b44842ea871f5c71b3200255e",
+      "bytes": 660
+    },
+    {
+      "path": "config/voice-preview.example.json",
+      "sha256": "cffcd479952729fc78fef3c931ff3e3e34eee273e3a91141881eada2f9a5d3a2",
+      "bytes": 300
+    },
+    {
+      "path": "config/voice.example.json",
+      "sha256": "e18b5afe61b820204db4e5b948e027019290ab1b41b65cfc05210c4ee653e4dd",
+      "bytes": 161
+    },
+    {
+      "path": "console/assets/bundled-companion/atlas.png",
+      "sha256": "414286973e1760cdaacc7f4a5a0f2daa61a3aa15a41e58a35e0c3b606c631542",
+      "bytes": 371917
+    },
+    {
+      "path": "console/assets/bundled-companion/expression-poses.png",
+      "sha256": "1316603c012997d237e243c98859aa556b3607d3539590d3f66f85fd16c57da7",
+      "bytes": 123323
+    },
+    {
+      "path": "console/assets/bundled-companion/geometry.json.gz",
+      "sha256": "6f053e9982c6b6b8a9a5304029a68c824217df225173c35a413f16bfb1d04720",
+      "bytes": 688314
+    },
+    {
+      "path": "console/assets/bundled-companion/idle-play-alt.png",
+      "sha256": "dc1c47c40fc2c1845e8d34ad9c7b3a4f0efc830e6c7783d7cdb2348022d9b4d3",
+      "bytes": 202712
+    },
+    {
+      "path": "console/assets/bundled-companion/idle-play.png",
+      "sha256": "ee0d8e0f4c930b82229fc352b0da01ce73a0e628da88a27ef5b0661fe154f337",
+      "bytes": 249184
+    },
+    {
+      "path": "console/assets/bundled-companion/neutral.png",
+      "sha256": "574336f542596f6d3df8d4467faa6e8fc09af8c7d569f6ade9abd77ffce36bb5",
+      "bytes": 222601
+    },
+    {
+      "path": "console/assets/bundled-companion/overlay-portrait.png",
+      "sha256": "c48e92f397c9db6183341dd7cad1fc943e3a31b0dbad7306785103b7375cbc41",
+      "bytes": 66698
+    },
+    {
+      "path": "console/assets/bundled-companion/overlay-wave.png",
+      "sha256": "b60cd5c5516b1b9b6e36b39acf6ac002b8850319767ad87096aa42c4a793c3c8",
+      "bytes": 89747
+    },
+    {
+      "path": "console/assets/bundled-companion/wry-glints.png",
+      "sha256": "f886c090603784da16a2231554b3d21d3939d17c285749abd661bd3e9e72e95d",
+      "bytes": 328
+    },
+    {
+      "path": "console/companion-art.mjs",
+      "sha256": "5ebbb4cbae3a27458d8a37a1ac7aa4f91e6f49409f0faad35e2d06cc2e474b93",
+      "bytes": 7097
+    },
+    {
+      "path": "console/companion-explanation.mjs",
+      "sha256": "d0be82daa563c2b6fe6635ca447924e71ef9499b3073e3e474ebd444833d84d4",
+      "bytes": 6819
+    },
+    {
+      "path": "console/companion-handbook.mjs",
+      "sha256": "2d2c20ddb18adcf1a07417b908d5833119d84af65054db0ebf08c8e476dc456a",
+      "bytes": 2688
+    },
+    {
+      "path": "console/companion-provider.mjs",
+      "sha256": "f754db1e6e3dad229bcf4efacf23e874c7772f5c3f99e109545019083b1a417b",
+      "bytes": 607
+    },
+    {
+      "path": "console/continuity-availability.mjs",
+      "sha256": "4076863988353b9fad89488cb07d8306d21f0d56391b063222cf0893a4dc6504",
+      "bytes": 852
+    },
+    {
+      "path": "console/cosy-preview.mjs",
+      "sha256": "bd60749bc2e8044b42f8ea92c0fc9dc964a9c79a7993b27bfaf3873ee23edba1",
+      "bytes": 65
+    },
+    {
+      "path": "console/cosy-preview.py",
+      "sha256": "060f3ce9cc4356d5590e0b8415b08949b8c89a743ebe49c1661cc2f9510af441",
+      "bytes": 429
+    },
+    {
+      "path": "console/curiosity-view.mjs",
+      "sha256": "1f3d1a0d3d92b69250a7e99cec6df6e41d0e9a2f82d3917ab093f406a5777b21",
+      "bytes": 4206
+    },
+    {
+      "path": "console/data.mjs",
+      "sha256": "97f87d194a9c06918c7b4fe628580fb5efacc69f554508b39c495c9ed50d2aef",
+      "bytes": 13400
+    },
+    {
+      "path": "console/expansion-view.mjs",
+      "sha256": "b76e5e4287afc35781e4f029f7f456665db164642043adb12aed5435262e0793",
+      "bytes": 9719
+    },
+    {
+      "path": "console/global-settings-view.mjs",
+      "sha256": "13d7032cc2e2a094f04238fbbd8d66d4f21205c9e7f017c6fb4d79aa3fe33941",
+      "bytes": 4157
+    },
+    {
+      "path": "console/group-culture-view.mjs",
+      "sha256": "cb5e0a0de755bc5df7ffffabf171dd6b54494ea194c6e1d311be1589e171edd4",
+      "bytes": 3672
+    },
+    {
+      "path": "console/jukebox-library.mjs",
+      "sha256": "2b14ecf407c045a18ebfde65e610dbc2e6c07347e03619aef7c8977942befded",
+      "bytes": 5038
+    },
+    {
+      "path": "console/jukebox-upload.mjs",
+      "sha256": "ba03432ca5d7b0e5c75b643bf7a7b184a71312b809912b85d91da07557293d82",
+      "bytes": 4935
+    },
+    {
+      "path": "console/jukebox-worker.mjs",
+      "sha256": "20457c6deac2fc0b1018d7006b074b367839ad74b989a200999d1177d1cc3f78",
+      "bytes": 6403
+    },
+    {
+      "path": "console/jukebox.mjs",
+      "sha256": "5638a92daff107ef7f45abff70d64ce1a8c77d3cd3892ab2bb83664de606efa2",
+      "bytes": 13573
+    },
+    {
+      "path": "console/lurking-retry-view.mjs",
+      "sha256": "8c38ef174c2ae6b2c54dd8835d654c0c0afc8fb1f877f78514498c383734d554",
+      "bytes": 1012
+    },
+    {
+      "path": "console/managed-local.mjs",
+      "sha256": "ac84f7b09237887279189d2ede994dd39caaeec1eb2b927a5f244cf2fb692b16",
+      "bytes": 8486
+    },
+    {
+      "path": "console/music-accounts-qq-requirements.txt",
+      "sha256": "8e7e2b7f88745847d604e707c221024b3655a1b7733132598edec4eece81818d",
+      "bytes": 101
+    },
+    {
+      "path": "console/music-accounts.mjs",
+      "sha256": "4f2ee722686167a031e5a14340af5c91eb91989563011604b69be42c2df11fb5",
+      "bytes": 21071
+    },
+    {
+      "path": "console/music-artwork.mjs",
+      "sha256": "407bdfaadfddc9d745343b3ef22dca88a9db55c3de73474fd468019aaf2948a7",
+      "bytes": 2101
+    },
+    {
+      "path": "console/music-bilibili.mjs",
+      "sha256": "1dca821e19d1905177550f75df83e54182695571713df333c0bef60275d2f8f5",
+      "bytes": 6922
+    },
+    {
+      "path": "console/music-credential-vault.ps1",
+      "sha256": "abcedbaabb39f006ab419b9ed42e99017fd078e03a6be4fdba8a01fb10270c61",
+      "bytes": 1173
+    },
+    {
+      "path": "console/music-login-netease.mjs",
+      "sha256": "5efc4fa42e04e05064e4454801ff6d852e378ddfcf360e99be2adbdbd12337a9",
+      "bytes": 13904
+    },
+    {
+      "path": "console/music-login-qq.mjs",
+      "sha256": "fba4147daf7656991bf4668047538a6b16dcacd8ea4705e0da6353e5179e47a7",
+      "bytes": 10923
+    },
+    {
+      "path": "console/music-login-qq.py",
+      "sha256": "300ca6f5b718e595124b58382859fafd65fc29ad1dba3c294625a287f0876543",
+      "bytes": 37270
+    },
+    {
+      "path": "console/music-netease.mjs",
+      "sha256": "69490db26949951b402b0efad5ec49cf96b5168f7b05073958644c104eaaa2e0",
+      "bytes": 6345
+    },
+    {
+      "path": "console/music-qq.mjs",
+      "sha256": "5c360b4b6a29dca1199173087ae11379e0e9fdc4f9c1ad0dc82816afbc279b4d",
+      "bytes": 6383
+    },
+    {
+      "path": "console/music-source-fetch.py",
+      "sha256": "a8b61ed9b494ce84a44d6de93e41a47fb516b51f5ee12c269c9ff2ed345089fc",
+      "bytes": 7579
+    },
+    {
+      "path": "console/music-sources.mjs",
+      "sha256": "1a50a4c620c12c96a970eb1b8d852e72e39e6a7a700b4afd6eee3a02741eeeef",
+      "bytes": 14519
+    },
+    {
+      "path": "console/music-transport.mjs",
+      "sha256": "250e97c0b5e40493629ca57a2b516c1991164ac8c05a33863cde4d929bde6abe",
+      "bytes": 2565
+    },
+    {
+      "path": "console/onebot-view.mjs",
+      "sha256": "aeb8a6c50470eed1124acb986e53c1f131370b4cfded8e3be26f4fbc4d18622f",
+      "bytes": 5833
+    },
+    {
+      "path": "console/paths.mjs",
+      "sha256": "03e83f9ff52bc21f68151b1599dc8a0692badf16c3cd5bde1c1a2e23b02887da",
+      "bytes": 2025
+    },
+    {
+      "path": "console/public/app.js",
+      "sha256": "7ae6ccbb1465974817f1d1854d351bb4527e1326553adc8bfd51c0e7d6384724",
+      "bytes": 12525
+    },
+    {
+      "path": "console/public/companion-guide.css",
+      "sha256": "1409793755dab96b11b4c81b153c947de4383920533974734b86dc042f33253d",
+      "bytes": 11886
+    },
+    {
+      "path": "console/public/companion-guide.js",
+      "sha256": "ea0a8e5fb116915536c95c4ccfb4dca433305491f01ea667e39d03422d66dca7",
+      "bytes": 27364
+    },
+    {
+      "path": "console/public/companion-idle.js",
+      "sha256": "98cefd6bb8cfe897bfde32463400be8057afee96af1033b7cf5547fb166e5ee5",
+      "bytes": 3050
+    },
+    {
+      "path": "console/public/companion-knowledge.js",
+      "sha256": "e2069300982a4d32ed390840b30f5bcd84c14d97ad0fdd22d3379d23479fe48c",
+      "bytes": 68785
+    },
+    {
+      "path": "console/public/companion-private-skin.css",
+      "sha256": "cedde8ab550d246710f8931f34753b2d511fe74e362471eed19ee434d96d9eb1",
+      "bytes": 1052
+    },
+    {
+      "path": "console/public/companion-private-skin.js",
+      "sha256": "43689858687369024439f93757ca4027bb6faa125f11a336b5b73269e8beac8d",
+      "bytes": 25053
+    },
+    {
+      "path": "console/public/companion-settings.js",
+      "sha256": "f786dcf47a9820e848d4a7f57291bed6e644ecc0814ef847713768fcec2741ad",
+      "bytes": 32277
+    },
+    {
+      "path": "console/public/companion-skin.css",
+      "sha256": "a834f132681495e221ec413e6794fe63befd72307660d08b6d247caae6eb06f7",
+      "bytes": 4089
+    },
+    {
+      "path": "console/public/companion-skin.js",
+      "sha256": "0946bc6338f2b709b9dfd71ff28713ece017eeb12245c4cd4feb97794b2514af",
+      "bytes": 5131
+    },
+    {
+      "path": "console/public/companion-stage.css",
+      "sha256": "7d0f932802835744ddf6aff9d485272f5e3ff50060aa84f446ddcbd22a6d130e",
+      "bytes": 12852
+    },
+    {
+      "path": "console/public/companion-topics.js",
+      "sha256": "bdd03bde45a576f40d2730ea4ea71b7a84b969256810e9c87be700fd7c1de8f3",
+      "bytes": 28636
+    },
+    {
+      "path": "console/public/context-renewal.js",
+      "sha256": "92704275d122bd99504e1f6f9496d52140a7e4a6eb8e19e7e191c063e7b69a2d",
+      "bytes": 7129
+    },
+    {
+      "path": "console/public/continuity.css",
+      "sha256": "2808d2e4559c8bed2545e6b0475249f6cea3ee9c22cb661c64f919ae1fcb84d1",
+      "bytes": 2748
+    },
+    {
+      "path": "console/public/continuity.js",
+      "sha256": "3099a3441e0fcc7e35e07a3bc80c55c9f5f7b58ab4d9606b2bd50724c211c8a4",
+      "bytes": 40667
+    },
+    {
+      "path": "console/public/expansion.css",
+      "sha256": "077508b3ead556ffb9d2fb678267b0f448b32d2f516d85a12f16f06376725867",
+      "bytes": 4540
+    },
+    {
+      "path": "console/public/expansion.js",
+      "sha256": "d26c26477afe2bff336dbaf909b189eb91dd5ee797305ac738751b69a9098b87",
+      "bytes": 16963
+    },
+    {
+      "path": "console/public/global-settings.js",
+      "sha256": "b67778d1f9e0204eabae7b56f60a5d94d414932534b58f4610bfafa61582f8dd",
+      "bytes": 8956
+    },
+    {
+      "path": "console/public/help.css",
+      "sha256": "35157ae77307ce9f7480e74e17fa5e2064c33ea55bcd26b2d654805c0c1b03b9",
+      "bytes": 1781
+    },
+    {
+      "path": "console/public/help.js",
+      "sha256": "46ce4cc893a2a77b426157801f7697803ca07fb8b5981c70608078d495243751",
+      "bytes": 27834
+    },
+    {
+      "path": "console/public/icons.svg",
+      "sha256": "4f52da474108ce5d1db14c3ea3622e0aa12572949be170b1cdacd08c7c0a9061",
+      "bytes": 2924
+    },
+    {
+      "path": "console/public/index.html",
+      "sha256": "5de8d181d5cae4ac8680689aa4c2fed853847957ec1770c88c619f2e256e495f",
+      "bytes": 85786
+    },
+    {
+      "path": "console/public/jukebox.css",
+      "sha256": "ab2a0167316405cdbfe22e2a3ed8bdae35c6c291e707e71eb3b4938d16c7f0f5",
+      "bytes": 5128
+    },
+    {
+      "path": "console/public/jukebox.js",
+      "sha256": "b19344ee7256369c83c98543b0b6af10201a73048569930560c54ed47b07cd30",
+      "bytes": 24485
+    },
+    {
+      "path": "console/public/meme-library.css",
+      "sha256": "fed5223f7c3f972b5372dcdef5048cbf3ae5627fe6b18d21dffb6e590c772f30",
+      "bytes": 1813
+    },
+    {
+      "path": "console/public/meme-library.js",
+      "sha256": "c658baeb2392e40bb93032b035caa870996af3c7f1871f2f85eae5e2ce96255a",
+      "bytes": 10163
+    },
+    {
+      "path": "console/public/music-accounts.css",
+      "sha256": "903e8d3a415806edaeca9cd93a8c3186f00c94e689f2c3ab4f457cb7bd87e21f",
+      "bytes": 1958
+    },
+    {
+      "path": "console/public/music-accounts.js",
+      "sha256": "1d2c3c704e016dd25b31bbbe0739b54d8d713831a486e5890c72bbcdee4fc975",
+      "bytes": 11485
+    },
+    {
+      "path": "console/public/onebot.css",
+      "sha256": "fe87151debc0a93edf905ddd878d202d713c667b2f91dd4469837da7a6a8ec0e",
+      "bytes": 1436
+    },
+    {
+      "path": "console/public/onebot.js",
+      "sha256": "730f8d66593d9c6a2034068f79a616abd672631133330791c811dcc13a41a652",
+      "bytes": 6929
+    },
+    {
+      "path": "console/public/people.css",
+      "sha256": "168a3f511b9b4129eb17bbe8b4cb881da1e9b2afb010c393e73f3c385b6a36ad",
+      "bytes": 5943
+    },
+    {
+      "path": "console/public/people.js",
+      "sha256": "02d64f5e8f9c92cc5e93c22a4157e54425c5ca3596b1c214c57414330da9884c",
+      "bytes": 10634
+    },
+    {
+      "path": "console/public/planner.css",
+      "sha256": "fa352df7d21de8c799b476860c69970ed0e7de0ebcef4da8dd0d4cb41eaae030",
+      "bytes": 9353
+    },
+    {
+      "path": "console/public/planner.js",
+      "sha256": "8607baa739721a5f3a035937c33f73ac069997d3e377cb8db4739587fe179afa",
+      "bytes": 18642
+    },
+    {
+      "path": "console/public/qzone.js",
+      "sha256": "03333535e6b68f21ba527aca97592024b9ba1ddfb11f4092739bb42884f000c5",
+      "bytes": 15288
+    },
+    {
+      "path": "console/public/reminders.js",
+      "sha256": "6a79d500eb7aabaaaab78a8ade6151af35b1a71766b23528c8f902021a0f1d31",
+      "bytes": 18826
+    },
+    {
+      "path": "console/public/song-audio.js",
+      "sha256": "42e5561a4e88e9ca9c984451f9ae6f41c8f1ebf12cd83959ddfeea5f35b98a92",
+      "bytes": 3812
+    },
+    {
+      "path": "console/public/song-preview.css",
+      "sha256": "cf31522b7a52e46ceec8f1f4b3a25a1fd9b819877b4c68d0c6c46ac2b380b3ba",
+      "bytes": 1621
+    },
+    {
+      "path": "console/public/song-preview.js",
+      "sha256": "1c11928f8002f371643405cfba6f157fef44a8937df0b29c21fcaa771905007d",
+      "bytes": 6769
+    },
+    {
+      "path": "console/public/styles.css",
+      "sha256": "c4967362f095607f136a8f4f2bc37813c77158e34928024916fee7cfc8ed0836",
+      "bytes": 27298
+    },
+    {
+      "path": "console/public/video.css",
+      "sha256": "4f0caf95828eb94d8d1814a64186e29dba0e303c08e0c76732926bec158cef9c",
+      "bytes": 584
+    },
+    {
+      "path": "console/public/video.js",
+      "sha256": "79864501bfe2a5ddaa57b662093bf880424a886427274b3aee86604caecf51f4",
+      "bytes": 10563
+    },
+    {
+      "path": "console/public/voice-lab.js",
+      "sha256": "6c1407c7125f0a2a1f4b30ff012cc5da6ef1b011b8420c188ce206fdd76b742b",
+      "bytes": 13609
+    },
+    {
+      "path": "console/qq-music-web-browser.mjs",
+      "sha256": "2682de6d7253cd4bb3d5e6c767b48651b413e5073afe99fbf1b0bb4d5f64cb75",
+      "bytes": 10286
+    },
+    {
+      "path": "console/qq-music-web-evidence.mjs",
+      "sha256": "59f793ca13847cd0a0b6b758f684d801423b7de0d9ed54065be1dcb9fa714d93",
+      "bytes": 1359
+    },
+    {
+      "path": "console/qq-music-web-login.mjs",
+      "sha256": "8e34f910ffe934c3a6bdb98396d278b36fba644f1fc27fc8fc2a84d02e846d9e",
+      "bytes": 3686
+    },
+    {
+      "path": "console/qq-song-api.mjs",
+      "sha256": "07d5ee91309b070b0fe635ab8f0e6ca982af4a01164a2b643886a289bdd3d59e",
+      "bytes": 6499
+    },
+    {
+      "path": "console/qzone-reader.mjs",
+      "sha256": "4edf06349ff7a66a6b55d315406e5c54b7d315b9394c9f96f5ae1cd4c19c719e",
+      "bytes": 13034
+    },
+    {
+      "path": "console/relations.mjs",
+      "sha256": "a4d0a7808f013c643a44430515b7c7528090e55e313f5dca2d359b979881a43d",
+      "bytes": 4719
+    },
+    {
+      "path": "console/reminders.mjs",
+      "sha256": "42383c0f781b276b887b3feb05bd7f098dea2822bd6b6ff60e615a9ca0352647",
+      "bytes": 10078
+    },
+    {
+      "path": "console/seed-readiness.mjs",
+      "sha256": "bf9a1bba12c01a3e8d0a3ff743a619ed0a69c354bf72411e61ca53dfeda2738c",
+      "bytes": 3241
+    },
+    {
+      "path": "console/seed-readiness.py",
+      "sha256": "9ee4e8d290b55d1b5dd6204acebf3eefa4b754c0e19efa6c66ec5f32841c48c1",
+      "bytes": 3315
+    },
+    {
+      "path": "console/server.mjs",
+      "sha256": "c02efd4aa5143417d54ac2a7b6ca60fdf1f556e054c3124807c5d10629f3c5b0",
+      "bytes": 31402
+    },
+    {
+      "path": "console/services.mjs",
+      "sha256": "b40accc9c2b9515d529bcd8d877fb8949492dcf8618a539086108a301bbe98c7",
+      "bytes": 9010
+    },
+    {
+      "path": "console/song-length.mjs",
+      "sha256": "f1172424e9afbde4ee547fe8823ecf860873c7bb75e8ad8d528598659ac28282",
+      "bytes": 1362
+    },
+    {
+      "path": "console/song-preview.mjs",
+      "sha256": "5d9a819a3128c71ed4eac7c5d98fa49ac05b7b5172a09a817ef87da1bb8bf82b",
+      "bytes": 13452
+    },
+    {
+      "path": "console/song-source-fetch.py",
+      "sha256": "bf8918ffe748034f97250cfc3de2302358a5eab08feb6b8ddb7b59f51eaffc45",
+      "bytes": 3400
+    },
+    {
+      "path": "console/song-sources.mjs",
+      "sha256": "44d5ab26338f7a0f51c2ccdedb21b8cf610b7eeb9465da3532d434bf49cfb61d",
+      "bytes": 10679
+    },
+    {
+      "path": "console/song-wav.mjs",
+      "sha256": "b35e7bb73f0d8824d0eb42fcb27242c05605b9721e9b9c3f3a3933445c4b67aa",
+      "bytes": 61
+    },
+    {
+      "path": "console/voice-file-picker.ps1",
+      "sha256": "e490f1b483b0a1b5361d9c91c18e0081c5e04cd173e3c19740df18b74003ead9",
+      "bytes": 1118
+    },
+    {
+      "path": "console/voice-lab.mjs",
+      "sha256": "73d72abf93d3fed9e03202b07882bb7b7ab80d90e352752e9a21ef3d0368b60d",
+      "bytes": 62
+    },
+    {
+      "path": "console/voice-library.mjs",
+      "sha256": "e16d1110795ca59faba4829390771d40bbeec569510bc3c9d1cac5b645c70de4",
+      "bytes": 11513
+    },
+    {
+      "path": "docs/BROWSER_SHARE.md",
+      "sha256": "9e151d38e5aa20da8c3f8165321e1d33dd61da6dee62de5ac0f298cae1b50888",
+      "bytes": 5008
+    },
+    {
+      "path": "docs/COMPANION_APPEARANCE.md",
+      "sha256": "72385fec1fe41afec19476ff20a520abfa8c9700cbab3dbd8f2e0c0cf289b612",
+      "bytes": 3590
+    },
+    {
+      "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
+      "sha256": "6b307dcc3601177ce392965af452ff43d8441a37d6c4ce63d8fee52a695230fa",
+      "bytes": 92942
+    },
+    {
+      "path": "docs/DEPENDENCIES.md",
+      "sha256": "97db8c8aad2cd7b7ef8b90c176941f89c2a99a753376b47191c3e5c85d843ffb",
+      "bytes": 9926
+    },
+    {
+      "path": "docs/THIRD_PARTY_NOTICES.md",
+      "sha256": "3b013a460353be9eaafcc1b8dd72796e48d2efaac3caa1659d28e9b579c8fe83",
+      "bytes": 6573
+    },
+    {
+      "path": "docs/USER_GUIDE.md",
+      "sha256": "7c81b3a8ee1279999aaf6ef0825b6c0d6b56c7ef9cb9ca46ddf659bd9e8e554b",
+      "bytes": 11622
+    },
+    {
+      "path": "integrations/browser-share/extension/background.mjs",
+      "sha256": "57826578f9595aed797f3f9c7ce5273f0a9b6a6ac047606ed206d4208190075b",
+      "bytes": 613
+    },
+    {
+      "path": "integrations/browser-share/extension/capture.mjs",
+      "sha256": "81a9d5a82a64f1ddd5b0287cee7bae18c813b8c1e589d13b5b92a58d69d2c23f",
+      "bytes": 9369
+    },
+    {
+      "path": "integrations/browser-share/extension/chat-thread.css",
+      "sha256": "65d021686ddfd7299fef5d57eacfbad69f56f47494a7ca9202800868fc0147a6",
+      "bytes": 4535
+    },
+    {
+      "path": "integrations/browser-share/extension/companion-chat.css",
+      "sha256": "641e6fa0e937182198a9ba151dc4605cada7cbd1a74a7488727eb20655ce09bc",
+      "bytes": 1996
+    },
+    {
+      "path": "integrations/browser-share/extension/companion-chat.html",
+      "sha256": "2e4af5ad7e4b9d9bb9db9a215c108f8f3f2329435fbbb67d528efc020ef929f1",
+      "bytes": 2277
+    },
+    {
+      "path": "integrations/browser-share/extension/companion-chat.mjs",
+      "sha256": "72d0eb491fa42de314cfecb3cd3b2fa788b0b71d83b7d68f5a7177709106e2fd",
+      "bytes": 5769
+    },
+    {
+      "path": "integrations/browser-share/extension/companion-idle.js",
+      "sha256": "98cefd6bb8cfe897bfde32463400be8057afee96af1033b7cf5547fb166e5ee5",
+      "bytes": 3050
+    },
+    {
+      "path": "integrations/browser-share/extension/companion-overlay.mjs",
+      "sha256": "258f45bb3ea25f617b7898b7639727e4ce10df3f4479d464485a023ead0b224d",
+      "bytes": 26470
+    },
+    {
+      "path": "integrations/browser-share/extension/frame-expression.mjs",
+      "sha256": "2f8d528705d0c3afcd601b3d943ed458372442c9e7de1bbfde8bb35a16cb39ae",
+      "bytes": 1011
+    },
+    {
+      "path": "integrations/browser-share/extension/icons/whale-128.png",
+      "sha256": "1d473da5ae084713fc6c4e5d758e26f0d128670b6a08c0fadc71321d5a8a7885",
+      "bytes": 9819
+    },
+    {
+      "path": "integrations/browser-share/extension/icons/whale-16.png",
+      "sha256": "ffc995f4c0d52e5f692ad2abd5366b810746547e0253cf7c14b7de028ea2de26",
+      "bytes": 797
+    },
+    {
+      "path": "integrations/browser-share/extension/icons/whale-32.png",
+      "sha256": "7bb63a02a7b134d5a99a32619c43622fd561953db97e42987f8213bcc56e2ab4",
+      "bytes": 2010
+    },
+    {
+      "path": "integrations/browser-share/extension/icons/whale-48.png",
+      "sha256": "534c483da21650caf63d920beab9dd4f315788533d1162f24b650363ee4cac89",
+      "bytes": 3173
+    },
+    {
+      "path": "integrations/browser-share/extension/live-capture-scope.mjs",
+      "sha256": "0e61fc77745f7f5a6e0b050cebf43a0844a7da18d920c7173e2816dad0d25f29",
+      "bytes": 894
+    },
+    {
+      "path": "integrations/browser-share/extension/live-observer.mjs",
+      "sha256": "e0efc996d52965f5d53345d825d43a14e0556cab201c73b823f245d676fcc241",
+      "bytes": 3689
+    },
+    {
+      "path": "integrations/browser-share/extension/live-share.mjs",
+      "sha256": "02da1bee933dba8f7923e7184b3a053744766a695d5afa4acbf60e89302bbe30",
+      "bytes": 35305
+    },
+    {
+      "path": "integrations/browser-share/extension/live-visual.mjs",
+      "sha256": "446cea0a8742541060ad6350eaf2f84bf758a5ecee5f6a038cab438c5f24333d",
+      "bytes": 3565
+    },
+    {
+      "path": "integrations/browser-share/extension/manifest.json",
+      "sha256": "aba13f0cc06a5680f3f79642929f6d905e9ab13b6bb2eefa61966e6e9d19511e",
+      "bytes": 1259
+    },
+    {
+      "path": "integrations/browser-share/extension/panel-chat.mjs",
+      "sha256": "e58efa33b5fa8676a93f6cdd2cb2ee9fb24f1e727cbd981188e7d43cdc97c3df",
+      "bytes": 12525
+    },
+    {
+      "path": "integrations/browser-share/extension/popup.css",
+      "sha256": "6904bbbe3992a17a9cf68f93aab170ea23ddcc3d86da4fa7fa8e479e7cf4f02d",
+      "bytes": 7025
+    },
+    {
+      "path": "integrations/browser-share/extension/popup.html",
+      "sha256": "500942d9a041f9f3e22a7e16a0bb83f89b4e536e2969858982448b0ebe917107",
+      "bytes": 7583
+    },
+    {
+      "path": "integrations/browser-share/extension/popup.mjs",
+      "sha256": "ac1ddaac719f7be4a530aae75a08f33a7d40a9b81feba3d6b3f37f846eed810d",
+      "bytes": 19820
+    },
+    {
+      "path": "integrations/browser-share/extension/session.mjs",
+      "sha256": "b5cab01a1f110a24c7279adbc02b71d5276f98189713777c5608332f95754a87",
+      "bytes": 6561
+    },
+    {
+      "path": "integrations/browser-share/host/host.mjs",
+      "sha256": "bea9243dd05e7455675b151f904332dea66b5e91a9f7735514dbb1b181e82da9",
+      "bytes": 16505
+    },
+    {
+      "path": "integrations/browser-share/host/install.ps1",
+      "sha256": "469d983be8764fad4e83ec784d8b126702abdc08fd518e317535b91c240be7d6",
+      "bytes": 11826
+    },
+    {
+      "path": "integrations/browser-share/host/launcher.cs",
+      "sha256": "344b7c5ee9bd87dd7ccfba403c0d8922aa576d8ba0fea7d803705a4ce7483222",
+      "bytes": 2694
+    },
+    {
+      "path": "packages/dsh-social-runtime/ONEBOT_THIRD_PARTY.md",
+      "sha256": "330376cd9a6cc08440ce90cd87a437ca1e00d06ff18cdeb2f5cd78586319f746",
+      "bytes": 1564
+    },
+    {
+      "path": "packages/dsh-social-runtime/VIDEO_THIRD_PARTY.md",
+      "sha256": "3b250117004252c7fb42328bab63689411db2165b39369c9eb90cf9e7e9a7e13",
+      "bytes": 2695
+    },
+    {
+      "path": "packages/dsh-social-runtime/active-social-focus.mjs",
+      "sha256": "7a1c4824d65af744e7ec0386b2a30b0fbdfc65c5b11224404cca7acf038a1703",
+      "bytes": 8520
+    },
+    {
+      "path": "packages/dsh-social-runtime/activity-tool-sources.mjs",
+      "sha256": "61cf59cec4d659597785b73ed20e5e6bab6e69a82009579c2e3ee25197ae75fc",
+      "bytes": 10208
+    },
+    {
+      "path": "packages/dsh-social-runtime/agreements.mjs",
+      "sha256": "027507c7b2b07426f81a74a81d2ee7aaedfeb936b5a8b0d1e5d1610e88b457ed",
+      "bytes": 7732
+    },
+    {
+      "path": "packages/dsh-social-runtime/anime-frame-search.mjs",
+      "sha256": "969448f5ab7ad5fb2fd008525d2b08da4530a9322babaa8cde2000287b48517b",
+      "bytes": 10282
+    },
+    {
+      "path": "packages/dsh-social-runtime/anime-lookup-tool.mjs",
+      "sha256": "a8ce5e126d13e658904c4d5e89e9792add4f3d8237145e6fe5e506a4c4badb98",
+      "bytes": 9810
+    },
+    {
+      "path": "packages/dsh-social-runtime/background-budget.mjs",
+      "sha256": "b84044bc0fe6da69c73d2a42acab411d3b621f7da8753249e2a530fead85a74f",
+      "bytes": 1552
+    },
+    {
+      "path": "packages/dsh-social-runtime/bili-upload-reader.mjs",
+      "sha256": "79bd3938169cdad0ae2f0444ef16dec75e2ecf7e00492bdbb88de3ec485ae6c3",
+      "bytes": 4537
+    },
+    {
+      "path": "packages/dsh-social-runtime/bond.mjs",
+      "sha256": "531738ad6c7ac68cad66471c790bb1b1aafaf7364832572dcdebd6458b1e9da9",
+      "bytes": 4344
+    },
+    {
+      "path": "packages/dsh-social-runtime/browser-companion.mjs",
+      "sha256": "96fb9c2855b0c9a083aeb67d8f9edd93004697f05b31f2fe73f23aa412ad6d23",
+      "bytes": 8032
+    },
+    {
+      "path": "packages/dsh-social-runtime/browser-panel-turns.mjs",
+      "sha256": "0a38196d34a7d8351c03cfb3c188f143a13f7098ac44b34b46706dee16b0c893",
+      "bytes": 7140
+    },
+    {
+      "path": "packages/dsh-social-runtime/browser-share-reply.mjs",
+      "sha256": "4497393476281509ebc9da6b4b8546ff74379dfc400b204b149cab68e362be46",
+      "bytes": 14965
+    },
+    {
+      "path": "packages/dsh-social-runtime/browser-share.mjs",
+      "sha256": "d785ee514be35b2fe624b754a11107e397f88a9b102d4822c58972860753a6c0",
+      "bytes": 25382
+    },
+    {
+      "path": "packages/dsh-social-runtime/browser-visual-evidence.mjs",
+      "sha256": "adfe66bb9904364ffee60786b0f2f3224f5b2e0477fffe14538b3e6247b4bea7",
+      "bytes": 5728
+    },
+    {
+      "path": "packages/dsh-social-runtime/chat-perspective.mjs",
+      "sha256": "d149c82b365e0e481db8738e21ee69304bb744114bd65fbca203510fab93d7ff",
+      "bytes": 15579
+    },
+    {
+      "path": "packages/dsh-social-runtime/collection-sources.mjs",
+      "sha256": "710695678e53428c74d2ce82daf5bdcd4039b477e234f65af12d6e96281bd39b",
+      "bytes": 16028
+    },
+    {
+      "path": "packages/dsh-social-runtime/collection-tool.mjs",
+      "sha256": "35a9c6ebb540149437d61906edf909323238c9a1142aa592d19417f1c45e9d51",
+      "bytes": 14109
+    },
+    {
+      "path": "packages/dsh-social-runtime/context-renewal.mjs",
+      "sha256": "355a0c8bdaefd57f46df7b20a917ac542dd9bf19b754d7c460dc6743f85640ee",
+      "bytes": 8589
+    },
+    {
+      "path": "packages/dsh-social-runtime/context.mjs",
+      "sha256": "29d5412185af41193bf8ca31cbea7b4a03681abdfedcd862efad9e0e3c5c3ee0",
+      "bytes": 18230
+    },
+    {
+      "path": "packages/dsh-social-runtime/continuity-controls.mjs",
+      "sha256": "34d5315c45da1bb57fe87468f85f7efe4352c20687ace746ab7625bd9cdcb6a9",
+      "bytes": 3164
+    },
+    {
+      "path": "packages/dsh-social-runtime/continuity-view.mjs",
+      "sha256": "e4f0254590c22bdca4216b5a02b9a8b90cd40c7b6b01efb56d785a1b1a48a4f3",
+      "bytes": 7632
+    },
+    {
+      "path": "packages/dsh-social-runtime/continuity.mjs",
+      "sha256": "725188863028c9163883b0237e131d2aaffc48d4328b687850b9f9595a8dd0d3",
+      "bytes": 41713
+    },
+    {
+      "path": "packages/dsh-social-runtime/controls.mjs",
+      "sha256": "258f5fde261bc9d13de495faf07f8c147eca691320e9c9d52481a39beffa0e27",
+      "bytes": 5946
+    },
+    {
+      "path": "packages/dsh-social-runtime/conversation-curiosity.mjs",
+      "sha256": "2304d22fe3c2c16bf7307a04be9a87d518f0053212cd38ee956e37a547728966",
+      "bytes": 12490
+    },
+    {
+      "path": "packages/dsh-social-runtime/conversation-paths.mjs",
+      "sha256": "011fb5d6345ce13ce834b1ac2d1fe58b9c49776254906081af94e31c9200e9c2",
+      "bytes": 1839
+    },
+    {
+      "path": "packages/dsh-social-runtime/cordis.patch.yml",
+      "sha256": "91a7ed0e0721d973f7e2f7004ccbdaeda60e64c3fd192ffdc0181fd1beac6210",
+      "bytes": 1099
+    },
+    {
+      "path": "packages/dsh-social-runtime/cosy-preview.mjs",
+      "sha256": "829648c91a362535bf911914c098b73c21c367005bb60b9412651b33ef730c8a",
+      "bytes": 4262
+    },
+    {
+      "path": "packages/dsh-social-runtime/cosy-preview.py",
+      "sha256": "6a59a864f68338a5abb93f07ca9616b94eb7cc4c38c96e285d915ad81ec90681",
+      "bytes": 7488
+    },
+    {
+      "path": "packages/dsh-social-runtime/cross-chat.mjs",
+      "sha256": "825ea9ea56f9d0b26d7b60b45bd6abe8c8047344f93a3733d31f707cbd02430d",
+      "bytes": 12517
+    },
+    {
+      "path": "packages/dsh-social-runtime/culture-boundaries.mjs",
+      "sha256": "0f11c373064de56ec054dc5b381df34af3377f8745d0f50389f9f2094e52226b",
+      "bytes": 7165
+    },
+    {
+      "path": "packages/dsh-social-runtime/culture-expression.mjs",
+      "sha256": "f75844599950f8deac4bdd54c0edc8a80707d062e6c37afddfb5c25f0ba130b4",
+      "bytes": 10754
+    },
+    {
+      "path": "packages/dsh-social-runtime/culture-readings.mjs",
+      "sha256": "4915d95475a4bc74332bd5ad1d84f8c09e411002cfb08b45487a5c77ac3e7b0a",
+      "bytes": 10626
+    },
+    {
+      "path": "packages/dsh-social-runtime/discussion-context.mjs",
+      "sha256": "5019ac56cf80691a2333154763c90722f2ad8e2d84e7ba716b547bd9dabc4d88",
+      "bytes": 4560
+    },
+    {
+      "path": "packages/dsh-social-runtime/discussion-outcomes.mjs",
+      "sha256": "dfad472009ceef7c6f30478a25fa421250cb9a6dfa71cb576a7d8f80cd70d3a9",
+      "bytes": 3816
+    },
+    {
+      "path": "packages/dsh-social-runtime/discussion-threads.mjs",
+      "sha256": "223c5dfc175f71eec1d81790fed0b9f883c3500f95eae81d1ba0f6fded33477b",
+      "bytes": 16943
+    },
+    {
+      "path": "packages/dsh-social-runtime/effective-emotion.mjs",
+      "sha256": "8830be7c651469073037fe26c70f070d6a4e38504bac24fdcc84229ecabb58b0",
+      "bytes": 5232
+    },
+    {
+      "path": "packages/dsh-social-runtime/emotion-social.mjs",
+      "sha256": "8551dd4fc13c8c374611740680342c28f2c8644d20f23f5ff8af460f43ce0062",
+      "bytes": 6208
+    },
+    {
+      "path": "packages/dsh-social-runtime/ephemeral-social-turn.mjs",
+      "sha256": "cc96fbcbb2c0021ec0e71b8e99c70fd0f78b140d29b7c6a2d4096935d2a8bc9d",
+      "bytes": 6935
+    },
+    {
+      "path": "packages/dsh-social-runtime/event-motives.mjs",
+      "sha256": "368509d2b2112d1b473f559e1d5fe81e966f01ed0445f33c1d047c07c3cb3bde",
+      "bytes": 14587
+    },
+    {
+      "path": "packages/dsh-social-runtime/expansion-common.mjs",
+      "sha256": "4c0c84691539c0573451ac67b0f13fd96e77e6e856403bb04b4937a2a27a637c",
+      "bytes": 5492
+    },
+    {
+      "path": "packages/dsh-social-runtime/expansion-settings.mjs",
+      "sha256": "1d93920b02e7e1dcff749d5892ddd7e70597e944316b14433c5d5b352f688b7d",
+      "bytes": 2730
+    },
+    {
+      "path": "packages/dsh-social-runtime/expansion.mjs",
+      "sha256": "8399b363e9fcc220a963beb9524e2cda3d02075df74a5258223f7f3b0dcf2fd0",
+      "bytes": 14297
+    },
+    {
+      "path": "packages/dsh-social-runtime/experiences.mjs",
+      "sha256": "40b533d3227c7d6c2f3c6d29eaf43054c6d1c92a5085d2c06b52cfecc3dc2def",
+      "bytes": 16790
+    },
+    {
+      "path": "packages/dsh-social-runtime/expression-delivery.mjs",
+      "sha256": "30c3074aec47fb053a2fd42a6246e0f63c082e6bf478ebcbda442fae08246a96",
+      "bytes": 10476
+    },
+    {
+      "path": "packages/dsh-social-runtime/extractor.mjs",
+      "sha256": "5df164d7506a6ec8bd640a8064f89c22b02a24defd254db522a846755026d49b",
+      "bytes": 8245
+    },
+    {
+      "path": "packages/dsh-social-runtime/feed-reader.mjs",
+      "sha256": "05e55c954250a478653587edfde54881d58c370f9a64daf77c0ab363130f7608",
+      "bytes": 9526
+    },
+    {
+      "path": "packages/dsh-social-runtime/feed-watch-chat-source.mjs",
+      "sha256": "5245674229642baf27e58500f7426bc380a8749426539107b7516f00b861fdd4",
+      "bytes": 6247
+    },
+    {
+      "path": "packages/dsh-social-runtime/feed-watch-store.mjs",
+      "sha256": "ec90218dfafb5902952269befd42f964791ddd1ac73d6e3cd9844568fcdc9b17",
+      "bytes": 29067
+    },
+    {
+      "path": "packages/dsh-social-runtime/feed-watch-tool.mjs",
+      "sha256": "21848799f1f7c7c2cb534fdf0976820c65a9290f1dd301341102cc0ce7e935cd",
+      "bytes": 20438
+    },
+    {
+      "path": "packages/dsh-social-runtime/feed-watch-worker.mjs",
+      "sha256": "34fab3ed1b7663d980e2903f52ad671c08686b708a3936c4400917aa2641c8dc",
+      "bytes": 2593
+    },
+    {
+      "path": "packages/dsh-social-runtime/feed-xml.mjs",
+      "sha256": "208c2a6c1991aa21c5e4fae611b645eaa033d652351e925a883d1128675ff586",
+      "bytes": 4934
+    },
+    {
+      "path": "packages/dsh-social-runtime/forum-reader.mjs",
+      "sha256": "77d04fd549ac17be315788cc9010483167b98fbcc02f1c8be25687cb0299b82a",
+      "bytes": 9415
+    },
+    {
+      "path": "packages/dsh-social-runtime/forum-reading-web.mjs",
+      "sha256": "3848fa1bfc3514a6e07088ef1b3a1f1785d883947af740f98b0e0b62e32e9a69",
+      "bytes": 9430
+    },
+    {
+      "path": "packages/dsh-social-runtime/forum-reading.mjs",
+      "sha256": "1d2cddac3d276a2ac52cdae005f457d9f185fe14dfeb1766baff1b2a27e71b6b",
+      "bytes": 4648
+    },
+    {
+      "path": "packages/dsh-social-runtime/global-memory.mjs",
+      "sha256": "b9ca941db695ddaed7a0ecdb61cb4ab86ac35ace91cee7ca0499c78aa686b3c4",
+      "bytes": 15239
+    },
+    {
+      "path": "packages/dsh-social-runtime/group-culture.mjs",
+      "sha256": "741659dc4604c1b72d9148a7963d1dbf78a860d8ec56dd5907bffe8176ffd322",
+      "bytes": 21145
+    },
+    {
+      "path": "packages/dsh-social-runtime/history-journal.mjs",
+      "sha256": "1855bf3acc2d77118986e499c4f3e253297a344aaeeb1f088b29461bb1432904",
+      "bytes": 1114
+    },
+    {
+      "path": "packages/dsh-social-runtime/history-recall.mjs",
+      "sha256": "2be72f686f4828be92a741d6133001792524737dd2f6bbcb8e929f9e1da14e72",
+      "bytes": 15088
+    },
+    {
+      "path": "packages/dsh-social-runtime/identity.mjs",
+      "sha256": "1896907e58ab5ff126d7de1328d377653827bf41c1cd3327daaeac5fb7e01bb5",
+      "bytes": 6726
+    },
+    {
+      "path": "packages/dsh-social-runtime/inbound-content.mjs",
+      "sha256": "daefcfb2ea8c2bf161854d2c47a624a4ba074baccb0cb87a0d7e240794e2afc1",
+      "bytes": 12574
+    },
+    {
+      "path": "packages/dsh-social-runtime/index.mjs",
+      "sha256": "dfbfd74569bd6579b87e87e1e0a466968993ad3915fb70a49f5fb0e27cfb3e8d",
+      "bytes": 148261
+    },
+    {
+      "path": "packages/dsh-social-runtime/interest-curiosity.mjs",
+      "sha256": "7d2c28d26ff383b4c4f87f06dd8742ca86d49aecdfb9e556ae84d7192bfea47c",
+      "bytes": 16970
+    },
+    {
+      "path": "packages/dsh-social-runtime/interest-selection.mjs",
+      "sha256": "a93a02d92608f5fd61b51ad9c52fde470218cb63038f7a7af6a360b30d11a3fe",
+      "bytes": 13517
+    },
+    {
+      "path": "packages/dsh-social-runtime/learning-diagnostics.mjs",
+      "sha256": "be58e6cc7afd2a8ba51f6e1de5a1536fdf33e194a0b907251c1659542e6ced8b",
+      "bytes": 8608
+    },
+    {
+      "path": "packages/dsh-social-runtime/learning-results.mjs",
+      "sha256": "65662538ef9cf1a57dc1ade1bdc912642334e75561f1e28232e8e8a54586cc60",
+      "bytes": 6481
+    },
+    {
+      "path": "packages/dsh-social-runtime/life-affect.mjs",
+      "sha256": "f3f00dce117456d98b2a6a0e9ab0caa689b17a3ff53ae08de6838be895ae9ddb",
+      "bytes": 9337
+    },
+    {
+      "path": "packages/dsh-social-runtime/life-diary.mjs",
+      "sha256": "b52472c68b3c00422fdf5b6a4b02dcbf8914b40f97f364b38d6bae20df608b86",
+      "bytes": 30475
+    },
+    {
+      "path": "packages/dsh-social-runtime/life-profile.mjs",
+      "sha256": "1deaf35863540d7dda822ed6a52cf1d32e3909df44a42e371a905e40b490cee3",
+      "bytes": 3356
+    },
+    {
+      "path": "packages/dsh-social-runtime/life-project-outcomes.mjs",
+      "sha256": "16b5d6fcb6e3d858a8368e2a3c4c884f2d6f25289d543fd262756a28187b1585",
+      "bytes": 5466
+    },
+    {
+      "path": "packages/dsh-social-runtime/life-projects.mjs",
+      "sha256": "63e28c763a9c7e5b14448abd085617d8bea0be371530102e6a61e61bc197c409",
+      "bytes": 8403
+    },
+    {
+      "path": "packages/dsh-social-runtime/life-summary-state.mjs",
+      "sha256": "44c7e7c8d67dc90bf2655dcd83f3880f3f879f6ee35975ec49c538c937b7b9c9",
+      "bytes": 5709
+    },
+    {
+      "path": "packages/dsh-social-runtime/life.mjs",
+      "sha256": "203836aab6949355cb8cd64f0d9f6d41124ca57921b1de7612002cd58cde1d17",
+      "bytes": 8730
+    },
+    {
+      "path": "packages/dsh-social-runtime/locale/en.json",
+      "sha256": "b52719a3325e112e78d2666bde99b106de954b578d3bbeea09f76964249beae9",
+      "bytes": 43
+    },
+    {
+      "path": "packages/dsh-social-runtime/lurking-guard.mjs",
+      "sha256": "4a3093e218be33ecc37d25768f9de5c592ee60c5afe9389dfc5dcbe3ad9ed427",
+      "bytes": 4912
+    },
+    {
+      "path": "packages/dsh-social-runtime/lurking-results.mjs",
+      "sha256": "e08e0d513cfcb91af6d5db13a867cb8d876f756ba2cb068653b4a10d1fb7cf34",
+      "bytes": 13884
+    },
+    {
+      "path": "packages/dsh-social-runtime/lurking.mjs",
+      "sha256": "74ea3daee23b144946805f2382a3af2ac23b7cf77c42bf382b9bf00fbac30fe7",
+      "bytes": 11060
+    },
+    {
+      "path": "packages/dsh-social-runtime/media-lookup-offer.mjs",
+      "sha256": "9ff60744e1020ad4e082ab1f0018110a7f2627c66a9bbe3d70d79732f28af42b",
+      "bytes": 1594
+    },
+    {
+      "path": "packages/dsh-social-runtime/media-speech.mjs",
+      "sha256": "4119e740cfe9c23becdc963ce016991e89861774a8408c555b11a09b70f1ff25",
+      "bytes": 6110
+    },
+    {
+      "path": "packages/dsh-social-runtime/meme-image.py",
+      "sha256": "30b30995c51ce1e4038c0b3eb7185611225f5d28fd9115dd562689b20543a18b",
+      "bytes": 3117
+    },
+    {
+      "path": "packages/dsh-social-runtime/meme-library.mjs",
+      "sha256": "e13e2cb179a770beeabb81a832d28b37af6aa596e7d6b922ddb423db9f541620",
+      "bytes": 18907
+    },
+    {
+      "path": "packages/dsh-social-runtime/memes.mjs",
+      "sha256": "30dbf340706e21b6c0f89e5c796d2c8754ea934c8efdc1a71fe2e8dd8c957307",
+      "bytes": 10104
+    },
+    {
+      "path": "packages/dsh-social-runtime/memory-corrections.mjs",
+      "sha256": "4ffa90de87cbb2cdc75cbe86cdd05b948b6d73729dac878f093b752f3792036c",
+      "bytes": 5487
+    },
+    {
+      "path": "packages/dsh-social-runtime/messages.mjs",
+      "sha256": "afcac62ecf098266b2caf656ea54031422491eea74488435f617123c377b4546",
+      "bytes": 6194
+    },
+    {
+      "path": "packages/dsh-social-runtime/model-effects.mjs",
+      "sha256": "b3105008ccaf4b53acc7e4e4f9d74286314e6475908c106a5d942c8c4a4ce0a9",
+      "bytes": 4375
+    },
+    {
+      "path": "packages/dsh-social-runtime/music-recognition-media.mjs",
+      "sha256": "cadee517f751bee84a836807bfa6caf1fdd25f03f184a92a401c841f3d1408a5",
+      "bytes": 9337
+    },
+    {
+      "path": "packages/dsh-social-runtime/music-recognition-tool.mjs",
+      "sha256": "e765aa2e61fe955a1bd07fc0986bcd5e94d2418419281d9b5fae782ac8ee71f3",
+      "bytes": 11467
+    },
+    {
+      "path": "packages/dsh-social-runtime/music-recognition.mjs",
+      "sha256": "0ba1324bada87c79c142e212665202a5322cc4769aca6801cb902be526b41f04",
+      "bytes": 5908
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-bridge.mjs",
+      "sha256": "f2e300f52b84a4f11b9b71f676d24288d73decc863c8ae7fe1465f2a40328657",
+      "bytes": 41107
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-chat.mjs",
+      "sha256": "60e57fab9cefee9a69bc91ddad5cf1f8f1da99626ebccb8d4d2a79fba626b871",
+      "bytes": 1317
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-config.mjs",
+      "sha256": "88e183ae1f5045935bca42c1218d6202b9bc9f0d1e183193bd8bd402dead4e77",
+      "bytes": 3889
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-faces.mjs",
+      "sha256": "9d59b3ae4e5fc483d208e9cd9b381da85d737397001d03a34c0c1061c6455632",
+      "bytes": 4615
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-host.mjs",
+      "sha256": "446b201b48b3dac2e099fc757a1aefd93566ca8643982e595d14e3ee24c27f78",
+      "bytes": 6638
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-media.mjs",
+      "sha256": "48c40d06fe2df1112537a15b62a5ab0c847cffddac26fca23a375f684f31823b",
+      "bytes": 6518
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-private.mjs",
+      "sha256": "e80a0ac23f6ca49585815ba9559815eb48707959e70f07a4d71b631d10cee966",
+      "bytes": 3129
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-text.mjs",
+      "sha256": "225fab6799c1261e783c40da4a8b80996f7f1663ed39567294237576b2c0b48e",
+      "bytes": 8204
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot-transport.mjs",
+      "sha256": "f35c1311a1f3e757b8747a88edbec36bc458f115248614c9a5565cee5ee8f6d6",
+      "bytes": 9998
+    },
+    {
+      "path": "packages/dsh-social-runtime/onebot.mjs",
+      "sha256": "180ead09111bdc08762c8e65d37cd08e8c7243c5af2d14b1569826e917b7ce88",
+      "bytes": 1014
+    },
+    {
+      "path": "packages/dsh-social-runtime/ordinary-motives.mjs",
+      "sha256": "fdeddaddc5655121abdee18ae6dfbe24e56ec470eda845779c6f575b667545bd",
+      "bytes": 12154
+    },
+    {
+      "path": "packages/dsh-social-runtime/package.json",
+      "sha256": "b13951620b7a4b7df64f66774bb4383700c97bd2f4be662b21907e1f58494eda",
+      "bytes": 4753
+    },
+    {
+      "path": "packages/dsh-social-runtime/planner-voice.mjs",
+      "sha256": "4c4d67ae388ed10a713ee6ad00064554d2d1a2aa9a64f9fd1129d28153a9c14e",
+      "bytes": 2300
+    },
+    {
+      "path": "packages/dsh-social-runtime/proactive-feedback.mjs",
+      "sha256": "3da556c440e5d30f4c03e581bc3f168f130bf0ba46cafffc340fd508c68dd0de",
+      "bytes": 4377
+    },
+    {
+      "path": "packages/dsh-social-runtime/proactive.mjs",
+      "sha256": "235321a44663eae8a0b2dbd07b681c98331583916f33657b23d9e7393a849493",
+      "bytes": 3356
+    },
+    {
+      "path": "packages/dsh-social-runtime/project-lifecycle.mjs",
+      "sha256": "3c42fb363bf415705b7b417832491d731769a9553770675ba01b32cef591e538",
+      "bytes": 8792
+    },
+    {
+      "path": "packages/dsh-social-runtime/prompts.mjs",
+      "sha256": "ea958424101554a3464379ddbc74fc465a47a8c93a44667c7f072ec78392e25a",
+      "bytes": 8736
+    },
+    {
+      "path": "packages/dsh-social-runtime/psyche.mjs",
+      "sha256": "1bd62025f43b37a2d9c4d068d12160ee37bd6ad112e76a4e41cb438065e0729f",
+      "bytes": 8521
+    },
+    {
+      "path": "packages/dsh-social-runtime/publication.mjs",
+      "sha256": "becf329c375b2016ddf9cdf245ba3638b5466a4002e24715530bc96597c58a44",
+      "bytes": 2363
+    },
+    {
+      "path": "packages/dsh-social-runtime/qq-avatars.mjs",
+      "sha256": "31225c3f6b9e044b614496860ba4eed36dd8b98956cad4228045e9224d117ba1",
+      "bytes": 2516
+    },
+    {
+      "path": "packages/dsh-social-runtime/qq-recall-actions.mjs",
+      "sha256": "8c49c1aab8e9e54a4b3bb00f0c693e23146e9dfbbe1799a5ac01ac8ee76fa0d7",
+      "bytes": 3847
+    },
+    {
+      "path": "packages/dsh-social-runtime/qq-recall-surface.mjs",
+      "sha256": "c19c4c8b353c5addf191f913eab8a42534f80c38c7453a7f80d7960086dd8cb7",
+      "bytes": 6185
+    },
+    {
+      "path": "packages/dsh-social-runtime/qzone-interaction.mjs",
+      "sha256": "421c1c1e7ff8f88ff3cc1fbc9bab0efb5feae8b474b747d86028b19d00e57a2d",
+      "bytes": 8255
+    },
+    {
+      "path": "packages/dsh-social-runtime/qzone-opportunity.mjs",
+      "sha256": "ece9fe6c0692ebdac6c4a4a893ac31d03173eb762c52dc2bebc57610e7dd06be",
+      "bytes": 5735
+    },
+    {
+      "path": "packages/dsh-social-runtime/qzone-policy.mjs",
+      "sha256": "828f98ff958c6e90383402812acd0e4e66c70c62125608a63a30c28a2749a293",
+      "bytes": 2668
+    },
+    {
+      "path": "packages/dsh-social-runtime/read-intent.mjs",
+      "sha256": "0d169d1027f0b9204c5a917a29c64201433ea41c69ec6edc7ec7927189d03644",
+      "bytes": 9252
+    },
+    {
+      "path": "packages/dsh-social-runtime/relationship-impressions.mjs",
+      "sha256": "08ffc629ad390bdcd65595300425721fb3b21f5417775ad917318c411afc623f",
+      "bytes": 13576
+    },
+    {
+      "path": "packages/dsh-social-runtime/relationship-style.mjs",
+      "sha256": "1d2ba497d1c58ace1bed03004ce927c2ff274f22cce511e5931c89e6573d423f",
+      "bytes": 9268
+    },
+    {
+      "path": "packages/dsh-social-runtime/reminder-delivery.mjs",
+      "sha256": "fe1b7b3e5ed3eea2b86a30359a905f0a2922d4b472d66c28704a67ce707cb0ca",
+      "bytes": 7031
+    },
+    {
+      "path": "packages/dsh-social-runtime/reminder-schedule.mjs",
+      "sha256": "b0ad62eeab690d8f51360d11ed6052bf07ed8fa1da93db9a8b88a1e9343673bf",
+      "bytes": 4318
+    },
+    {
+      "path": "packages/dsh-social-runtime/reminder-store.mjs",
+      "sha256": "f40c9130850422d89eccfd893c497e65b6990c0f19c00c3fa7b54e2dabb17381",
+      "bytes": 14948
+    },
+    {
+      "path": "packages/dsh-social-runtime/reminder-tool.mjs",
+      "sha256": "8b77cb7984b1f508fe22ad0b16a95f60ff3707fabafbbb0624b714e89539e0d2",
+      "bytes": 18445
+    },
+    {
+      "path": "packages/dsh-social-runtime/reply-timing.mjs",
+      "sha256": "58dc9924328e6b361b32b5035723fbb34b699b78c01dc38483529a233eaf4231",
+      "bytes": 8494
+    },
+    {
+      "path": "packages/dsh-social-runtime/self-memory.mjs",
+      "sha256": "a3bb448060e4f39938c56e216c033ad262bde0a9c59f966646e4c7e90ffde09b",
+      "bytes": 27415
+    },
+    {
+      "path": "packages/dsh-social-runtime/setting-scopes.mjs",
+      "sha256": "329c22fa33fee6a71c4808d3d0811c4ef05bb0f78f1363359c25c89f475c4f8e",
+      "bytes": 2734
+    },
+    {
+      "path": "packages/dsh-social-runtime/social-actions.mjs",
+      "sha256": "b9eef6dde2ce6e7f53619da8844cdfd528a16b8678850ae40743fbb9416a1271",
+      "bytes": 11110
+    },
+    {
+      "path": "packages/dsh-social-runtime/social-compaction.mjs",
+      "sha256": "46a16ae2905426761a225ada29600ced814904d64f91fd490129e6f4ad4067e5",
+      "bytes": 12013
+    },
+    {
+      "path": "packages/dsh-social-runtime/social-intent.mjs",
+      "sha256": "b77fa80fb72705df6b461e7c1178762886b795cb68ebbf2d889b50c12470a540",
+      "bytes": 13841
+    },
+    {
+      "path": "packages/dsh-social-runtime/social-schedule.mjs",
+      "sha256": "be3bd9dc536f8fa93c03d2250c123bbddd43b690ea25ab4eccaadac67f2ad274",
+      "bytes": 12891
+    },
+    {
+      "path": "packages/dsh-social-runtime/song-requests.mjs",
+      "sha256": "a2b01f64a9be3357b84b6e5f497b10d05f61e2e3a7197152fec9709006b21719",
+      "bytes": 30239
+    },
+    {
+      "path": "packages/dsh-social-runtime/song-titles.mjs",
+      "sha256": "425a28a4e6061d7eafab077d7c54d5ee1b4d4488b9b2036540a506e500b771e2",
+      "bytes": 561
+    },
+    {
+      "path": "packages/dsh-social-runtime/song-wav.mjs",
+      "sha256": "33319a13093a554f3c611fb1999572052363c5c5567ea73b3a081f0d2a61950b",
+      "bytes": 4441
+    },
+    {
+      "path": "packages/dsh-social-runtime/speech-habits.mjs",
+      "sha256": "aeaa628e0a0142bbaf53da386f9720057fabfed2dec5f3bfcea90a53fd37b321",
+      "bytes": 11140
+    },
+    {
+      "path": "packages/dsh-social-runtime/store.mjs",
+      "sha256": "9d9832c371f4252a4c126a7224b8ebf45fc8f0a79bef6efd48c62657c18f9064",
+      "bytes": 34569
+    },
+    {
+      "path": "packages/dsh-social-runtime/topic-sources.mjs",
+      "sha256": "d4ddadfd666618c3f3976f228714bd74f334c4cf431877be521d240a7214099b",
+      "bytes": 5155
+    },
+    {
+      "path": "packages/dsh-social-runtime/topic-threads.mjs",
+      "sha256": "259553710ea608408493bee79b0df7deda3f7459d5b020510c95954f175972d5",
+      "bytes": 3808
+    },
+    {
+      "path": "packages/dsh-social-runtime/turn-batch.mjs",
+      "sha256": "2f1b8de53ebaea6bf48ac4c52ac6b5b31ecb5dc6f3520b35297a0d10cd028a25",
+      "bytes": 4288
+    },
+    {
+      "path": "packages/dsh-social-runtime/user-collections.mjs",
+      "sha256": "5a138444521884e557ae38d1360814eaa3c94c7e3fa35c4e77d1a67a3baa15af",
+      "bytes": 17465
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-asr-v2.py",
+      "sha256": "8cadb63b9f958e74797b0c6d36fc9ac1e433c88a475cc3fecb118b28163bd570",
+      "bytes": 6018
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-asr.py",
+      "sha256": "a25c4c4c282a44ee052338401ada39b4014bc2a9258c58d62951e82bf2375276",
+      "bytes": 2225
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-audio.mjs",
+      "sha256": "79eaf3de841ba761b6669f44eafd1db2f12cfad3d7498c63c9c8f042daf6b4bc",
+      "bytes": 2828
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-continuation.mjs",
+      "sha256": "1258f8aa46a8782f4996b812298e2baaf34037f6d944520646e4aef99f55a640",
+      "bytes": 11676
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-evidence.mjs",
+      "sha256": "7f5b637b8aa7406338df39ba8f050a80774f25958db318e554b57ee6f20d9dbd",
+      "bytes": 20649
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-image.py",
+      "sha256": "4a21eb80f4be26b56389f6d402e018acc234763f39d9792dcfcd97d2df5a558f",
+      "bytes": 1539
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-media.mjs",
+      "sha256": "f9559f955e0ff9152aed82e2060daaaf12b8ced393038ebc32d535dfcc83bfcc",
+      "bytes": 13049
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-parts.mjs",
+      "sha256": "427a132866f00855310bef4ceb991db01b24d370915b2a7f5f002e7f39717599",
+      "bytes": 3425
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-planning.mjs",
+      "sha256": "2dccb4b7c3c06eea439c497acadf8993cddc9ca909e2f429833001f86b4f69e9",
+      "bytes": 5924
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-project-lifecycle.mjs",
+      "sha256": "767296e496b7204cad97ed02a106a18c9dabaf0151ad477d716f6c0984605116",
+      "bytes": 12882
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-questions.mjs",
+      "sha256": "fffd0df67640975fcfc916f314e53e0ef1d3a970c7482867e0cde4801dfc147c",
+      "bytes": 8362
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-slot-summary.mjs",
+      "sha256": "893d1b9228bc8f5505a515f5c7c05c8b56f2573b88a8aff340aec4b0a7ef35c1",
+      "bytes": 4217
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-source-retention.mjs",
+      "sha256": "1d3cdab97bb70004c7e25f4237a5ac02659c71092a6833927f46f8d1d5283f24",
+      "bytes": 13849
+    },
+    {
+      "path": "packages/dsh-social-runtime/video-source.mjs",
+      "sha256": "2ed0ae3c7bc711700b9e6191c4c8079144c06c6bf72886bcc3e13c21e5295694",
+      "bytes": 10459
+    },
+    {
+      "path": "packages/dsh-social-runtime/video.mjs",
+      "sha256": "00045d5a4dc2260b8aad97362498d875f0a3d8800269108f79f981103f26c131",
+      "bytes": 44996
+    },
+    {
+      "path": "packages/dsh-social-runtime/voice-emotion.mjs",
+      "sha256": "b6364bc105ab62332ec7d285cb4b2e69c6ef4e81831d7b3ed76727748d288672",
+      "bytes": 342
+    },
+    {
+      "path": "packages/dsh-social-runtime/voice-inbox.mjs",
+      "sha256": "1a730bf81d6d27306234895689b8d654b444cfdfb6dc03ace6dea860d68a691d",
+      "bytes": 2734
+    },
+    {
+      "path": "packages/dsh-social-runtime/voice-lab.mjs",
+      "sha256": "6571a9fcdc60fbc442e521769952c53cb3b3e53560906424da006686d17241a9",
+      "bytes": 13664
+    },
+    {
+      "path": "packages/dsh-social-runtime/voice-language.mjs",
+      "sha256": "f56c320f341c8eec903740a33b7220d3e8214094177b3fbddbd6faa3f6bf1747",
+      "bytes": 2289
+    },
+    {
+      "path": "packages/dsh-social-runtime/voice.mjs",
+      "sha256": "a1a4d1bb3fef1da799b92bf049886d5d07a50daac2088942da1b8cb767424bce",
+      "bytes": 15032
+    },
+    {
+      "path": "packages/dsh-social-runtime/web-content.mjs",
+      "sha256": "cd79ed14416f7617f31af75e263a80b41e1fa6ff078db8c0a1f3979590bb34ba",
+      "bytes": 29151
+    },
+    {
+      "path": "packages/dsh-social-runtime/web.mjs",
+      "sha256": "9bf50ceb049882db3912c274302bd16316ce04689d3909111df0a5845e6d9646",
+      "bytes": 15491
+    },
+    {
+      "path": "screenshots/console.png",
+      "sha256": "b6ba6176c1c10937127d8a211ceff55c372809ed818b118bb7fd550827b530b6",
+      "bytes": 354873
+    },
+    {
+      "path": "scripts/check-preview.mjs",
+      "sha256": "a58f417b097ded6d164cb8dfcd9ed456c5ef2f4143cde12af6994ab028633409",
+      "bytes": 2585
+    },
+    {
+      "path": "scripts/idle_reference.py",
+      "sha256": "c7f3e4c72f5010451d7937e9fafc924f797c30b0a2bb46f1803bfc282eeb96ca",
+      "bytes": 8979
+    },
+    {
+      "path": "scripts/init-local-candidate.mjs",
+      "sha256": "299fe7d7b994c4134f6e717e368ca24413a72fd7bbb0aa84f2626a285e2f81fc",
+      "bytes": 14982
+    },
+    {
+      "path": "scripts/package-windows-preview.py",
+      "sha256": "0de32cde6505bb2307e001cd44f686294996ebcdd9404d7cc3271fb83a27bdca",
+      "bytes": 3191
+    },
+    {
+      "path": "scripts/render-song-preview.mjs",
+      "sha256": "c7f2435740f02cd550817bbaf29849ef1458fc8ed10192b64888ac36dcbf8fa3",
+      "bytes": 3763
+    },
+    {
+      "path": "scripts/run-social-tts.py",
+      "sha256": "fded45953059dd54b9502d477c43ad7c662bc5b1af35a721f9b490b1683b8354",
+      "bytes": 2005
+    },
+    {
+      "path": "scripts/separate-song-clip.py",
+      "sha256": "1ded6d76672f08e516ac7df6c276944664e82adddb36d6473ec346f19dae1bf3",
+      "bytes": 7466
+    },
+    {
+      "path": "scripts/social-asr-service.py",
+      "sha256": "ec11a306fee383170644de9bdcbc983225d73553873122c628ea2cbcb9ab5e49",
+      "bytes": 2539
+    }
+  ]
+}

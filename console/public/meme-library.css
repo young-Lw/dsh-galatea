@@ -1,0 +1,19 @@
+.gallery-toolbar{flex-wrap:wrap}.gallery-toolbar select{max-width:160px;padding:10px 12px;border:1px solid var(--line,#dce8f4);border-radius:12px;background:#fff;color:#45617b;font:inherit}.meme-picture{display:flex;align-items:center;justify-content:center;height:170px;background:linear-gradient(135deg,#eff8ff,#f4f1ff);overflow:hidden;border-radius:15px}.meme-picture img{width:100%;height:100%;object-fit:contain}.meme-placeholder{color:#6c8aa5;text-align:center;font-size:16px}.meme-placeholder small{display:block;font-size:12px;margin-top:10px}.meme-card-copy{display:grid;gap:7px;padding:12px;text-align:left;overflow-wrap:anywhere}.meme-card-copy strong{font-weight:600}.meme-card-copy small{font-size:11px;line-height:1.5;color:#7b91a7}.meme-badge{font-size:11px;color:#427fab;background:#eef8ff;border-radius:8px;padding:4px 7px;justify-self:start}.meme-dialog-actions{display:flex;flex-wrap:wrap;gap:8px}#meme-dialog{max-height:90vh;overflow:auto}#meme-dialog-image[hidden]{display:none}#meme-info{font-size:13px;line-height:1.8;color:#5b748d;overflow-wrap:anywhere}#meme-info details{padding:10px;background:#f3f9ff;border-radius:12px}#meme-info summary{cursor:pointer}#meme-preview-reveal{margin:12px 0}.meme-preferences{margin-bottom:14px}
+
+#meme-preview-reveal[hidden],#meme-retry[hidden],#meme-approve[hidden]{display:none}
+
+.meme-edit-help,.meme-edit-status,.meme-save-notice {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #546c87;
+}
+.meme-edit-help { margin: 0 0 12px; }
+.meme-edit-status,.meme-save-notice {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #edf5fd;
+}
+.meme-edit-status.error { color: #9b3e38; background: #fff2ee; }
+#meme-dialog .switch-row input:disabled + .switch { opacity: .5; }
+#meme-dialog .switch-row input:disabled { cursor: default; }

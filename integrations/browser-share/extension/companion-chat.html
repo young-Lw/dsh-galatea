@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本页陪读对话</title>
+  <link rel="stylesheet" href="chat-thread.css">
+  <link rel="stylesheet" href="companion-chat.css">
+</head>
+<body>
+  <main id="conversation" hidden>
+    <section id="history" class="history-window" role="dialog" aria-labelledby="history-title" hidden>
+      <header class="history-heading">
+        <div><h2 id="history-title">聊天记录</h2><span>本页最近 6 轮</span></div>
+        <div class="chat-size-tools">
+          <button data-chat-size="smaller" aria-label="缩小聊天框" title="缩小聊天框">−</button>
+          <button data-chat-size="larger" aria-label="放大聊天框" title="放大聊天框">＋</button>
+          <button id="history-close" type="button" aria-label="返回聊天" title="返回聊天">×</button>
+        </div>
+      </header>
+      <div id="history-rows" class="chat-stream" role="region" aria-label="已显示的本页对话" tabindex="0"></div>
+    </section>
+    <div id="inline-compose"><section id="latest" hidden>
+      <div id="reply-bubble" role="button" aria-label="最新回复，双击或按回车查看本页对话" tabindex="0" aria-expanded="false"></div>
+    </section>
+    <div class="composer-shell">
+    <div class="composer-tools">
+      <button id="history-toggle" class="history-entry" type="button" aria-expanded="false" aria-controls="history">聊天记录</button>
+      <div class="chat-size-tools">
+        <button data-chat-size="smaller" aria-label="缩小聊天框" title="缩小聊天框">−</button>
+        <button data-chat-size="larger" aria-label="放大聊天框" title="放大聊天框">＋</button>
+        <button id="close" type="button" aria-label="收起输入框" title="收起输入框">×</button>
+      </div>
+    </div>
+    <form id="panel-form">
+      <textarea id="panel-question" rows="1" maxlength="600" placeholder="一起聊聊这页…" aria-label="问陪读角色"></textarea>
+      <button id="panel-send" type="submit" disabled>发送</button>
+    </form></div>
+    <p id="notice" role="status"></p></div>
+  </main>
+  <script type="module" src="companion-chat.mjs"></script>
+</body>
+</html>

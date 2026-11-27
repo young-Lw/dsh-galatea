@@ -1,0 +1,29 @@
+:root {color-scheme:light dark;font:14px/1.5 "DM Sans","Microsoft YaHei UI",system-ui,sans-serif;color:var(--thread-ink)}
+* {box-sizing:border-box}
+body {margin:0;overflow:hidden;background:transparent}
+[hidden],#notice:empty {display:none!important}
+main {padding:6px}
+#inline-compose {display:grid;gap:6px}
+button,textarea {font:inherit}
+button {cursor:pointer}
+:is(button,#reply-bubble,#history-rows):focus-visible {outline:2px solid var(--thread-accent);outline-offset:-2px}
+#latest,.composer-shell,.history-window {
+  background-color:var(--thread-paper);border:1px solid var(--thread-stroke);box-shadow:0 2px 5px #25436b25;
+}
+#latest {
+  position:relative;justify-self:end;width:fit-content;max-width:96%;padding:9px 13px;border-radius:17px 17px 6px 17px;
+}
+#reply-bubble {max-height:clamp(54px,calc(var(--chat-history-height,322px) / 3),150px);overflow:auto;
+  overscroll-behavior:contain;overflow-wrap:anywhere;white-space:pre-wrap;scrollbar-width:thin}
+.composer-shell {border-radius:17px;padding:4px 7px 6px}
+.composer-shell:focus-within {border-color:#8fa9d4}
+.composer-tools,#panel-form {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.composer-tools {padding-bottom:2px}
+#panel-form {padding:3px 4px 3px 8px;background:var(--thread-field);border-radius:13px}
+#panel-question {flex:1;min-width:0;resize:none;border:0;background:transparent;padding:5px 0;color:inherit;line-height:1.45}
+#panel-question:focus {outline:none}
+#panel-form:focus-within {outline:1px solid var(--thread-accent)}
+#panel-send {border:0;padding:5px 12px;border-radius:11px;color:#fff;background:#4c66a3;font-weight:600}
+#panel-send:disabled {background:var(--thread-own);color:var(--thread-muted);cursor:default}
+#notice {width:fit-content;max-width:100%;padding:2px 9px;margin:0 0 0 auto;background:var(--thread-paper);color:var(--thread-muted);border-radius:9px;font-size:12px}
+#history {height:min(var(--chat-history-height,322px),calc(100vh - 12px));background:var(--thread-field)}

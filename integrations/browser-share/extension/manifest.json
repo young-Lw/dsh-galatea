@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "网页陪读",
+  "version": "0.7.0",
+  "minimum_chrome_version": "106",
+  "description": "在选定的网页和角色一起阅读。在角色旁提问、回顾本页聊天，也可回本人 QQ 私聊续聊。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyzgmRxGQ0QbDXi5y3S7RPI3gFPrTFrTBGS8yNI/+7gZdb1ThYnvTEppSW/mFXy9iRzne9UmmvtHfs1BmN6uMQtLmVyq0MjVuHgewB2Co3irbmwr/oxbbPWhNeo0+FehzZROHCYdYRNLNq7MnaAGu82qkWfy/LxigXXfYkHnNPcrbu9EDzrKRG7/e/PVBECu17962rXHufdjw/+Hp+cX5glkbMmpbxADh9keRcgP+N/GcTjJ5eyc9S5jGL797hEiS0mcdG2iy/rAC3sMgQ+f5UQTJXhjHxYFHf2TTOaAowEDKet/Eei+NkLG3PmkX6/p5/9NaOv5GfXNwghNLVTaqxwIDAQAB",
+  "permissions": ["activeTab", "scripting", "nativeMessaging", "storage"],
+  "web_accessible_resources": [{
+    "resources": ["companion-chat.html"],
+    "matches": ["https://*/*"]
+  }],
+  "background": {
+    "service_worker": "background.mjs",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/whale-16.png",
+    "32": "icons/whale-32.png",
+    "48": "icons/whale-48.png",
+    "128": "icons/whale-128.png"
+  },
+  "action": {
+    "default_title": "网页陪读",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/whale-16.png",
+      "32": "icons/whale-32.png"
+    }
+  }
+}

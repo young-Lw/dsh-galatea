@@ -1,0 +1,35 @@
+# Local credentials and session state
+.env
+.env.*
+!.env.example
+.secrets/
+secrets/
+*.key
+*.pem
+*.dpapi
+*.dpapi.*
+
+# Runtime conversations, memory, databases, backups and logs
+runtime/
+data/
+memory/
+backups/
+logs/
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Dependencies and generated files
+.research/
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+.artifacts/
+.DS_Store
+Thumbs.db

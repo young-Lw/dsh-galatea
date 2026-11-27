@@ -1,0 +1,130 @@
+# Galatea 使用手册
+
+本手册适用于 Windows 预览版 **1.70.15**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+
+## 1. 校验安装包
+
+从同一次发布下载 ZIP 和 `SHA256SUMS.txt`，放入任意新目录，在该目录打开 PowerShell。以下命令在校验值一致后才解压。解压目录保留控制台和文档，今后从这里启动控制台。[回到项目首页](../README.md)
+
+```powershell
+$archive = 'Galatea-Windows-preview.zip'
+$lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]{64}\s+\*?Galatea-Windows-preview\.zip$' })
+if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
+$expected = ($lines[0] -split '\s+')[0]
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.15
+Set-Location .\Galatea-1.70.15
+```
+
+## 2. 初始化自己的角色
+
+先安装含 npm 的 Windows 版 Node.js。在新打开的 PowerShell 运行 `node --version` 和 `npm.cmd --version` 检查安装。后续示例使用本机账户目录中的三个独立子目录，可将 `$base` 换成另一处本机绝对路径。首次安装时，这三处须为空或尚未创建，并且位于解压目录之外。使用自己创建的 profile 名称，如 `galatea-web`。[Node.js 22.20.0 发行页及 Windows 安装程序](https://github.com/nodejs/node/releases/tag/v22.20.0)
+
+在含 `CANDIDATE-MANIFEST.json` 的解压目录运行下列命令。第一项 QQ 号用于识别维护者，第二项是即将连接的角色账号，需为两个不同的 QQ 号。初始化只写本机配置，默认 QQ 连接关闭。
+
+```powershell
+$base = Join-Path $env:LOCALAPPDATA 'GalateaPreview'
+$dshHome = Join-Path $base 'host'
+$dataRoot = Join-Path $base 'data'
+$adminRoot = Join-Path $base 'admin'
+$profileName = 'galatea-web'
+$ownerQQ = Read-Host '请输入维护者自己的 QQ 号'
+$botQQ = Read-Host '请输入角色使用的 QQ 号'
+$installArgs = @('--dsh-home', $dshHome, '--profile', $profileName, '--data-root', $dataRoot, '--admin-root', $adminRoot, '--owner-qq', $ownerQQ, '--bot-qq', $botQQ)
+$result = node .\scripts\init-local-candidate.mjs @installArgs
+if ($LASTEXITCODE -ne 0) { throw '初始化未完成，请查看上一行错误' }
+$result | ConvertFrom-Json | Format-List
+```
+
+记住输出中的 `deployment` 路径，控制台从这里读取本次安装的配置。角色卡是数据目录里的 `persona/ROLE_CARD.md`，首次为中性示例，可改成自己的设定。消息与记忆落在数据目录，管理设置和 OneBot 连接资料在管理目录。请单独备份这三处，升级时还会用到原来的路径和账号。
+
+## 3. 启动 DSH 与控制台
+
+在同一个 PowerShell 窗口，使用随包的锁文件安装独立宿主及运行依赖。第一次需要访问 npm 注册表。锁文件放在独立的 `$dshHome` 根目录，插件位于它下面的 `profiles` 子目录。以下步骤用于首次初始化的独立环境。
+
+```powershell
+Copy-Item .\config\release\windows-host\package*.json -Destination $dshHome
+npm.cmd ci --prefix $dshHome --no-audit --no-fund
+if ($LASTEXITCODE -ne 0) { throw '宿主依赖安装未完成' }
+$env:DSH_HOME = $dshHome
+$dsh = Join-Path $dshHome 'node_modules\.bin\dsh.cmd'
+& $dsh --profile $profileName --dump-config
+if ($LASTEXITCODE -ne 0) { throw 'DSH 配置检查失败' }
+& $dsh --profile $profileName --host 127.0.0.1 --port 3221
+```
+
+使用 DSH 启动时给出的本机入口，根据宿主提示选择并授权自己的模型服务。保留这个窗口。DSH 的登录与模型提供方配置由你使用的宿主版本管理。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+
+再到**同一个安装包的解压目录**打开第二个 PowerShell 窗口。若使用了自定义安装位置，将下面的 `$base` 和 profile 名称改成自己的；也可以直接把 `$env:SOCIAL_CONSOLE_DEPLOYMENT` 设为上一步输出的 `deployment` 完整路径。
+
+```powershell
+$base = Join-Path $env:LOCALAPPDATA 'GalateaPreview'
+$env:SOCIAL_CONSOLE_DEPLOYMENT = Join-Path $base 'host\profiles\galatea-web\node_modules\dsh-social-runtime\deployment.json'
+$env:SOCIAL_CONSOLE_PORT = '3210'
+node .\console\server.mjs
+```
+
+在浏览器访问 [Galatea 本机控制台](http://127.0.0.1:3210/)。打开「角色与称呼」，选定角色称呼并保存。点击右下角向导，问“建一个提醒”，点击回复中的跳转按钮，应进入手账。这两步可以在 QQ 连接关闭时完成。
+
+以后也可由已启动的控制台「一键唤醒」，启动这份安装的 DSH。首次使用前请关闭手动启动的同一 profile，避免同时启动两个进程。要一并启动自己的 QQ 协议端、TTS 或本机识别服务，按依赖手册填入它们的可执行程序与参数。独立 DSH 默认用端口 3221，控制台默认 3210。自定义端口时，在管理目录的 `console-host.json` 设置 `dshPort` 或 `consolePort`，再按同一端口访问；QQ 点唱读取同一份端口配置。[本机服务配置](DEPENDENCIES.md#本机服务与控制台)
+
+## 4. 让角色接入 QQ
+
+1. 单独准备支持 **OneBot 11 正向 WebSocket** 的 QQ 协议端，登录角色的 QQ 号，并在协议端开启 WebSocket 服务、设置访问令牌。采用 NapCatQQ 的用户可从项目页查阅对应平台安装说明。[OneBot 11](https://11.onebot.dev/) · [NapCatQQ](https://github.com/NapNeko/NapCatQQ)
+2. 打开「服务与诊断」的 QQ 连接设置，填写协议端实际监听的地址和同一个令牌。设定私聊和群聊的允许范围，勾选启用并保存。首次默认仅允许维护者私聊，群聊关闭。同一角色只启动一套消费 QQ 事件的适配器。
+3. 查看控制台显示的连接状态和**已确认的 QQ 身份**。凭据保存在管理目录下的 `onebot-private`，输入框保存后留空即可沿用原令牌。更换服务时先核对维护者和角色账号。
+4. 私聊和群聊的常用画像、偏好和关系可按授权与同一 QQ 对应；私聊原文保留在原会话。可在「话题与记忆」检查依据，在「主动与群聊」调整主动交流。语音、群文件和空间动态等额外能力取决于协议端实现。
+
+## 5. 使用控制台
+
+| 场景 | 操作与结果 |
+| --- | --- |
+| 控制主动发言 | 向向导提问“让她更常主动找我”可调整某个会话；提问“所有会话都不主动”定位全局总控。按目标页面的保存按钮提交。 |
+| 建提醒 | 手账周历点一个小时，设定分钟、内容、接收会话和重复规则。可在同一页改期、暂停、恢复、取消。要投递到 QQ，电脑、DSH 和 QQ 连接须在线。 |
+| 持续关注 | 手账选择「持续关注」，提供公开 RSS、Atom 或 UP 主空间信息，并选择检查与通知方式。首次成功读取建立基线，下次检查才有新旧对照。 |
+| 管理共同记忆与兴趣 | 「话题与记忆」查看可核对来源的话题；在「角色与称呼」调整能否结合自己的看法。具体功能与页面的开关可由向导定位。 |
+| 本机试听与默认聊天声音 | 在「声音实验室」接入可用的引擎。生成本机试听，确认后点「设为默认聊天语音」。安装、录音要求和唱歌的单独入口见[依赖与声音说明](DEPENDENCIES.md)。 |
+| 播放音乐与翻唱 | 打开「声音实验室 → 音乐工作台」，先填自己的曲库目录，再选择「播放原录音」或「合成角色翻唱」。本机配置的 FFmpeg、分轨和歌声引擎决定哪些操作可以执行。[音乐工作台与歌声](DEPENDENCIES.md#音乐工作台音乐账号与歌声) |
+| 操作悬浮向导 | 点击随包形象打开输入框，或用键盘聚焦后按 Enter。气泡可以回顾本次问答，关闭问答窗口即清空。可在「全局设置 → 控制台外观」选择「本机角色」「书签伙伴」或「静态书签」。系统的减少动态效果设置会生效。[形象说明](COMPANION_APPEARANCE.md) |
+| 网页陪读 | 解压目录里提供 Chrome / Edge 扩展和 Windows 本机桥。两者装好后，在控制台打开选页共享。一旦开始陪读，可直接从扩展、网页伙伴或本人的 QQ 私聊提问。[陪读安装与使用](BROWSER_SHARE.md) |
+
+向导输入“开启陪读”可定位选页共享开关。其他设置的详细操作卡可直接在解压目录阅读。[控制台向导完整手册](CONSOLE_GUIDE_KNOWLEDGE.md)
+
+## 6. 升级或回退
+
+1. 为当前安装保留旧 ZIP 和校验文件。停止正在使用该 profile 的 DSH 与 Galatea 控制台，可在各自启动窗口按 Ctrl+C。备份数据目录、管理目录和当前配置。
+2. 在新的空目录解压并校验**新版本**安装包；避免覆盖旧解压目录，这样回退时也能恢复与旧插件配套的控制台。按第 2 节用原路径、原账号和原 profile 重新定义变量与 `$installArgs`，随后只执行下面的升级命令。
+
+```powershell
+$result = node .\scripts\init-local-candidate.mjs @installArgs --upgrade
+if ($LASTEXITCODE -ne 0) { throw '升级未完成，请保留现有安装并查看错误' }
+$upgrade = $result | ConvertFrom-Json
+$upgrade | Format-List
+```
+
+3. **记下 `backup` 的完整值**。升级保留角色、连接配置、会话和记忆。旧 Galatea 自定义 profile 缺少 DSH Web 基础组件时，安装器会补齐宿主清单。验证配置后，从新版解压目录按第 3 节启动。若将来版本变更宿主依赖，按对应版本发行说明更新。
+4. 如需回退，先停止这两个服务。在新版本的解压目录，用相同的参数和**此次升级输出**的备份路径执行下列命令。回退后从旧解压目录启动与之匹配的控制台。回退恢复插件代码，保留升级之后的用户数据、当前部署配置和所需 DSH Web 组件。
+
+```powershell
+$backupPath = Read-Host '粘贴本次升级返回的 backup 完整路径'
+node .\scripts\init-local-candidate.mjs @installArgs --rollback $backupPath
+if ($LASTEXITCODE -ne 0) { throw '回退未完成，请查看以上错误' }
+```
+
+如遇目录非空或身份不一致，检查是否误用了初装模式、是否选中原 profile。遇到文件占用先退出相应服务，再按失败信息决定是否重试。遇到安装锁时确认没有第二个安装进程，并保留文件和错误信息排查。首次发行支持独立 Galatea profile，已有其他项目的 DSH profile 请另建目录安装。
+
+已启用网页陪读时，升级后用新版随包脚本为同一个管理目录更新本机桥，并从新版 ZIP 的解压目录重新加载扩展。回退时可按旧版手册恢复匹配的本机桥和扩展。[陪读更新步骤](BROWSER_SHARE.md#4-更新停用及排查)
+
+## 供审阅者复验
+
+以下步骤从安装包的解压根目录运行。第一条命令读取候选清单和文件摘要，在本地临时目录用合成身份执行初装、同版升级和回退。它用于检查安装流程；实际 QQ 登录、模型服务和独立 DSH 启动请分别核对。
+
+```powershell
+node .\scripts\check-preview.mjs
+```
+
+如需将**同一组审阅文件**重新打包，用 Python 3 运行下列命令，并提供一个尚未存在的输出文件。日常安装不需要这个重建工具。
+
+```powershell
+python .\scripts\package-windows-preview.py --source . --output ..\Galatea-rebuilt.zip
+```

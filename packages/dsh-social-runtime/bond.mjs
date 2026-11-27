@@ -1,0 +1,51 @@
+import {DEFAULT_FROZEN_REPLY,literalPattern} from './identity.mjs';
+
+export function bondView(total = 0) {
+  total = Math.max(-100, Math.min(500, Math.trunc(total)));
+  const level = total < 0 ? 1 : Math.min(5, Math.floor(total / 100) + 1);
+  return { total, level, exp: total < 0 ? total : total - (level - 1) * 100,
+    frozen: total === -100, stage: total < 0 ? '有些疏远，温和保持距离' : ['初识或正在熟悉','聊得来的朋友','熟悉信任的朋友','很亲近的伙伴','长久信任的伙伴'][level - 1] };
+}
+export function changeBond(previous = {}, delta = 0, apology = false) {
+  const old = bondView(previous.total);
+  if (old.frozen) {
+    const apologies = apology ? (previous.apologies ?? 0) + 1 : 0;
+    return { total: apologies >= 3 ? -99 : -100, apologies: apologies >= 3 ? 0 : apologies };
+  }
+  const [min, max] = old.level <= 3 ? [-20, 10] : old.level === 4 ? [-5, 5] : [-1, 2];
+  delta = Number.isFinite(delta) ? Math.max(min, Math.min(max, Math.trunc(delta))) : 0;
+  if (old.total < 0 && delta > 0) delta = Math.min(1, delta);
+  return { total: Math.max(-100, Math.min(500, old.total + delta)), apologies: 0 };
+}
+// Only direct, source-bound interactions count. No punishment for being offline,
+// liking another AI, ordinary feedback, or a familiar nickname.
+export function judgeInteraction(body,aliases=[],giftTerms=[]) {
+  body = String(body).slice(0, 1000);
+  for(const alias of [...new Set(aliases)].sort((a,b)=>b.length-a.length))if(body.toLowerCase().startsWith(alias.toLowerCase())){body='你'+body.slice(alias.length).replace(/^[，,\s]*你/,'');break;}
+  const apology = /(?:对不起|抱歉|我错了|是我不对)/.test(body) && !/(?:不|没|别|无需|不用)(?:用|要|必)?(?:道歉|说对不起)|(?:给我|你该|你要).*道歉/.test(body);
+  if (apology) return { delta: 1, apology: true, reason: '诚恳道歉' };
+  if (/^你[，,\s]*(?:(?:就|真)?是(?:个|一(?:个|只))?|这(?:个|只))?(?:去死|滚开|废物|垃圾)|(?:我要|就要|故意)(?:羞辱|辱骂|伤害)你/.test(body)) return { delta: -5, apology: false, reason: '明确针对角色的恶意攻击' };
+  const offeredGift=giftTerms.length>0&&new RegExp('给你.{0,4}(?:'+giftTerms.map(literalPattern).join('|')+')').test(body);
+  if ((offeredGift||/(?:谢谢|谢啦|辛苦[啦了]|有你陪|你陪着|喜欢和你聊|你真可爱|你.{0,4}(?:好棒|真棒|厉害|很可爱)|请你吃|陪你.{0,6}(?:聊|玩|看))/.test(body))&&!/(?:不|没)(?:用|要)?谢谢|他说|她说|原话|引用/.test(body)) return { delta: 2, apology: false, reason: '友善交流' };
+  return { delta: 0, apology: false, reason: '正常交流' };
+}
+export function bondOpportunity(body,aliases=[]){const s=String(body).trim();return s.replace(/[^\p{L}\p{N}]/gu,'').length>=6&&!asksBond(s,aliases)&&!/(?:好感|加分|刷分|给我加|改成LV|^\s*[!/])|^(?:你好|早上好|晚安|哈哈|嗯嗯|测试)[。!！?？\s]*$/.test(s);}
+const BOND_QUERY=/^[，,\s]*查好感度[？?！!。\s]*$/;
+export const asksBond=(body,aliases=[])=>{
+ const s=String(body).trim().replace(/^@你\s*/,'');
+ return BOND_QUERY.test(s)||aliases.some(a=>s.toLowerCase().startsWith(a.toLowerCase())&&BOND_QUERY.test(s.slice(a.length)));
+};
+export const concreteRequest = body => /[?？]|怎么|什么|为何|为什么|请|帮我|能否|多少|如何|哪里|吗|有没有|是不是|讲故事|写代码|算一下/.test(String(body));
+export function bondReply(total,frozenReply=DEFAULT_FROZEN_REPLY) { const b = bondView(total); return `LV${b.level}（${b.exp}/100）${b.frozen ? frozenReply : b.stage + '。'}`; }
+export function bondBehavior(total,{owner=false,group=false}={}){
+  const b=bondView(total);
+  const style=total<0?'礼貌简短，保持距离；具体问题仍认真回答，不报复':[
+    '礼貌轻松，玩笑轻，尊重初识距离',
+    '熟络接话，适度记起共同话题，偶尔轻吐槽',
+    '熟悉信任，可自然关心近况，按角色卡开轻松玩笑',
+    '很亲近，可分享小事、主动找话题，委屈时直说',
+    '长久默契，能安静相处，偶尔认真说心里话，不硬找话题'
+  ][b.level-1];
+  return{stage:b.stage,frozen:b.frozen,style:style+(owner&&total>=0?'；保留既有维护者关系与角色称呼':'')+(group&&b.level>=3?'；群里收敛亲昵，不暴露私聊称呼':'')};
+}
+

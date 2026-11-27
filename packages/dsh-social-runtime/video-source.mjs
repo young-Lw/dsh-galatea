@@ -1,0 +1,52 @@
+// Restricted public Bilibili reader. WBI signing adapted from CZX2244/dsh-bilibili (MIT),
+// pinned c53af9dee30cf04ee759ac6857d5803196fb2a95. See VIDEO_THIRD_PARTY.md.
+import https from'node:https';import dns from'node:dns/promises';import fs from'node:fs';import crypto from'node:crypto';
+import{bilibiliReference}from'./inbound-content.mjs';import{safePath}from'./store.mjs';
+import{createPageRelation}from'./video-parts.mjs';
+export const VIDEO_SOURCE_VERSION=1;
+const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36';
+const TAB=[46,47,18,2,53,8,23,32,15,50,10,31,58,3,45,35,27,43,5,49,33,9,42,19,29,28,14,39,12,38,41,13,37,48,7,16,24,55,40,61,26,17,0,1,60,51,30,4,22,25,54,21,56,59,6,63,57,62,11,36,20,34,44,52];
+const error=code=>Object.assign(new Error(code),{code});
+export function publicIPv4(ip){const p=String(ip).split('.').map(Number);if(p.length!==4||p.some(x=>!Number.isInteger(x)||x<0||x>255))return false;const[a,b]=p;return ![0,10,127].includes(a)&&a<224&&!(a===169&&b===254)&&!(a===172&&b>=16&&b<=31)&&!(a===192&&(b===168||b===0))&&!(a===100&&b>=64&&b<=127)&&!(a===198&&(b===18||b===19));}
+export function videoURL(value,kind='api'){
+ let u;try{u=new URL(value);}catch{throw error('VIDEO_URL_INVALID');}const h=u.hostname.toLowerCase();
+ const domains=kind==='media'?['bilivideo.com','bilivideo.cn']:kind==='subtitle'?['hdslb.com']:kind==='short'?['b23.tv','www.bilibili.com','m.bilibili.com','bilibili.com']:['api.bilibili.com'];
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!domains.some(d=>h===d||(kind==='media'||kind==='subtitle')&&h.endsWith('.'+d)))throw error('VIDEO_URL_FORBIDDEN');return u;
+}
+export function signWbi(params,img,sub,at=Date.now()){
+ const original=img+sub,key=TAB.map(i=>original[i]).join('').slice(0,32),p={...params,wts:Math.round(at/1000)},query=Object.keys(p).sort().map(k=>encodeURIComponent(k)+'='+encodeURIComponent(String(p[k]).replace(/[!'()*]/g,''))).join('&');return{...p,w_rid:crypto.createHash('md5').update(query+key).digest('hex')};
+}
+export function sanitizeSubtitles(value){if(!Array.isArray(value?.body))return[];return value.body.slice(0,20000).filter(s=>Number.isFinite(s.from)&&Number.isFinite(s.to)&&s.from>=0&&s.to>=s.from&&typeof s.content==='string').map(s=>({from:s.from,to:s.to,text:s.content.replace(/\s+/g,' ').slice(0,1000)}));}
+export class BilibiliSource{
+ constructor({resolve=dns.lookup,transport=https.get,now=Date.now}={}){Object.assign(this,{resolve,transport,now});this.keys=null;}
+ async open(raw,kind,signal,redirects=0){
+  signal?.throwIfAborted();if(redirects>3)throw error('VIDEO_REDIRECT_LIMIT');const u=videoURL(raw,kind),ips=await this.resolve(u.hostname,{all:true,family:4});if(!ips.length||ips.some(x=>!publicIPv4(x.address)))throw error('VIDEO_DNS_FORBIDDEN');
+  const response=await new Promise((resolve,reject)=>{const req=this.transport(u,{headers:{'user-agent':UA,referer:'https://www.bilibili.com/','accept-encoding':'identity'},signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(25000)]),lookup:(_h,opts,cb)=>opts.all?cb(null,ips):cb(null,ips[0].address,4)},resolve);req.on('error',()=>reject(error(signal?.aborted?'VIDEO_CANCELLED':'VIDEO_NETWORK_FAILED')));});
+  if(response.statusCode>=300&&response.statusCode<400){const loc=response.headers.location;response.resume();if(!loc)throw error('VIDEO_REDIRECT_INVALID');const next=new URL(loc,u).href;videoURL(next,kind);return this.open(next,kind,signal,redirects+1);}
+  if(response.statusCode!==200){response.resume();throw error('VIDEO_HTTP_'+response.statusCode);}return response;
+ }
+ async json(url,kind,signal,max=4*1024*1024){const r=await this.open(url,kind,signal);let size=0,parts=[];for await(const c of r){signal?.throwIfAborted();size+=c.length;if(size>max){r.destroy();throw error('VIDEO_JSON_LIMIT');}parts.push(c);}try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw error('VIDEO_JSON_INVALID');}}
+ async api(endpoint,params,signal){const u=new URL('https://api.bilibili.com'+endpoint);for(const[k,v]of Object.entries(params??{}))u.searchParams.set(k,String(v));return this.json(u,'api',signal);}
+ async signed(params,signal){if(!this.keys||this.now()-this.keys.at>3600000){const nav=await this.api('/x/web-interface/nav',{},signal),w=nav.data?.wbi_img;const key=url=>String(url??'').split('/').at(-1).split('.')[0];const img=key(w?.img_url),sub=key(w?.sub_url);if(!/^[a-f0-9]{32}$/.test(img)||!/^[a-f0-9]{32}$/.test(sub))throw error('VIDEO_WBI_KEYS_UNAVAILABLE');this.keys={img,sub,at:this.now()};}return signWbi(params,this.keys.img,this.keys.sub,this.now());}
+ async resolveReference(value,signal){let ref=bilibiliReference(value);if(!ref)throw error('VIDEO_REFERENCE_INVALID');if(ref.bvid)return ref;
+  let url=ref.url;for(let hop=0;hop<4;hop++){const u=videoURL(url,'short'),ips=await this.resolve(u.hostname,{all:true,family:4});if(!ips.length||ips.some(x=>!publicIPv4(x.address)))throw error('VIDEO_DNS_FORBIDDEN');const r=await new Promise((resolve,reject)=>{const req=this.transport(u,{headers:{'user-agent':UA},signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),lookup:(_h,o,cb)=>o.all?cb(null,ips):cb(null,ips[0].address,4)},resolve);req.on('error',()=>reject(error('VIDEO_SHORTLINK_FAILED')));});const loc=r.headers.location;r.resume();if(!loc||r.statusCode<300||r.statusCode>=400)throw error('VIDEO_SHORTLINK_INVALID');url=new URL(loc,u).href;videoURL(url,'short');ref=bilibiliReference(url);if(ref?.bvid)return ref;}throw error('VIDEO_REDIRECT_LIMIT');
+ }
+ async metadata(reference,signal){const ref=await this.resolveReference(reference,signal),v=await this.api('/x/web-interface/view',{bvid:ref.bvid},signal);if(v.code!==0||!v.data)throw error('VIDEO_UNAVAILABLE');const d=v.data,part=ref.part??1,p=d.pages?.[part-1];if(d.bvid!==undefined&&d.bvid!==ref.bvid||p?.page!==undefined&&p.page!==part||!p||!Number.isSafeInteger(p.cid)||p.cid<=0||!Number.isFinite(p.duration)||p.duration<=0)throw error('VIDEO_PART_INVALID');
+  if(d.rights?.pay||d.is_upower_exclusive||d.is_pay_charge||d.is_season_display&&d.season_type===1)throw error('VIDEO_RESTRICTED');
+  const at=this.now(),pageRelation=createPageRelation(d,ref.bvid,part,at);
+  return{bvid:ref.bvid,cid:p.cid,part,parts:d.pages.length,title:String(d.title??'').slice(0,200),partTitle:String(p.part??'').slice(0,120),duration:p.duration,uploader:String(d.owner?.name??'').slice(0,60),description:String(d.desc??'').slice(0,1600),url:ref.url,sourceVersion:VIDEO_SOURCE_VERSION,at,...(pageRelation?{pageRelation}:{})};
+ }
+ async subtitles(m,signal){let v;try{v=await this.api('/x/player/wbi/v2',await this.signed({bvid:m.bvid,cid:m.cid},signal),signal);}catch{}if(!v||v.code!==0)try{v=await this.api('/x/player/v2',{bvid:m.bvid,cid:m.cid},signal);}catch{}
+  if(!v||v.code!==0)return{source:'none',segments:[],notice:'SUBTITLES_API_UNAVAILABLE'};
+  const rows=v?.data?.subtitle?.subtitles??[],chosen=rows.find(s=>String(s.lan).includes('zh')&&s.subtitle_url)??rows.find(s=>s.subtitle_url);if(!chosen)return{source:'none',segments:[],notice:v?.data?.need_login_subtitle?'SUBTITLES_REQUIRE_LOGIN':'NO_PUBLIC_SUBTITLES'};
+  const url=String(chosen.subtitle_url).replace(/^\/\//,'https://');try{return{source:'bilibili-subtitles',language:String(chosen.lan).slice(0,20),trackKind:String(chosen.lan).startsWith('ai-')?'ai':'unspecified',segments:sanitizeSubtitles(await this.json(url,'subtitle',signal))};}catch{return{source:'none',segments:[],notice:'SUBTITLES_UNAVAILABLE'};}
+ }
+ async streams(m,signal){const v=await this.api('/x/player/playurl',{bvid:m.bvid,cid:m.cid,qn:16,fnval:16,fourk:0},signal);if(v.code!==0)throw error('VIDEO_STREAM_UNAVAILABLE');const d=v.data??{},videos=(d.dash?.video??[]).filter(x=>/^avc/i.test(x.codecs??'')).sort((a,b)=>a.bandwidth-b.bandwidth),audios=[...(d.dash?.audio??[])].sort((a,b)=>a.bandwidth-b.bandwidth),video=videos[0],audio=audios[0];
+  const pick=items=>items.flatMap(x=>[x.baseUrl??x.base_url??x.url,...(x.backupUrl??x.backup_url??[])]).map(u=>String(u??'').replace(/^http:/,'https:')).find(u=>{try{videoURL(u,'media');return true;}catch{return false;}}),videoUrl=pick(videos)??(d.durl?.length===1?pick(d.durl):null);if(!videoUrl)throw error('VIDEO_STREAM_UNAVAILABLE');const audioUrl=pick(audios)??(!videos.length?videoUrl:null);return{video:videoUrl,audio:audioUrl||null,combined:!videos.length};
+ }
+ async download(url,root,name,maxBytes,signal){if(!/^(?:video|audio)\.bin$/.test(name))throw error('VIDEO_CACHE_FILENAME');const dest=safePath(root,name),temp=safePath(root,name+'.part');if(fs.existsSync(temp))fs.unlinkSync(temp);let handle,received=0;
+  try{const r=await this.open(url,'media',signal);if(Number(r.headers['content-length'])>maxBytes){r.destroy();throw error('VIDEO_DOWNLOAD_LIMIT');}handle=fs.openSync(temp,'wx');for await(const chunk of r){signal?.throwIfAborted();received+=chunk.length;if(received>maxBytes){r.destroy();throw error('VIDEO_DOWNLOAD_LIMIT');}fs.writeSync(handle,chunk);}fs.closeSync(handle);handle=null;if(!received)throw error('VIDEO_DOWNLOAD_EMPTY');fs.renameSync(temp,dest);return{file:dest,bytes:received};}catch(e){if(handle!==undefined&&handle!==null)fs.closeSync(handle);if(fs.existsSync(temp))fs.unlinkSync(temp);throw e;}
+ }
+ async search(query,signal){if(typeof query!=='string'||!query.trim()||query.length>100||/\b[1-9]\d{6,14}\b|密钥|密码|令牌|QQ号/i.test(query))throw error('VIDEO_SEARCH_QUERY_INVALID');const params={search_type:'video',keyword:query,page:1,page_size:10,order:'totalrank'},signed=await this.signed(params,signal),v=await this.api('/x/web-interface/wbi/search/type',signed,signal);if(v.code!==0)throw error('VIDEO_SEARCH_UNAVAILABLE');return(v.data?.result??[]).slice(0,10).flatMap(r=>{if(!bilibiliReference(r.bvid))return[];return[{bvid:r.bvid,url:'https://www.bilibili.com/video/'+r.bvid,title:String(r.title??'').replace(/<[^>]+>/g,'').slice(0,160),uploader:String(r.author??'').slice(0,60),duration:String(r.duration??'').slice(0,20)}];});}
+ async popular(signal){const v=await this.api('/x/web-interface/popular',{pn:1,ps:20},signal);if(v.code!==0)throw error('VIDEO_SEARCH_UNAVAILABLE');return(v.data?.list??[]).filter(r=>bilibiliReference(r.bvid)).slice(0,20).map(r=>({bvid:r.bvid,url:'https://www.bilibili.com/video/'+r.bvid,title:String(r.title??'').slice(0,160),uploader:String(r.owner?.name??'').slice(0,60),duration:Math.floor(r.duration/60)+':'+String(r.duration%60).padStart(2,'0')}));}
+}

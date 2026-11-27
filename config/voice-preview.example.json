@@ -1,0 +1,13 @@
+{
+  "cosyvoice3": {
+    "python": "",
+    "sourceRoot": "",
+    "modelDir": "",
+    "references": [
+      {"id": "my-voice", "label": "我的参考音", "path": ""}
+    ]
+  },
+  "gptReferences": [
+    {"id": "my-recording", "label": "自选参考音", "path": "", "text": "", "language": "zh"}
+  ]
+}

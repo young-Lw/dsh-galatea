@@ -1,0 +1,25 @@
+{
+  "video": {
+    "ffmpeg": "C:/YOUR_TOOLS/ffmpeg.exe",
+    "ffprobe": "C:/YOUR_TOOLS/ffprobe.exe",
+    "python": "C:/YOUR_PYTHON/python.exe",
+    "asrModelRoot": "C:/YOUR_MODELS/paraformer-vad-punc-root",
+    "asrLanguageModel": "C:/YOUR_MODELS/SenseVoiceSmall"
+  },
+  "controls": {
+    "videoEnabled": true,
+    "videoAutonomous": true,
+    "videoAsr": true,
+    "videoTrigger": 0.8,
+    "videoDaily": 8,
+    "videoAutoDaily": 2,
+    "videoAutoMinutes": 20,
+    "videoModelCalls": 12,
+    "videoMaxMinutes": 20,
+    "videoFrames": 9,
+    "videoAdaptive": true,
+    "videoDetailLevel": "balanced",
+    "videoExtraRounds": 2,
+    "videoFrameBudget": 40
+  }
+}

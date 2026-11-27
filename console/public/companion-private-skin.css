@@ -1,0 +1,27 @@
+.guide-private-canvas, .guide-private-poster { display: none; }
+[data-skin-mode="private"]:is([data-private-renderer="poster"],[data-private-renderer="animated"]) .guide-mascot {
+  display: inline-grid;
+  box-sizing: border-box;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
+}
+[data-skin-mode="private"]:is([data-private-renderer="poster"],[data-private-renderer="animated"]) .guide-mascot::before,
+[data-skin-mode="private"]:is([data-private-renderer="poster"],[data-private-renderer="animated"]) .guide-mascot::after,
+[data-skin-mode="private"]:is([data-private-renderer="poster"],[data-private-renderer="animated"]) .guide-mascot > i {
+  display: none;
+}
+[data-skin-mode="private"][data-private-renderer="animated"] .guide-private-canvas,
+[data-skin-mode="private"][data-private-renderer="poster"] .guide-private-poster {
+  display: block;
+  width: 48px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+}

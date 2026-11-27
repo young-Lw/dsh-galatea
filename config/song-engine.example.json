@@ -1,0 +1,11 @@
+{
+  "engineRoot": "",
+  "python": "",
+  "referenceAudio": "",
+  "fp16": false,
+  "diffusionSteps": 30,
+  "inferenceCfgRate": 0.7,
+  "mixBackingDb": -11,
+  "checkpoint": "",
+  "modelConfig": ""
+}

@@ -1,0 +1,2 @@
+# External dependency, deliberately excluded from the plugin distribution.
+qqmusic-api-python==0.8.2

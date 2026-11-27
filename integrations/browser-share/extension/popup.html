@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网页陪读</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="chat-thread.css">
+</head>
+<body>
+  <header class="intro">
+    <div class="brand">
+      <h1>网页陪读</h1>
+      <p id="intro-caption">选一页，和你的角色一起看。</p>
+    </div>
+    <div class="illustration" aria-hidden="true">
+      <img id="brand-icon" src="icons/whale-128.png" width="56" height="56" alt="">
+      <canvas id="brand-portrait" width="100" height="104" hidden></canvas>
+    </div>
+  </header>
+  <p id="status" role="status" data-tone="neutral">正在检查本机共享状态…</p>
+  <div id="live-entry" class="start-area">
+    <button id="read-view" type="button" class="primary full-width">准备陪读当前页</button>
+    <p id="sharing-mode" class="meta" hidden></p>
+  </div>
+  <section id="preview" class="panel" aria-labelledby="page-title" hidden>
+    <h2 id="page-title" tabindex="-1"></h2>
+    <p id="page-url" class="meta"></p>
+    <p id="preview-scope" class="meta"></p>
+    <pre id="page-text"></pre>
+    <p id="truncated" class="meta" hidden>内容较长。可选中关心的文字后重新预览。</p>
+    <div id="live-options" hidden>
+      <label class="live-option">
+        <input id="live-overlay" type="checkbox"><span>在网页显示陪读伙伴<small>点击聊天，拖动换位置，右键打开设置。</small></span>
+      </label>
+      <label class="live-option">
+        <input id="live-visual" type="checkbox" aria-describedby="live-visual-help">一起看画面（同步当前页截图）
+      </label>
+      <p id="live-visual-help" class="meta"></p>
+      <label class="live-option">
+        <input id="live-chat" type="checkbox">允许角色在这次陪读中主动开口
+      </label>
+      <label id="live-chat-target-field" hidden>主动发言位置
+        <select id="live-chat-target"><option value="qq">本人 QQ 私聊</option><option value="browser">这个扩展面板</option></select>
+      </label>
+      <p class="meta">角色会结合画面、兴趣和聊天情况选择是否开口。</p>
+      <button id="live-start" type="button" class="primary full-width">开始连续陪读</button>
+    </div>
+    <div id="one-off-preview" hidden>
+      <button id="capture" type="button" hidden>添加一张局部截图</button>
+      <div id="crop" hidden>
+        <p>拖动框选截图区域，也可以填写边界百分比。</p>
+        <div id="crop-stage">
+          <img id="capture-preview" alt="待裁剪的当前网页画面">
+          <div id="crop-frame" aria-hidden="true"></div>
+        </div>
+        <div class="crop-fields">
+          <label>左 <input id="left" type="number" min="0" max="100" step="1" value="0"></label>
+          <label>上 <input id="top" type="number" min="0" max="100" step="1" value="0"></label>
+          <label>右 <input id="right" type="number" min="0" max="100" step="1" value="100"></label>
+          <label>下 <input id="bottom" type="number" min="0" max="100" step="1" value="100"></label>
+        </div>
+        <div class="actions">
+          <button id="apply-crop" type="button">预览裁剪图</button>
+          <button id="cancel-crop" type="button">取消截图</button>
+        </div>
+      </div>
+      <div id="image-preview" hidden>
+        <img id="chosen-image" alt="本次将共享的裁剪图">
+        <button id="remove-image" type="button">移除截图</button>
+      </div>
+      <button id="submit" type="button" class="full-width">共享这份预览并生成编号</button>
+    </div>
+  </section>
+  <section id="live-panel" class="panel" aria-labelledby="live-title" hidden>
+    <div class="session-heading">
+      <h2 id="live-title">正在陪读此标签页</h2>
+      <p id="live-expiry" class="meta"></p>
+    </div>
+    <p id="live-mode" class="meta"></p>
+    <div class="session-actions">
+      <button id="live-overlay-toggle" type="button" aria-pressed="false">显示网页伙伴</button>
+      <button id="live-stop" type="button" class="stop">结束此页陪读</button>
+    </div>
+    <p id="live-overlay-note" class="meta" hidden></p>
+    <section id="panel-chat" aria-labelledby="panel-chat-title" hidden>
+      <div id="panel-compose">
+      <div class="popup-chat-heading"><h2 id="panel-chat-title">聊聊这一页</h2><button id="history-toggle" class="history-entry" type="button" aria-controls="history" aria-expanded="false">聊天记录</button></div>
+      <div id="panel-transcript" class="chat-stream" role="log" aria-label="本页陪读对话" aria-live="polite"></div>
+      <form id="panel-form">
+        <label class="sr-only" for="panel-question">问正在陪读的角色</label>
+        <textarea id="panel-question" rows="2" maxlength="600" placeholder="想聊这页的哪一段？"></textarea>
+        <div class="chat-actions"><span id="panel-chat-status" class="meta" role="status"></span>
+          <div class="chat-size-tools"><button type="button" data-chat-size="smaller" aria-label="缩小聊天框" title="缩小聊天框">−</button><button type="button" data-chat-size="larger" aria-label="放大聊天框" title="放大聊天框">＋</button></div>
+          <button id="panel-send" type="submit" class="primary">发送</button></div>
+      </form>
+      <p class="meta">这里接续本人 QQ 私聊。</p>
+      </div>
+      <section id="history" class="history-window" role="region" aria-labelledby="history-title" hidden>
+        <header class="history-heading">
+          <div><h2 id="history-title">聊天记录</h2><span>本页最近 6 轮</span></div>
+          <div class="chat-size-tools">
+            <button type="button" data-chat-size="smaller" aria-label="缩小聊天框" title="缩小聊天框">−</button>
+            <button type="button" data-chat-size="larger" aria-label="放大聊天框" title="放大聊天框">＋</button>
+            <button id="history-close" type="button" aria-label="返回聊天" title="返回聊天">×</button>
+          </div>
+        </header>
+        <div id="history-rows" class="chat-stream" tabindex="0" aria-label="已显示的本页对话"></div>
+      </section>
+    </section>
+    <details>
+      <summary>备用共享编号</summary>
+      <p class="meta">同一网站、同一标签页内换页会自动续接。跨站需重新确认，切换标签或停止共享会结束陪读。</p>
+      <label for="live-command">平时不用复制。需要明确指定这一页时，可使用此编号。</label>
+      <input id="live-command" type="text" readonly>
+    </details>
+  </section>
+  <details id="one-off" class="panel">
+    <summary>单次分享（用编号）</summary>
+    <p class="meta">保留一份当时的预览，方便在私聊引用或对比。</p>
+    <div class="preview-actions">
+      <button id="read-once-view" type="button">预览当前页</button>
+      <button id="read-selection" type="button">预览选中文字</button>
+    </div>
+  </details>
+  <section id="receipt" class="panel" hidden>
+    <label for="qq-command">复制到与角色的 QQ 私聊</label>
+    <input id="qq-command" type="text" readonly>
+    <p class="meta">要对比两页，可以发送「比较共享 编号1 编号2」。</p>
+  </section>
+  <footer>
+    <button id="status-refresh" type="button" class="quiet">刷新状态</button>
+    <button id="stop" type="button" class="stop">停止所有共享</button>
+  </footer>
+  <script type="module" src="popup.mjs"></script>
+</body>
+</html>

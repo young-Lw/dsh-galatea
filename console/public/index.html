@@ -1,0 +1,508 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>社交助手控制台</title><link rel="icon" href="/icons.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/people.css"><script src="/app.js" defer></script><script src="/people.js" defer></script><script src="/context-renewal.js" defer></script><link rel="stylesheet" href="/onebot.css"><script src="/onebot.js" defer></script><link rel="stylesheet" href="/expansion.css"><script src="/global-settings.js" defer></script><script src="/expansion.js" defer></script><link rel="stylesheet" href="/video.css"><script src="/video.js" defer></script><link rel="stylesheet" href="/meme-library.css"><script src="/meme-library.js" defer></script><link rel="stylesheet" href="/continuity.css"><script src="/continuity.js" defer></script><link rel="stylesheet" href="/help.css"><script src="/help.js" defer></script>
+<script src="/qzone.js" defer></script>
+<link rel="stylesheet" href="/companion-guide.css">
+<link rel="stylesheet" href="/companion-skin.css">
+<link rel="stylesheet" href="/companion-private-skin.css">
+<link rel="stylesheet" href="/companion-stage.css">
+<script src="/companion-topics.js" defer></script>
+<script src="/companion-settings.js" defer></script>
+<script src="/companion-knowledge.js" defer></script>
+<script src="/voice-lab.js" defer></script>
+<script src="/companion-idle.js" defer></script>
+<script src="/companion-private-skin.js" defer></script>
+<script src="/companion-skin.js" defer></script>
+<script src="/companion-guide.js" defer></script>
+<script src="/reminders.js" defer></script>
+<link rel="stylesheet" href="/planner.css"><script type="module" src="/planner.js"></script>
+<link rel="stylesheet" href="/song-preview.css"><script type="application/x-host-module" src="/song-preview.js"></script>
+<link rel="stylesheet" href="/jukebox.css"><script type="application/x-host-module" src="/jukebox.js"></script>
+<link rel="stylesheet" href="/music-accounts.css"><script type="application/x-host-script" src="/music-accounts.js" defer></script></head>
+<body data-console-mode="portable"><div class="shell"><aside class="sidebar"><a class="brand" href="/"><span class="brand-mark"><svg><use href="/icons.svg#persona"/></svg></span><span>社交助手<small>LOCAL SOCIAL</small></span></a><div class="sidebar-label">会话、记忆与日常</div><nav aria-label="控制台导航">
+<button title="今日总览" data-view="home" class="nav-item active"><svg><use href="/icons.svg#home"/></svg>今日总览<span class="nav-dot"></span></button>
+<div class="nav-section"><span>工具</span></div>
+<button data-view="planner" class="nav-item" title="手账"><svg><use href="/icons.svg#calendar"/></svg>手账</button>
+<button title="视频小窗" data-view="video" class="nav-item"><svg><use href="/icons.svg#video"/></svg>视频小窗</button>
+<button title="声音实验室" data-view="voice" class="nav-item"><svg><use href="/icons.svg#mic"/></svg>声音实验室</button>
+<button title="表情收藏夹" data-view="memes" class="nav-item"><svg><use href="/icons.svg#image"/></svg>表情收藏夹<span id="nav-memes" class="count">—</span></button>
+<div class="nav-section"><span>角色与相处</span></div>
+<button title="生活与心情" data-view="expansion" class="nav-item"><svg><use href="/icons.svg#sun"/></svg>生活与心情</button>
+<button title="关系与画像" data-view="relationships" class="nav-item"><svg><use href="/icons.svg#people"/></svg>关系与画像</button>
+<button title="话题与记忆" data-view="continuity" class="nav-item"><svg><use href="/icons.svg#book"/></svg>话题与记忆</button>
+<button title="兴趣与好奇" data-view="interests" class="nav-item"><svg><use href="/icons.svg#compass"/></svg>兴趣与好奇</button>
+<button title="主动与群聊" data-view="personality" class="nav-item"><svg><use href="/icons.svg#messages"/></svg>主动与群聊</button>
+<button title="角色与称呼" data-view="identity" class="nav-item"><svg><use href="/icons.svg#persona"/></svg>角色与称呼</button>
+<div class="nav-section"><span>系统</span></div>
+<button title="全局设置" data-view="global" class="nav-item"><svg><use href="/icons.svg#sliders"/></svg>全局设置</button>
+<button title="服务与诊断" data-view="services" class="nav-item"><svg><use href="/icons.svg#pulse"/></svg>服务与诊断</button>
+</nav><div class="sidebar-note"><svg><use href="/icons.svg#persona"/></svg><strong>记录每次相处。</strong><p>让日常慢慢发生，<br>让记忆好好留下。</p><span>DeepSeek · QQ 社交工作区</span></div><div class="local-note"><i></i> 仅本机可访问 <span id="version">—</span></div></aside>
+<main><header class="topbar"><div class="crumb">我的工作区 <span>/</span> <b id="page-name">今日总览</b></div><div class="top-right"><button type="button" id="companion-guide-restore" hidden>显示使用向导</button><span id="clock">—</span><span class="connection" id="connection"><i></i> 正在连接</span><div class="owner-avatar">用户</div></div></header>
+<div class="content"><section class="view active" id="view-home"><div class="page-heading"><div><div class="eyebrow">A LITTLE WORLD, ALWAYS GROWING</div><h1 id="greeting">你好，用户 <span>☀</span></h1><p>查看<span data-role-name>角色</span>当前的生活与会话状态。</p></div><button class="button ghost small" id="refresh"><svg><use href="/icons.svg#refresh"/></svg>刷新状态</button></div>
+<div class="hero"><div class="hero-art"></div><div class="hero-content"><span class="pill"><i></i> 本机工作区 · 生活进行时</span><h2><span data-role-name>角色</span>的日常工作区</h2><p>聊天、记忆和一点小情绪，<br>都在这个小小世界里继续。</p><div class="hero-actions"><button class="button primary" data-action="start-all"><svg><use href="/icons.svg#play"/></svg>一键唤醒 <span>↗</span></button><button class="button glass" data-action="stop-dsh"><svg><use href="/icons.svg#stop"/></svg>关闭 DSH</button></div><div class="hero-caption host-only">一起启动 NapCat Desktop、语音服务与 DSH</div><div class="hero-caption portable-only">DSH、消息桥接和音频引擎由宿主单独管理。</div></div><div class="hero-sticker"><svg><use href="/icons.svg#persona"/></svg><div>日常记录<small>准备开始今天的故事</small></div><span>✧</span></div></div>
+<div id="job-banner" class="job-banner hidden" aria-live="polite"><span class="spinner"></span><div><strong id="job-title">正在启动</strong><p id="job-stage"></p></div></div>
+<div class="section-title"><h2>小世界，连接中 <span>LIVE STATUS</span></h2><a href="#services" data-go="services">管理服务 <svg><use href="/icons.svg#arrow"/></svg></a></div><div class="service-grid" id="service-cards"></div>
+<div class="dashboard-grid"><article class="panel life-card"><div class="panel-title"><h2><svg><use href="/icons.svg#sun"/></svg><span data-role-name>角色</span>的此刻</h2><button class="text-button inline-link" data-go="expansion">查看生活与心情 →</button></div><div class="life-content"><div class="character-avatar"><svg class="character-placeholder"><use href="/icons.svg#persona"/></svg></div><div><span class="eyebrow">LIFE RIGHT NOW</span><h3 id="life-activity">正在读取生活状态…</h3><p id="life-detail">生活时序与情绪会在这里显示。</p><div class="mood"><span id="mood-label">心情平和</span><div class="mood-track"><span id="mood-fill"></span></div><span>✧</span></div></div></div><p class="mood-reason" id="mood-reason"></p><div class="life-footer"><span>持续人格 <b id="role-status">—</b></span><span>当前进程对话 <b id="turns">—</b></span><span>缓存命中 <b id="cache-ratio">—</b></span></div></article>
+<article class="panel quick-settings">
+  <div class="panel-title"><h2><svg aria-hidden="true"><use href="/icons.svg#sliders"/></svg>常用设置</h2></div>
+  <div class="quick-settings-links">
+    <button type="button" class="quick-setting" data-setting-link="proactiveEnabled">
+      <svg class="quick-setting-icon" aria-hidden="true"><use href="/icons.svg#spark"/></svg>
+      <span><strong>主动交流</strong><small>次数、间隔和静默时段</small></span>
+      <svg class="quick-setting-arrow" aria-hidden="true"><use href="/icons.svg#arrow"/></svg>
+    </button>
+    <button type="button" class="quick-setting" data-setting-link="inputQuietSeconds">
+      <svg class="quick-setting-icon" aria-hidden="true"><use href="/icons.svg#pulse"/></svg>
+      <span><strong>回复节奏</strong><small>发送间隔、合并消息、等待续句</small></span>
+      <svg class="quick-setting-arrow" aria-hidden="true"><use href="/icons.svg#arrow"/></svg>
+    </button>
+    <button type="button" class="quick-setting host-only" data-setting-link="autoRecover">
+      <svg class="quick-setting-icon" aria-hidden="true"><use href="/icons.svg#mic"/></svg>
+      <span><strong>语音服务</strong><small>服务异常时自动恢复</small></span>
+      <svg class="quick-setting-arrow" aria-hidden="true"><use href="/icons.svg#arrow"/></svg>
+    </button>
+    <button type="button" class="quick-setting portable-only" data-go="voice">
+      <svg class="quick-setting-icon" aria-hidden="true"><use href="/icons.svg#mic"/></svg>
+      <span><strong>聊天语音</strong><small>语音比例与回复语速</small></span>
+      <svg class="quick-setting-arrow" aria-hidden="true"><use href="/icons.svg#arrow"/></svg>
+    </button>
+    <button type="button" class="quick-setting" data-go="personality">
+      <svg class="quick-setting-icon" aria-hidden="true"><use href="/icons.svg#sun"/></svg>
+      <span><strong>主动与群聊</strong><small>QQ 签名和空间分享</small></span>
+      <svg class="quick-setting-arrow" aria-hidden="true"><use href="/icons.svg#arrow"/></svg>
+    </button>
+  </div>
+</article></div>
+<div class="section-title"><h2>今天，继续一点点 <span>YOUR LITTLE COLLECTION</span></h2><a href="#memes" data-go="memes">打开收藏夹 <svg><use href="/icons.svg#arrow"/></svg></a></div><div class="collection-strip panel"><div class="collection-copy"><span class="collection-icon">✦</span><div><h3><span id="meme-total">—</span> 张小情绪，随时待命</h3><p>放进文件夹就会识别，加上描述会更懂场合。</p></div></div><div id="meme-preview" class="meme-preview"></div></div></section>
+
+<section class="view" id="view-global"><div class="page-heading"><div><div class="eyebrow">ONE PLACE FOR SHARED RULES</div><h1>全局设置</h1><p>影响多个功能的设置只在这里编辑。各功能页保留专属设置和限制来源。</p></div><button class="button ghost small" id="refresh-global">刷新全局状态</button></div><p class="muted" id="global-applied">等待运行端确认</p><div class="settings-grid"><article class="panel"><div class="panel-title"><h2>联网查证</h2></div><label class="field">每轮最多搜索<input type="number" min="1" max="6" step="1" data-setting="webSearchPerTurn"><small>默认3次；换关键词寻找来源</small></label><label class="field">每轮最多读取网页<input type="number" min="1" max="10" step="1" data-setting="webFetchPerTurn"><small>默认5页；失败的网络尝试也计入</small></label><label class="field">每会话每小时最多搜索<input type="number" min="1" max="100" step="1" data-setting="webSearchHourly"><small>默认30次；最近60分钟滚动</small></label><label class="field">每会话每小时最多读取网页<input type="number" min="1" max="150" step="1" data-setting="webFetchHourly"><small>默认60页；各会话分别计数</small></label><p class="muted">公开网页保留段落编号和表头关系，可在当前缓存内按编号补读。图片仅提供页面已有的图注和替代文字。</p><p class="muted">搜索与网页抓取分别计入联网次数，缓存命中和定向展开免计联网次数。每轮定向展开另有次数和字符限额。提高联网限额可能增加费用和等待。联网限额与共享后台预算独立。</p><p id="global-reading-note" class="muted">读资料会沿用当前问题，区分正文、部分内容与未取得正文。不是拿到网页就代表已经读懂。</p><div id="global-compaction-note" class="muted"></div><h3>网页选页共享</h3>
+<label class="switch-row"><span><strong>允许本人选页共享</strong><small>已配对的浏览器可共享所选页，在网页或本人 QQ 私聊问答。</small></span><input type="checkbox" data-setting="browserShareEnabled"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>允许共享截图</strong><small>在扩展中勾选「一起看画面」后，陪读问答会结合当前页截图；也可单次分享局部截图。</small></span><input type="checkbox" data-setting="browserShareScreenshotAllowed"><span class="switch"></span></label>
+<p class="muted" id="global-browser-share-status" role="status">等待网页共享状态。</p>
+<p class="muted">在扩展中开始陪读后，可直接在本人 QQ 私聊提问。同一标签页内的同站跳转会自动接续，授权最长 15 分钟，可随时在扩展中结束。单次分享和比较多份资料仍可使用共享编号。</p>
+<p class="muted">共享页只作为本次提问的材料。日常聊天按 QQ 号沿用可共享的画像、偏好和好感，私聊原文只留在原会话。</p></article><article class="panel"><div class="panel-title"><h2>共享后台调用</h2></div><label class="field">共享后台每小时调用上限<input type="number" min="1" max="60" step="1" data-setting="backgroundHourlyCalls"><small>最近60分钟滚动计算；日程、潜水、视频等共用</small></label><label class="field">共享后台每日调用上限<input type="number" min="1" max="200" step="1" data-setting="backgroundDailyCalls"><small>日程、摘要、潜水、识图和视频共用；与各功能专用额度分别计算。</small></label><p class="muted">生活细化、摘要、潜水、视频理解和表情识别等共用；普通主聊天不占这些额度。提高额度会允许更多后台用量，不自动重跑失败任务。</p><div id="global-background-usage"></div><details><summary>各类后台累计用量</summary><div id="global-background-history"></div></details></article><article class="panel"><div class="panel-title"><h2>主动交流总控</h2></div><label class="switch-row"><span><strong>允许主动交流</strong><small>定时分享和群插话共用；仍可选择安静</small></span><input type="checkbox" data-setting="proactiveEnabled"><span class="switch"></span></label><label class="field">两次主动发言至少间隔 <div class="input-unit"><input type="number" min="5" max="120" data-setting="proactiveCooldown"><span>分钟</span></div></label><label class="field">每小时主动发言上限 <select data-setting="proactiveMax"><option value="1">1 次 · 更安静</option><option value="2">2 次 · 轻轻参与</option></select></label><label class="field">主动发言和手账通知的静默时段<input data-setting="quietHours" placeholder="00:00-08:00"><small>多个时段用英文逗号分隔，时间按 UTC+8。</small></label><p class="muted">主动分享和群插话共用额度。静默时段也适用于手账通知。各会话仍可单独设置参与频率。</p><button class="text-button" data-go="personality">设置各群和私聊的主动频率 →</button></article><article class="panel"><div class="panel-title"><h2>跨功能协调</h2></div><label class="switch-row"><span><strong>连贯增强总开关</strong><small>控制多项学习、上下文和主动联动；暂停会保留已有数据。</small></span><input type="checkbox" data-setting="continuityEnabled"><span class="switch"></span></label><label class="switch-row"><span><strong>让心情、精力与表达协调</strong><small>等待、声音、关系建议和主动意愿参考同一份状态</small></span><input type="checkbox" data-setting="emotionUnifiedEnabled"><span class="switch"></span></label><label class="field">好奇心强度 <output data-output="curiosityStrength"></output><input type="range" min="0" max="1" step="0.05" data-setting="curiosityStrength"><small>也影响自主选片和获准的空间评论。0 关闭好奇加权；各功能仍沿用自己的权限与额度。</small></label><p class="muted">同时影响聊天和已有的主动机会，不增加主动次数。对方不想展开、话题已结束时不继续追问。</p><div class="related-settings"><button type="button" class="text-button" data-go="continuity">管理话题与记忆 →</button><button type="button" class="text-button" data-go="interests">查看兴趣与好奇 →</button></div></article><article class="panel"><div class="panel-title"><h2>所有会话的回复节奏</h2></div><label class="switch-row"><span><strong>聊天回复延迟</strong><small>普通 QQ 回复按字数留出时间，首条最多 8 秒。语音准备时间计入首条等待，连续分条也留间隔。紧急求助优先。</small></span><input type="checkbox" data-setting="delayEnabled"><span class="switch"></span></label><label class="field">普通消息合并停顿<div class="input-unit"><input type="number" min="0" max="2" step="0.1" data-setting="inputQuietSeconds"><span>秒</span></div><small>默认0，直接交给模型。设小停顿可合并打字很快的连发。</small></label><label class="field">没说完时，最多再等<div class="input-unit"><input type="number" min="0" max="2" step="0.1" data-setting="incompleteWaitSeconds"><span>秒</span></div><small>只有模型认为话没说完才等待。没有续句就按已有内容回复，信息不足会问一句。</small></label><p class="muted">私聊、群聊共同使用。不改变模型思考、附件加载或语音合成所需时间，也不是主动发言频率。</p><h3 id="qq-platform-actions" tabindex="-1">QQ 撤回与戳一戳</h3><p class="muted">撤回后，待发的旧回复会停下，等你发新的。戳角色的动作可随你在原会话紧接的消息带入聊天。两项都依赖 QQ 底座上报通知。</p></article>
+<article class="panel"><div class="panel-title"><h2>控制台外观</h2></div>
+<label class="field">向导外观<select id="companion-skin-mode" disabled aria-describedby="companion-skin-note"><option hidden disabled value="private">本机角色</option><option value="book">书签伙伴</option><option selected value="static">静态书签</option></select></label>
+<p id="companion-skin-note" class="muted" role="status">当前使用静态书签。</p>
+</article></div></section>
+<section class="view" id="view-personality">
+<div class="page-heading"><div><h1>主动与群聊</h1><p>管理各个会话的接话频率、群消息整理和 QQ 空间分享。</p></div><button class="button ghost small" id="refresh-participation">刷新互动状态</button></div>
+<div class="settings-grid">
+<article class="panel"><h2>会话参与</h2>
+<label class="switch-row"><span><strong>按时段主动分享</strong><small>定时和新进展共用机会，关闭后群里仍可择机接话</small></span><input type="checkbox" data-setting="timedProactiveEnabled"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>群聊潜水整理</strong><small>无人提及也理解新增群消息与兴趣</small></span><input type="checkbox" data-setting="lurkingEnabled"><span class="switch"></span></label>
+<label class="field">默认潜水整理周期（分钟）<input type="number" min="15" max="1440" step="1" data-setting="lurkingMinutes"></label>
+<label class="switch-row"><span><strong>明确委托的好友转达</strong><small>说清要捎给谁、捎什么话。仅限允许私聊的已知好友，送达情况可在本页查看。</small></span><input type="checkbox" data-setting="relayEnabled"><span class="switch"></span></label>
+<button type="button" class="text-button" data-setting-link="proactiveEnabled">调整全局额度、冷却与静默时段 →</button></article>
+<article class="panel"><h2>QQ 动态</h2>
+<label class="switch-row"><span><strong>偶尔更新 QQ 签名</strong><small>由自身生活与心情驱动，每天最多一次</small></span><input type="checkbox" data-setting="signatureEnabled"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>偶尔分享 QQ 空间</strong><small>每天最多三条，仍有间隔和自主考虑</small></span><input type="checkbox" data-setting="qzoneEnabled"><span class="switch"></span></label></article>
+</div>
+<details class="panel qzone-panel" id="qzone-panel">
+  <summary><strong>QQ 空间 · 好友动态</strong><span>选择好友，查看最近的说说和评论</span></summary>
+  <div class="qzone-body">
+    <div class="qzone-controls">
+      <label class="field" for="qzone-author">允许查看的好友<select id="qzone-author" disabled></select></label>
+      <button type="button" class="button primary small" id="qzone-read" disabled>查看最近说说</button>
+    </div>
+    <details class="qzone-settings"><summary>好友权限与主动评论</summary>
+      <div class="qzone-controls">
+        <button type="button" class="button ghost small" id="qzone-load-friends" disabled>读取 QQ 好友名单</button>
+        <label class="field" for="qzone-friend">选择好友<select id="qzone-friend" disabled><option value="">请先读取好友名单</option></select></label>
+        <button type="button" class="button secondary small" id="qzone-add" disabled>加入手动查看名单</button>
+      </div>
+      <p class="muted">加入名单后可以手动查看。希望角色主动查看某位好友的新说说并在其空间发表评论，请为这位好友单独勾选。</p>
+      <ul id="qzone-allowed" class="qzone-allowed" aria-label="好友的空间权限"></ul>
+      <label class="switch-row"><span><strong>开启空间主动评论</strong><small id="qzone-live-status">等待读取本机设置</small></span><input type="checkbox" id="qzone-live" disabled><span class="switch"></span></label>
+      <div class="qzone-controls">
+        <label class="field" for="qzone-probability">主动评论概率上限<span class="qzone-percent"><input id="qzone-probability" type="number" min="0" max="100" step="1" aria-describedby="qzone-probability-help" disabled> %</span></label>
+        <button type="button" class="button secondary small" id="qzone-save-probability" disabled>保存概率</button>
+      </div>
+      <p class="muted" id="qzone-probability-help">0% 暂停。遇到新说说时，兴趣和好奇心会影响考虑评论的机会，角色仍可以略过。手动点开说说只会读取。</p>
+      <p class="muted" id="qzone-outcome" hidden></p>
+    </details>
+    <p class="qzone-notice" id="qzone-notice" role="status"></p>
+    <button type="button" id="qzone-reload" class="text-button" hidden>重新读取本机设置</button>
+    <div id="qzone-posts"></div>
+  </div>
+</details>
+<div class="settings-grid"><article class="panel"><form id="target-form"><label class="field">选择已有群聊或私聊<select id="target-select" required></select></label><label class="switch-row"><span><strong>允许对这个对象主动开口</strong><small>关闭立即停止新候选，开启不会补发旧候选</small></span><input type="checkbox" id="target-proactive"><span class="switch"></span></label><div class="target-grid"><label class="field">平均机会数<input type="number" min="0" max="6" step="0.1" id="target-mean" required></label><label class="field">平均周期<select id="target-unit"><option value="day">每天</option><option value="week">每周</option></select></label></div><div id="target-group-options"><label class="field">本群潜水周期（分钟）<input type="number" id="target-lurking" min="15" max="1440" step="1" placeholder="留空使用全局周期"></label></div><div id="target-private-options"><label class="field">转达用的唯一称呼<input id="target-aliases" maxlength="200" placeholder="例如：小林，林同学"><small>逗号分隔，最多8个；称呼冲突或目标不清时会询问，不凭昵称猜身份。</small></label></div><button class="button primary small" id="target-save" type="submit">保存这个对象</button></form><h3 id="target-opportunity-heading">今天的主动交流</h3><p class="muted" id="target-statistics"></p><p class="muted" id="target-focus"></p><div id="proactive-slots" aria-labelledby="target-opportunity-heading"></div></article><article class="panel"><div class="panel-title"><h2>潜水也在认真听</h2><span class="mini-tag">群内观察有来源</span></div><div id="lurking-status"></div><div class="panel-title"><h2>最近的转达回执</h2></div><div id="relay-status"></div></article></div>
+<div class="continuity-grid" id="continuity-personality-settings"></div>
+<article class="panel learning-panel"><div class="panel-title"><h2>想分享的小进展</h2><span class="mini-tag">全部会话计数 · 内容按来源隔开</span></div><p id="event-motive-status" class="continuity-muted">等待载入</p><div id="event-motive-counts" class="continuity-stats"></div><button type="button" class="text-button" data-go="continuity">按会话查看事件记录 →</button></article>
+<p id="continuity-feedback" class="continuity-muted"></p>
+</section>
+
+<section class="view" id="view-relationships">
+<div class="page-heading"><div><h1>关系与画像</h1><p>按联系人查看好感、画像与有来源的相处印象。</p></div></div>
+<div class="section-title"><h2>和每个人，一点点熟悉</h2><button class="button ghost small" id="refresh-people">刷新好感度</button></div>
+<div class="people-toolbar"><input type="search" id="people-search" aria-label="搜索QQ号" placeholder="搜索QQ号…" inputmode="numeric" maxlength="15"><span id="people-count"></span></div>
+<article class="panel people-panel"><div class="people-header"><span>QQ号</span><span>关系阶段</span><span>本级经验</span><span>最近变动</span><span></span></div><div id="people-list"></div></article>
+<div class="continuity-grid" id="continuity-relationships-settings"></div>
+<div class="related-settings"><button type="button" class="text-button" data-go="continuity">查找会话记忆与更正 →</button> <button type="button" class="text-button" data-go="personality">设置会话互动频率 →</button></div>
+</section>
+<section class="view" id="view-interests">
+<div class="page-heading"><div><h1>兴趣与好奇</h1><p>查看角色最近在意什么，以及哪些问题还想继续了解。</p></div></div>
+<article class="panel"><h2>慢慢长出来的兴趣</h2><p id="self-interest-short"></p><p class="muted" id="self-interest-long"></p><small>好奇不等于看过；兴趣随真实接触慢慢积累，也会变淡。</small>
+<div class="interest-cloud" id="social-interests"></div></article>
+<article class="panel"><h2>公开论坛阅读</h2>
+<label class="switch-row"><span><strong>空闲时阅读公开论坛</strong><small>角色可以在原有的空闲日程中读帖，每天最多安排一次。</small></span><input type="checkbox" data-setting="forumReadingEnabled"><span class="switch"></span></label>
+<details id="forum-reading-panel" aria-label="公开主题与阅读记录"><summary>公开主题与阅读记录</summary>
+<p class="muted">角色会从自己的公开兴趣中选题。你也可以委托一个允许公开搜索的主题，或指定一篇无需登录的帖子。</p>
+<form id="forum-reading-form"><label class="field">公开搜索主题（2 至 24 字，可只填下方地址）<input id="forum-reading-topic" maxlength="24" autocomplete="off" placeholder="例如：纸桥的承重结构"></label>
+<label class="field">公开帖子地址（可选）<input id="forum-reading-url" type="url" maxlength="800" placeholder="https://" autocomplete="off"></label>
+<button type="submit" class="button ghost small" id="forum-reading-assign">保存公开委托</button>
+<small>委托单独保存，有合适的空闲时段才会阅读。请只填公开词，勿填私聊原句、QQ 号、群名或内部称呼。</small></form>
+<div id="forum-reading-assignment"></div>
+<div class="panel-title"><h3>最近的阅读</h3><button type="button" class="button ghost small" id="refresh-forum-reading">刷新阅读记录</button></div>
+<p class="muted">段落反映上次实际读到的内容；下次获准读取同一页时才会发现删改。读到用例后，词义仍待核实。</p>
+<div id="forum-reading-entries" aria-live="polite"></div></details></article>
+<details id="curiosity-panel" class="panel learning-panel curiosity-panel"><summary>兴趣问题与看法</summary><p class="muted">关注原因、当前问题与看法随实际证据更新。找到材料后，问题仍可能没有答案。暂停会保留已有记录。</p>
+<div class="curiosity-toolbar"><label class="field">兴趣来源<select id="curiosity-scope" aria-label="兴趣来源"><option value="self">自主兴趣</option></select></label><button type="button" class="button ghost small" id="refresh-curiosity">刷新兴趣进展</button></div>
+<p class="muted">默认显示自主兴趣。在此选择具体会话，会读取该会话内有来源的兴趣记录。</p><div id="curiosity-rows" aria-live="polite"></div></details>
+<div class="continuity-grid" id="continuity-interests-settings"></div>
+<div class="related-settings"><button type="button" class="text-button" data-setting-link="curiosityStrength">调整全局好奇心强度 →</button> <button type="button" class="text-button" data-setting-link="videoInterestSelection">设置兴趣如何影响自主选片 →</button></div>
+</section>
+<section class="view" id="view-identity"><div class="page-heading"><div><div class="eyebrow">THE NAMES WE CALL EACH OTHER</div><h1>角色与称呼</h1><p>角色卡决定基本性格。这里管理称呼、近期说话习惯和更换角色设定后的续聊。</p></div><span class="pill pale">独立保存 · 保留角色卡</span></div><form id="identity-form"><div class="settings-grid"><article class="panel"><div class="panel-title"><h2>角色的设置</h2></div><label class="field">角色的QQ号<input id="identity-bot-qq" readonly><small>显示已配置的聊天账号；切换登录账号仍在NapCat完成。</small></label><label class="field">角色的多个称呼<input id="identity-bot-aliases" placeholder="例如：小助手，搭档"><small>第一个称呼用于界面显示，未填写时显示「角色」。用中英文逗号分隔，最多 12 个，也用于群聊中识别称呼。</small></label></article><article class="panel"><div class="panel-title"><h2>主人的设置</h2></div><label class="field">主人QQ号<input id="identity-owner-qq" inputmode="numeric" pattern="[1-9][0-9]{4,14}" required><small>按可信QQ识别主人，不接受聊天正文里的身份冒认。</small></label><label class="field">角色对主人的称呼<input id="identity-owner-aliases" placeholder="例如：朋友，维护者"><small>多个称呼用逗号分隔。欢迎词使用第一个；留空时显示“用户”。</small></label></article></div><div class="identity-save"><span>称呼只改变相处方式，不扩大聊天的系统权限。</span><button class="button primary" id="save-identity" type="submit"><svg><use href="/icons.svg#save"/></svg>保存身份与称呼</button></div></form>
+<section class="panel renewal-panel" aria-labelledby="renewal-heading">
+  <h2 id="renewal-heading">按新设定继续聊天</h2>
+  <p>修改角色卡后，可以在这里为聊天换一个起点。角色会继续记得朋友、兴趣和生活进度，之前的台词留在历史里，仍可按需回忆。</p>
+  <form id="renewal-form">
+    <label class="field">应用到哪些聊天<select id="renewal-scope" required disabled><option value="">正在读取聊天列表…</option></select></label>
+    <details id="renewal-preferences"><summary>主人教过的表达偏好</summary>
+      <p>勾选要暂停的偏好，留空即可沿用全部偏好。此次选择会替换这些聊天上次的选择。主人后来教的新偏好仍可生效。</p>
+      <div id="renewal-preference-list"></div>
+    </details>
+    <label id="renewal-confirm-all" class="renewal-check" hidden><input id="renewal-all-approved" type="checkbox"><span id="renewal-all-label"></span></label>
+    <div class="renewal-action"><button type="submit" id="renewal-submit" class="button primary" disabled>按新设定继续聊天</button><span id="renewal-hint">正在回复时，会等这轮结束后切换。</span></div>
+  </form>
+  <p id="renewal-feedback" role="status"></p>
+  <div id="renewal-receipt" aria-live="polite"></div>
+</section>
+<article class="panel"><h2>聊天时的想法</h2>
+  <label class="switch-row"><span><strong>聊天时结合自己的经历与看法</strong><small>普通回复每轮最多参考一个额外提示，可以来自自己的经历、看法或好奇心。遇到求助或倾诉，先回应对方。</small></span><input type="checkbox" data-setting="chatPerspectiveEnabled"><span class="switch"></span></label>
+</article>
+<article class="panel"><h2 id="chat-style-habits" tabindex="-1">说话的小习惯</h2><p class="muted">群聊和私聊的日常短回复可以直接收在最后一个字。问句和感叹保留语气，正式说明、引用和资料查询按内容使用标点。闲聊可直接谈对方说的细节，减少每次先宣布听懂的套话。腼腆或活泼等口气以角色卡为准。</p><p id="self-style"></p><p class="muted" id="self-style-source"></p>
+  <label class="field">圈内用语的表达范围<select data-setting="cultureExpressionMode"><option value="off">关闭</option><option value="understand">只理解</option><option value="respond">对方先用时可接</option><option value="initiate">合适时可偶尔先用</option></select><small>这是表达上限。求助时先帮忙，对方说不想听时就收住。</small></label>
+  <p class="muted"><strong>最近一次有材料的回复</strong> · <span id="culture-expression-receipt">暂无有材料且确认送达的回复。</span></p>
+  <label class="switch-row"><span><strong>学习并借用新说法</strong><small>留意聊天里实际用过的口头习惯和网络用词。在原会话遇到合适的语境时，按角色自己的口吻选用。</small></span><input type="checkbox" data-setting="learnedExpressionsEnabled"><span class="switch"></span></label>
+  <label class="switch-row"><span><strong>也从公开网页和视频学习</strong><small>上方开关开启时生效。来源限于实际读到的公开正文、视频字幕或转写。</small></span><input type="checkbox" data-setting="mediaExpressionLearningEnabled"><span class="switch"></span></label>
+</article>
+<div class="continuity-grid" id="continuity-identity-settings"></div>
+</section>
+<section class="view" id="view-voice"><div class="page-heading"><div><div class="eyebrow">A VOICE, A LITTLE CLOSER</div><h1>声音实验室</h1><p>试听聊天语音、调整说话偏好，也可以播放音乐或合成翻唱。</p></div><span class="pill pale" id="voice-pill">正在检测服务</span></div>
+<div class="settings-grid">
+  <article class="panel voice-lab"><div class="panel-title"><h2>合成聊天语音</h2></div>
+    <div class="voice-lab-source">
+      <div class="voice-lab-head"><strong id="voice-default-state" role="status">正在读取聊天语音…</strong><button type="button" id="voice-lab-refresh" class="button ghost small">重新检查</button></div>
+      <div class="voice-lab-choose"><label class="field">这次的引擎<select id="voice-engine" disabled></select></label></div>
+      <p class="muted" id="voice-unavailable" hidden></p>
+    </div>
+    <div class="voice-lab-fields">
+      <label class="field">参考音<select id="voice-reference" disabled></select></label>
+      <label class="field">台词语言<select id="voice-language" disabled></select></label>
+      <label class="field" id="voice-style-field" hidden>这次的语气<select id="voice-style"><option value="warm">温暖 · 自然日常</option><option value="happy">开心 · 有点雀跃</option><option value="shy">害羞 · 轻轻慌乱</option><option value="soft">轻柔 · 放慢一点</option><option value="teasing">俏皮 · 损友时刻</option><option value="neutral">平静 · 认真说话</option></select></label>
+    </div>
+    <div class="voice-default-row"><button type="button" id="voice-default" class="button secondary small" disabled>设为默认聊天语音</button><small>将引擎和参考音一起用于 QQ 聊天及下次试听。唱歌单独设置。</small></div>
+    <label class="field voice-lab-copy">试听台词<textarea id="voice-text" maxlength="120" rows="2" aria-describedby="voice-text-hint">你好，来试一试这段语音。</textarea><small id="voice-text-hint">最多 120 字。自动模式按台词判断发音，QQ 聊天结合你的语言要求和对话，通常用中文。</small></label>
+    <button type="button" class="button primary" id="voice-preview" disabled><svg><use href="/icons.svg#play"/></svg>生成并试听</button>
+    <p id="voice-result" class="muted" role="status" hidden></p><audio id="audio-preview" controls class="hidden" aria-label="上一次生成的本机试听"></audio>
+    <details class="voice-setup" id="voice-setup"><summary id="voice-setup-summary" aria-label="语音引擎接入与参考音管理">语音引擎接入与参考音管理</summary>
+      <p class="muted">GPT-SoVITS 通过本机 TTS 服务接入，服务与语音档在部署配置中设置。接入后可在上方选择引擎。</p>
+      <fieldset id="voice-config-fields" disabled>
+        <h3>本机 CosyVoice 3</h3>
+        <p class="muted">使用已安装的环境。把路径粘贴到相应位置，或在这台电脑上浏览选择。</p>
+        <label class="field">Python 解释器<span class="voice-path"><input id="voice-cosy-python" type="text" spellcheck="false" placeholder="环境中的 python.exe"><button type="button" data-voice-pick="python" class="button ghost small" aria-label="浏览 Python 解释器">浏览</button></span></label>
+        <label class="field">CosyVoice 源码目录<span class="voice-path"><input id="voice-cosy-sourceRoot" type="text" spellcheck="false" placeholder="包含 cosyvoice 和 third_party 的文件夹"><button type="button" data-voice-pick="sourceRoot" class="button ghost small" aria-label="浏览源码目录">浏览</button></span></label>
+        <label class="field">模型权重目录<span class="voice-path"><input id="voice-cosy-modelDir" type="text" spellcheck="false" placeholder="包含 cosyvoice3.yaml 的文件夹"><button type="button" data-voice-pick="modelDir" class="button ghost small" aria-label="浏览权重目录">浏览</button></span></label>
+        <details><summary>计算设备与额外依赖</summary>
+          <label class="field">计算设备<select id="voice-cosy-device"><option value="cpu">CPU</option><option value="cuda">NVIDIA 显卡（CUDA）</option></select></label>
+          <label class="field">额外 Python 包目录（可选）<span class="voice-path"><input id="voice-cosy-packageDir" type="text" spellcheck="false" placeholder="依赖已装在 Python 环境中时留空"><button type="button" data-voice-pick="packageDir" class="button ghost small" aria-label="浏览额外依赖目录">浏览</button></span></label>
+        </details>
+        <button type="button" id="voice-save-engine" class="button secondary small">保存引擎位置</button>
+        <h3>CosyVoice 3 参考音</h3>
+        <p class="muted">每次合成选一条 1–30 秒的干净录音。名称默认取自文件名，也可以在导入时起别名。MP3、FLAC 会在本机用 FFmpeg 转为 WAV。</p>
+        <p class="muted" id="voice-selected-source" role="status" hidden></p>
+        <div id="voice-registered" class="voice-ref-list"></div>
+        <div class="button-row"><button type="button" id="voice-pick-files" class="button secondary small">选择录音文件</button><button type="button" id="voice-pick-folder" class="button ghost small">从文件夹挑选</button></div>
+        <label class="field">录音文件或文件夹的完整路径<span class="voice-path"><input id="voice-import-path" type="text" spellcheck="false" placeholder="也可以直接粘贴路径"><button type="button" id="voice-scan-path" class="button ghost small">列出候选</button></span></label>
+        <div id="voice-import-review" hidden>
+          <p class="muted" id="voice-candidate-count"></p><div id="voice-candidates" class="voice-ref-list"></div>
+          <button type="button" class="button secondary small" id="voice-add-refs" disabled>添加勾选的录音</button>
+        </div>
+      </fieldset>
+      <p class="muted" role="status" id="voice-config-status"></p>
+      <button type="button" id="voice-config-retry" class="button ghost small" hidden>重新读取配置</button>
+    </details>
+  </article>
+  <article class="panel"><div class="panel-title"><h2><svg><use href="/icons.svg#mic"/></svg>语音偏好</h2></div><label class="switch-row"><span><strong>启用语音回复</strong><small>明确要求或收到录音时优先语音</small></span><input type="checkbox" data-setting="voiceEnabled"><span class="switch"></span></label><label class="switch-row"><span><strong>识别收到的语音</strong><small>使用本机语音识别，不上传第三方</small></span><input type="checkbox" data-setting="asrEnabled"><span class="switch"></span></label><label class="field">普通聊天偶尔用语音 <output data-output="voiceChance"></output><input type="range" min="0" max="0.08" step="0.001" data-setting="voiceChance"><small>仅影响随机语音，明确请求不受此概率限制。</small></label><label class="field">说话速度 <output data-output="ttsSpeed"></output><input type="range" min="0.8" max="1.2" step="0.01" data-setting="ttsSpeed"><small>此项用于 GPT-SoVITS，保存后生效。CosyVoice 3 采用其参考音和原速。</small></label><div class="button-row"><button class="button secondary small" data-action="start-voice">启动语音</button><button class="button ghost small" data-action="restart-voice"><svg><use href="/icons.svg#refresh"/></svg>恢复语音服务</button></div></article>
+<div class="continuity-grid" id="continuity-voice-settings"></div>
+
+</div>
+<article class="panel" aria-labelledby="music-recognition-heading">
+  <div class="panel-title"><h2 id="music-recognition-heading">听歌识曲</h2></div>
+  <label class="switch-row"><span><strong>允许在 QQ 请角色识曲</strong><small id="music-recognition-scope">引用语音、音频或视频，告诉角色想认哪一段歌。</small></span><input type="checkbox" data-setting="musicRecognitionEnabled" aria-describedby="music-recognition-scope music-recognition-data"><span class="switch"></span></label>
+  <p class="muted" id="music-recognition-data">每次只向 AudD 发送选中素材中最多 12 秒的音频，片段中的说话声也会一并送出。默认关闭。要停用，关闭开关并点「保存设置」。</p>
+  <details><summary>服务密钥、费用与音频隐私</summary>
+    <p class="muted">在运行 DSH 的电脑上，将自己的 AudD 密钥设为用户环境变量 <code>GALATEA_AUDD_API_TOKEN</code>，重新打开启动器并启动 DSH 后生效。符合条件的新账户 14 天内可试用 300 次。AudD 表示会丢弃处理过的原音并保留音频指纹。</p>
+    <p class="muted"><a href="https://dashboard.audd.io/" target="_blank" rel="noopener noreferrer">获取密钥与查看额度</a> · <a href="https://audd.io/privacy/" target="_blank" rel="noopener noreferrer">AudD 隐私说明</a></p>
+  </details>
+</article>
+<article class="panel jukebox host-only" aria-labelledby="jukebox-heading">
+  <div class="panel-title"><h2 id="jukebox-heading" tabindex="-1">音乐工作台</h2><button type="button" id="jukebox-speech" class="text-button">返回聊天语音试听 ↑</button></div>
+  <div class="jukebox-performances" role="group" aria-label="选择试听方式">
+    <button type="button" id="jukebox-play-mode" aria-pressed="true"><svg aria-hidden="true"><use href="/icons.svg#play"/></svg><span><strong>播放原录音</strong><small>仅在此控制台听所选版本的人声和伴奏</small></span></button>
+    <button type="button" id="jukebox-sing-mode" aria-pressed="false"><svg aria-hidden="true"><use href="/icons.svg#mic"/></svg><span><strong>合成角色翻唱</strong><small>用角色音色重新演唱所选版本</small></span></button>
+  </div>
+  <p class="muted jukebox-intro">查找并选定一个版本，再选择片段或整首。这里的试听只在本机播放。</p>
+  <details id="jukebox-settings"><summary>曲库目录与点歌设置</summary>
+    <form id="jukebox-settings-form"><fieldset id="jukebox-settings-fields" disabled>
+      <label class="field">本地曲库目录<input id="jukebox-directory" type="text" placeholder="粘贴歌曲文件夹的完整路径" autocomplete="off" spellcheck="false"><small>打开存放歌曲的文件夹，复制资源管理器地址栏里的路径。</small></label>
+      <label class="jukebox-check"><input id="jukebox-qq" type="checkbox"><span>允许在 QQ 请角色唱歌<small>启用语音回复后，朋友可以按歌名点唱。短唱以语音发送，较长的翻唱以音频文件发送。</small></span></label>
+      <label class="jukebox-check"><input id="jukebox-online" type="checkbox"><span>允许联网查歌<small>查询 QQ 音乐、网易云和 B 站的录音版本，选中后才获取音频。也保留 Apple Music 发行资料与 Commons 的 CC0、公版录音。</small></span></label>
+      <button class="button secondary small" type="submit">保存曲库设置</button>
+    </fieldset></form>
+    <p id="jukebox-settings-note" role="status" class="muted"></p>
+  </details>
+  <form id="jukebox-search-form"><div class="jukebox-find">
+    <label class="field">查找歌曲或视频<input id="jukebox-query" type="search" maxlength="512" placeholder="输入歌名、歌手，或 B 站 BV 号／视频链接" autocomplete="off"></label>
+    <button id="jukebox-search" type="submit" class="button secondary" disabled>查本地曲库</button>
+    <button id="jukebox-online-search" type="button" class="button ghost" disabled>联网查歌</button>
+  </div></form>
+  <p id="jukebox-search-note" role="status" class="muted"></p>
+  <ul id="jukebox-source-status" class="source-status" aria-label="各音源查询状态" aria-live="polite"></ul>
+  <details class="source-help"><summary>怎样判断这个版本能不能选用？</summary>
+    <p>「核验并缓存」会检查所选版本的实际音频，取得完整录音后才能选用。「完整音频受限」表示当前渠道无法获取这份录音，可另选版本或添加已有的 MP3、WAV。</p>
+    <p>QQ 音乐官网登录只核对账号状态。在浏览器登录不会自动把登录信息传给控制台。网易云可在「音乐账号」连接。封面来自各平台的图片服务。</p>
+  </details>
+  <div id="jukebox-results"></div>
+  <section id="jukebox-version" class="jukebox-version" hidden aria-labelledby="jukebox-version-name">
+    <h3 id="jukebox-version-name"></h3>
+    <p id="jukebox-version-note" class="muted"></p>
+    <div id="jukebox-matches"></div>
+    <details id="jukebox-add"><summary>添加我的录音</summary>
+      <form id="jukebox-upload-form"><fieldset id="jukebox-upload-fields">
+        <div class="jukebox-find">
+          <label class="field">录音歌名<input id="jukebox-upload-title" type="text" maxlength="92" required></label>
+          <label class="field">录音歌手<input id="jukebox-upload-artist" type="text" maxlength="92"></label>
+        </div>
+        <label class="field">用于播放或翻唱的本地录音<input id="jukebox-audio" type="file" accept=".mp3,.wav"><small>支持 MP3、WAV。歌手填写这份录音的演唱者。文件上限 32 MiB，更大的文件可自行放进曲库目录。</small></label>
+        <button id="jukebox-store" class="button secondary small" type="submit">存入曲库并选用</button>
+      </fieldset></form>
+      <p id="jukebox-upload-note" role="status" class="muted"></p>
+    </details>
+  </section>
+  <form id="jukebox-render-form" hidden>
+    <p id="jukebox-selected"></p>
+    <div class="jukebox-range">
+      <label class="field">试听范围<select id="jukebox-mode"><option value="clip">短试听</option><option value="segment">完整一段</option><option value="full">整首</option></select></label>
+      <label class="field">片段起点（秒）<input id="jukebox-start" type="number" min="0" max="86400" step="0.1" placeholder="从头播放"></label>
+      <label class="field">片段时长（秒）<input id="jukebox-length" type="number" min="3" max="30" step="0.1" value="14" required></label>
+    </div>
+    <p id="jukebox-range-note" class="muted"></p>
+    <button id="jukebox-render" type="submit" class="button primary" disabled>播放所选录音</button>
+  </form>
+  <p id="jukebox-task-note" role="status" class="muted"></p>
+  <div id="jukebox-playback-player" hidden><h3>原录音</h3><audio id="jukebox-playback" controls preload="none" aria-label="原录音播放器"></audio></div>
+  <button id="jukebox-to-player" type="button" class="button ghost small" hidden>到播放器试听</button>
+</article>
+<article class="panel music-accounts host-only" aria-labelledby="music-accounts-title">
+  <div class="panel-title"><h2 id="music-accounts-title" tabindex="-1">音乐账号</h2><span class="mini-tag">仅本机管理</span></div>
+  <p class="muted">QQ 音乐只核验网页登录状态。网易云连接后，可按所连接账号核验所选版本的音频权限。</p>
+  <div class="music-account-grid">
+    <section class="music-account-card" aria-labelledby="music-account-qq-title">
+      <div class="music-account-heading"><h3 id="music-account-qq-title">QQ 音乐 · 官网登录</h3><span class="music-account-state" id="music-web-state" role="status" aria-live="polite">等待打开窗口</span></div>
+      <p class="music-account-notice">从 Chrome 或 Edge 打开控制台时，优先用同款浏览器开独立窗口，装其中一个就够。在独立窗口扫码并打开「我的音乐」后，再回这里检查。旧扫码已暂停，官网登录暂不用于点歌。</p>
+      <p class="music-account-notice" id="music-web-notice" hidden></p>
+      <div class="music-account-actions">
+        <button id="music-web-open" class="button secondary small" type="button" disabled>打开官网登录窗口</button>
+        <button id="music-web-check" class="button secondary small" type="button" disabled>检查网页登录</button>
+        <button id="music-web-close" class="button ghost small" type="button" disabled>结束窗口</button>
+      </div>
+    </section>
+    <section class="music-account-card" aria-labelledby="music-account-netease-title">
+      <div class="music-account-heading"><h3 id="music-account-netease-title">网易云音乐</h3><span id="music-account-netease-state" class="music-account-state" role="status" aria-live="polite">等待控制台连接</span></div>
+      <p id="music-account-netease-label" class="music-account-label" hidden></p>
+      <p id="music-account-netease-verified" class="music-account-time">上次核对：尚未核对</p>
+      <p id="music-account-netease-notice" class="music-account-notice" aria-live="polite"></p>
+      <div id="music-account-netease-qr" class="music-account-qr" hidden><img id="music-account-netease-image" alt="网易云音乐登录二维码" width="192" height="192"><p>请用手机网易云音乐 App 扫码，并在手机上确认。</p><small id="music-account-netease-expiry"></small></div>
+      <div class="music-account-actions"><button id="music-account-netease-start" class="button secondary small" type="button" disabled>扫码连接</button><button id="music-account-netease-check" class="button secondary small" type="button" hidden>检查连接</button><button id="music-account-netease-cancel" class="button ghost small" type="button" hidden>取消扫码</button><button id="music-account-netease-disconnect" class="button ghost small" type="button" hidden>断开连接</button></div>
+    </section>
+  </div>
+  <p class="muted music-account-footnote">账号连接只在这台电脑的控制台操作，不向 QQ 群友提供登录入口。断开连接会保留已经缓存的曲库。</p>
+</article>
+<article class="panel host-only" aria-labelledby="song-engine-title">
+  <div class="panel-title"><h2 id="song-engine-title">歌声引擎 · Seed-VC</h2><button class="button secondary" type="button" id="song-check-engine">检查并准备歌声引擎</button></div>
+  <p id="song-engine-state" role="status" aria-live="polite">读取歌声预检状态…</p>
+  <small>点歌时才加载歌声模型。启动语音或一键唤醒时也会检查这里。</small>
+</article>
+<article class="panel song-studio host-only" aria-labelledby="song-heading">
+  <div class="panel-title"><h2 id="song-heading">自选导唱合成翻唱</h2></div>
+  <p class="muted song-intro">手头已有单独的人声时，可以在这里自选导唱、参考音和伴奏。选 WAV 或 MP3；浏览器只把选中的片段交给本机引擎，试听不会发到 QQ。</p>
+  <form id="song-form">
+    <fieldset id="song-inputs"><legend>选择音频片段</legend>
+      <div class="song-track">
+        <label class="field song-file">导唱 · 必选<input required type="file" id="song-guide" accept=".wav,.mp3,audio/wav,audio/mpeg"><small>最好用人声干轨，混有乐器的录音会影响转换效果。</small></label>
+        <label class="field">导唱起点（秒）<input id="song-guide-start" type="number" min="0" step="0.01" value="0" required></label>
+        <label class="field">小样时长（秒）<input id="song-length" type="number" min="1" max="30" step="0.01" value="12" required></label>
+      </div>
+      <div class="song-track">
+        <label class="field song-file">角色的参考人声 · 可选<input type="file" id="song-reference" accept=".wav,.mp3,audio/wav,audio/mpeg"><small>留空使用当前歌声参考。自选时建议截取音色清楚的干净人声。</small></label>
+        <label class="field">参考起点（秒）<input id="song-reference-start" type="number" min="0" step="0.01" value="0" required disabled></label>
+        <label class="field">参考时长（秒）<input id="song-reference-length" type="number" min="1" max="30" step="0.01" value="8" required disabled></label>
+      </div>
+      <div class="song-track">
+        <label class="field song-file">同版伴奏 · 可选<input type="file" id="song-backing" accept=".wav,.mp3,audio/wav,audio/mpeg"><small>留空只出清唱。伴奏要与导唱的速度、版本一致。</small></label>
+        <label class="field">伴奏起点（秒）<input id="song-backing-start" type="number" min="0" step="0.01" placeholder="跟随导唱起点" disabled></label>
+      </div>
+    </fieldset>
+    <div class="song-actions"><button type="submit" class="button primary" id="song-submit" disabled><svg aria-hidden="true"><use href="/icons.svg#play"/></svg>生成歌声小样</button><small>本地合成可能要几分钟，刷新后可回来听。</small></div>
+    <p id="song-form-error" role="alert" hidden></p>
+  </form>
+  <p id="song-status" role="status" aria-live="polite">正在读取本地歌声服务状态…</p>
+  <div class="song-players">
+    <div id="song-vocal-player" hidden><h3>清唱</h3><audio controls preload="none" id="song-vocal" aria-label="清唱试听"></audio></div>
+    <div id="song-mix-player" hidden><h3>带伴奏</h3><audio controls preload="none" id="song-mix" aria-label="带伴奏试听"></audio></div>
+  </div>
+</article></section>
+
+<section class="view" id="view-memes"><div class="page-heading"><div><div class="eyebrow">SOME FEELINGS NEED A PICTURE</div><h1>装满小情绪的收藏夹。</h1><p>PNG、JPG、GIF、WebP 都可以，原有图片无需搬动。</p></div><label class="button primary upload-label"><svg><use href="/icons.svg#upload"/></svg>添加表情<input id="meme-upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden></label></div><article class="panel meme-preferences"><label class="switch-row"><span><strong>使用表情包</strong><small>一轮最多一张，优先合适的场合</small></span><input type="checkbox" data-setting="memeEnabled"><span class="switch"></span></label><label class="field compact">合适场合的补图概率 <output data-output="memeChance"></output><input type="range" min="0" max="0.8" step="0.01" data-setting="memeChance"></label><label class="field compact">发图后至少隔几次回复<input type="number" min="0" max="8" data-setting="memeGap"></label><label class="switch-row"><span><strong>收集群友表情</strong><small>先识别含义与隐私，再加入原会话的收藏</small></span><input type="checkbox" data-setting="collectMemes"><span class="switch"></span></label></article><div id="meme-review-controls" class="panel meme-preferences"><label class="switch-row"><span><strong>后台识图收藏</strong><small>首次识别使用共享后台预算，已识别图片直接复用</small></span><input type="checkbox" data-setting="memeReviewEnabled"><span class="switch"></span></label><label class="field compact">每天识图请求上限<input type="number" min="0" max="24" data-setting="memeReviewDailyCalls"></label></div><p id="meme-review-status" class="folder-note"></p><div class="gallery-toolbar"><input id="meme-search" type="search" placeholder="搜索描述、标签或文件名…" aria-label="搜索表情"><select id="meme-origin-filter" aria-label="收藏来源"><option value="all">全部来源</option><option value="manual">手动收藏</option><option value="learned">会话收藏</option></select><select id="meme-status-filter" aria-label="表情状态"><option value="enabled" selected>已启用</option><option value="disabled">已停用</option><option value="all">全部状态</option><option value="pending">等待识别</option><option value="private">隐私图片</option><option value="uncertain">待确认</option><option value="duplicate">重复</option><option value="reference">普通资料图</option><option value="failed">失败或过期</option></select><span id="gallery-count" role="status"></span><button class="button ghost small" id="scan-memes"><svg><use href="/icons.svg#refresh"/></svg>重新扫描</button></div><p id="meme-save-notice" class="meme-save-notice" role="status" hidden></p><div class="gallery" id="gallery"></div><p class="folder-note">将图片放在数据根下的 media/memes<br>手动收藏可用中文描述文件名，也可点图编辑标签。会话收藏另存于受控图库，审核通过后仅在原来源会话使用。隐私图片与未确认图片不会自动发送；新图首次识别会产生模型用量。</p>
+<div class="continuity-grid" id="continuity-memes-settings"></div>
+</section>
+
+<section class="view" id="view-planner" aria-labelledby="planner-title">
+  <div class="page-heading"><div><h1 id="planner-title">手账</h1><p>安排提醒与监测，到点在选定的 QQ 会话里见。</p></div><button type="button" class="button ghost small" id="reminder-refresh"><svg aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新手账</button></div>
+  <article class="panel planner-calendar" aria-labelledby="planner-week">
+    <header class="planner-tools"><div><h2 id="planner-week" aria-live="polite">本周安排</h2><div class="planner-legend"><span>到点提醒</span><span>来源核查</span><span>变化汇总</span></div></div>
+      <div class="planner-actions"><div class="planner-week-nav"><button type="button" class="button ghost small" id="planner-prev" aria-label="上一周">‹</button><button type="button" class="button ghost small" id="planner-pick" aria-haspopup="dialog" aria-controls="planner-month-dialog"><svg aria-hidden="true"><use href="/icons.svg#calendar"/></svg>选日期</button><button type="button" class="button ghost small" id="planner-next" aria-label="下一周">›</button></div><button type="button" class="button primary" id="planner-new" disabled>＋ 新建安排</button></div></header>
+    <dialog id="planner-month-dialog" aria-labelledby="planner-month-title">
+      <div class="panel-title"><h2 id="planner-month-title">跳到日期</h2><button type="button" class="close-button" id="planner-month-close" aria-label="关闭月历">×</button></div>
+      <div class="planner-month-controls"><button type="button" class="button ghost small" id="planner-month-prev" aria-label="上个月">‹</button><label><input type="number" id="planner-year" min="1970" max="9999" aria-label="年份" inputmode="numeric"><span>年</span></label><select id="planner-month" aria-label="月份"></select><button type="button" class="button ghost small" id="planner-month-next" aria-label="下个月">›</button></div>
+      <div class="planner-month-labels" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      <div class="planner-month-days" id="planner-days" role="group" aria-label="选择日期以跳转到所在周"></div>
+      <button type="button" class="button ghost small" id="planner-today">回到本周</button>
+    </dialog>
+    <p class="muted planner-hint">北京时间（UTC+8） · 点选时段新建。按间隔监测显示下一次核查，过去的投递可在任务记录里查。</p>
+    <div id="planner-weekdays" class="planner-weekdays" role="group" aria-label="选择本周要查看的一天"></div>
+    <div class="planner-scroll" id="planner-scroll"><table class="planner-grid" aria-label="每周 24 小时安排" id="planner-grid"><thead></thead><tbody></tbody></table></div>
+  </article>
+  <p class="muted" id="reminder-notice" role="status"></p>
+  <details class="panel" id="reminder-panel"><summary><strong>我的全部委托</strong></summary><div id="reminder-list"></div></details>
+  <article class="panel planner-preferences"><label class="switch-row"><span><strong>启用到点提醒与持续关注</strong><small>修改后点「保存设置」。关闭后会停止核查和发送，仍可管理已有委托。</small></span><input type="checkbox" data-setting="remindersEnabled"><span class="switch"></span></label><p class="muted">私聊限维护者本人。群聊仅列出有权限且有本人参与记录的会话；全局静默时段和群禁言仍会生效。</p></article>
+  <dialog id="planner-dialog" aria-labelledby="planner-dialog-title"><form id="planner-form"><div class="panel-title"><h2 id="planner-dialog-title">新建安排</h2><button type="button" class="close-button" id="planner-close" aria-label="关闭">×</button></div>
+    <p id="planner-slot-label" class="muted"></p><div id="planner-slot-items"></div>
+    <fieldset id="planner-fields"><legend class="planner-sr">安排内容</legend>
+      <label class="field">安排类型<select id="planner-kind"><option value="reminder">到点提醒</option><option value="watch">持续关注</option></select></label>
+      <label class="field">接收会话<select id="planner-scope" required></select></label>
+      <label class="field planner-wide" id="planner-text-field">提醒事项<input id="planner-text" type="text" maxlength="160" placeholder="例如 带上门禁卡" required></label>
+      <fieldset class="planner-wide planner-watch-fields" id="planner-watch-fields" hidden disabled><legend class="planner-sr">关注来源</legend>
+        <label class="field planner-wide">关注来源<input id="planner-source" placeholder="公开 RSS / Atom 地址，或 B 站 UP 主空间链接、UID" maxlength="1200" required></label>
+        <label class="field">检查方式<select id="planner-check"><option value="calendar">指定时间</option><option value="interval">按间隔</option></select></label>
+        <label class="field" id="planner-interval-field" hidden>间隔（分钟）<input id="planner-interval" type="number" min="15" max="10080" value="60"></label>
+        <label class="field">如何通知<select id="planner-mode"><option value="changes">有变化再通知</option><option value="digest">定时汇总</option><option value="query">仅供查询</option></select></label>
+        <label class="field planner-wide">只关注标题含有的文字（可选）<input id="planner-contains" maxlength="80"></label>
+        <p class="muted planner-wide">首次成功读取会记下已有条目。从下一次核查起记录变化。</p>
+      </fieldset>
+      <fieldset class="planner-wide planner-times" id="planner-times"><legend id="planner-time-legend">提醒安排</legend>
+        <label class="field"><span id="planner-date-label">日期</span><input id="planner-date" type="date" required></label>
+        <label class="field">时间（UTC+8）<input id="planner-time" type="time" required></label>
+        <label class="field planner-wide">重复方式<select id="planner-repeat"><option value="once">单次</option><option value="daily">每天</option><option value="weekdays">工作日（周一至周五）</option><option value="weekly">每周</option></select></label>
+      </fieldset>
+      <fieldset class="planner-wide planner-times" id="planner-digest-fields" hidden disabled><legend>汇总发送时间</legend>
+        <label class="field">起始日期<input id="planner-digest-date" type="date" required></label>
+        <label class="field">汇总时间（UTC+8）<input id="planner-digest-time" type="time" required></label>
+        <label class="field planner-wide">汇总周期<select id="planner-digest-repeat"><option value="daily">每天</option><option value="weekdays">工作日（周一至周五）</option><option value="weekly">每周</option></select></label>
+      </fieldset>
+      <label class="field planner-wide" id="planner-wording-field">通知开场（可选）<input id="planner-wording" maxlength="36"><small>留空沿用角色口吻。事项或新条目会随开场一起送达。</small></label>
+    </fieldset>
+    <p id="planner-note" class="muted" role="status"></p><div class="planner-form-actions"><button type="button" id="planner-dismiss" class="button ghost">取消</button><button type="submit" id="planner-submit" class="button primary">保存安排</button></div>
+  </form></dialog>
+</section>
+<section class="view" id="view-expansion">
+<div class="page-heading"><div><h1>生活与心情</h1><p>查看角色的作息、当前心情、生活摘要和持续进行的小项目。</p></div><button class="button ghost small" id="refresh-expansion">刷新生活状态</button></div>
+<div class="social-state-grid"><article class="panel"><div class="panel-title"><h2>此刻的生活</h2><span class="mini-tag">角色生活设定</span></div><h3 id="social-activity">—</h3><p id="social-place" class="muted">—</p><div class="panel-title"><h2>今天的小节奏</h2></div><div id="schedule"></div></article><article class="panel"><div class="panel-title"><h2>此刻的心情</h2><span class="mini-tag">会慢慢平复</span></div><div class="feeling-orb">✧</div><h3 id="social-feeling">—</h3><p id="social-valence" class="muted">—</p><p id="social-reasons" class="emotion-explanation"></p><div class="info-note"><p>吃吃饭可能带来适度好心情，但不会抹掉真实的不愉快。心情提供给角色理解当次交流，不会凭空给任何人加分。</p></div></article></div>
+<div class="settings-grid">
+<article class="panel"><h2>作息与日程</h2>
+<span class="mini-tag" id="expansion-ready">等待载入</span>
+<details class="life-routine-profile"><summary>作息与生活偏好</summary><p class="muted" id="life-routine-summary"></p><div id="life-routine-meals"></div><p class="muted">来自本机私人配置，已经保存的时段会沿用原安排。</p></details>
+<label class="switch-row"><span><strong>模型补全生活细节</strong><small id="life-detail-status">每日恢复已保存日程</small></span><input type="checkbox" data-setting="expandedLifeEnabled"><span class="switch"></span></label></article>
+<article class="panel">
+  <div class="panel-title">
+    <h2>生活记录与摘要</h2>
+    <button type="button" class="text-button life-recap-budget" data-setting-link="backgroundDailyCalls">后台额度 →</button>
+  </div>
+  <div id="life-recaps" class="life-recaps">
+    <details class="life-recap">
+      <summary><span class="life-recap-heading"><strong>近期生活</strong><small id="life-recap-short-meta">等待载入</small></span></summary>
+      <p id="life-recap-short">等待载入…</p>
+    </details>
+    <details class="life-recap">
+      <summary><span class="life-recap-heading"><strong>长期经历</strong><small id="life-recap-long-meta">等待载入</small></span></summary>
+      <p id="life-recap-long">等待载入…</p>
+    </details>
+    <details class="life-recap">
+      <summary><span class="life-recap-heading"><strong>生活小项目</strong><small id="life-recap-projects-meta">等待载入</small></span></summary>
+      <p class="muted">查看上回的结果和下次想做的事。</p>
+      <div id="life-recap-projects">等待载入…</div>
+    </details>
+  </div>
+</article>
+</div>
+<div class="continuity-grid" id="continuity-expansion-settings"></div>
+<div class="related-settings"><button type="button" class="text-button" data-setting-link="emotionUnifiedEnabled">调整全局情绪协调 →</button> <button type="button" class="text-button" data-go="personality">查看主动分享机会 →</button></div>
+</section>
+<section class="view" id="view-video"><div class="page-heading"><div><div class="eyebrow">LITTLE WINDOWS TO THE WORLD</div><h1>一起看看，这个世界。</h1><p>真实画面、字幕与小小的观看经历。</p></div><button class="button ghost small" id="refresh-video">刷新观看状态</button></div>
+<article class="panel" aria-labelledby="anime-frame-heading">
+  <div class="panel-title"><h2 id="anime-frame-heading">动画截图找番</h2></div>
+  <label class="switch-row"><span><strong>允许将选中的截图发给 trace.moe 查出处</strong><small id="anime-frame-scope">在 QQ 私聊或已允许的群聊里，发图或引用图片后询问出处。每次只提交选中的一张图。</small></span><input type="checkbox" data-setting="animeFrameLookupEnabled" aria-describedby="anime-frame-scope anime-frame-data"><span class="switch"></span></label>
+  <p id="anime-frame-data" class="muted">trace.moe 是外部动画画面检索服务，会收到整张截图，包括图中可见的文字。此功能默认关闭。要停用，请关闭开关并点「保存设置」。商业用途需先获服务方同意。<a href="https://github.com/soruly/trace.moe-api/blob/master/docs/terms.md" target="_blank" rel="noopener noreferrer">查看 trace.moe 接口条款</a></p>
+</article>
+<div class="settings-grid"><article class="panel"><div class="panel-title"><h2>打开视频的小窗</h2><span class="mini-tag" id="video-ready">等待读取</span></div>
+<label class="switch-row"><span><strong>启用B站视频理解</strong><small>支持链接、BV号和QQ分享卡片</small></span><input type="checkbox" data-setting="videoEnabled"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>生活里自主选看视频</strong><small>只在适合的视频活动中选看，重启不重复抽取</small></span><input type="checkbox" data-setting="videoAutonomous"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>按兴趣和具体看法选片</strong><small>近期好奇、长期偏好与有来源的看法共同参考</small></span><input type="checkbox" data-setting="videoInterestSelection"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>让日程接着看已有视频</strong><small>续看总开关，复用原日程与观看预算</small></span><input type="checkbox" data-setting="videoResumeEnabled"><span class="switch"></span></label>
+<label class="switch-row"><span><strong>考虑同一视频的相邻分P</strong><small>须有站方分页来源，作为候选而非自动连播；不凭标题猜下一集</small></span><input type="checkbox" data-setting="videoCrossPartEnabled"><span class="switch"></span></label>
+<label class="field">探索新方向的比例<input type="number" min="0.15" max="0.6" step="0.05" data-setting="videoExploreRatio"></label><p class="muted" id="video-selection-ack">等待运行端确认选片设置</p><p class="muted" id="video-resume-state">续看状态尚未确认</p>
+<details id="self-curiosity-preview" class="curiosity-preview"><summary>查看选片参考的好奇问题</summary><div id="self-curiosity-preview-rows"></div><button type="button" class="text-button" data-go="interests" data-curiosity-link>管理好奇问题 →</button></details>
+<label class="field">视频活动的触发概率 <output data-output="videoTrigger"></output><input type="range" min="0" max="1" step="0.05" data-setting="videoTrigger"><small>高概率仍受预算限制，跳过后不补发。</small></label>
+<label class="switch-row"><span><strong>无公开字幕时本地转写</strong><small>独立CPU人声检测与多语转写；没有字幕也会尝试，不占用语音合成GPU</small></span><input type="checkbox" data-setting="videoAsr"><span class="switch"></span></label>
+<p class="muted">公开视频画面和必要文字交给现有DeepSeek理解；不登录B站，不点赞、投币或评论。</p></article>
+<article class="panel"><div class="panel-title"><h2>给好奇心留一点预算</h2><span class="mini-tag">按需细看</span></div><div class="target-grid">
+<label class="field">每日视频任务上限<input type="number" min="1" max="24" step="1" data-setting="videoDaily"></label><label class="field">每日视频理解调用次数<input type="number" min="1" max="30" step="1" data-setting="videoModelCalls"></label>
+<label class="field">自主观看每日最多几条<input type="number" min="0" max="6" step="1" data-setting="videoAutoDaily"></label><label class="field">自主观看每日分钟预算<input type="number" min="1" max="60" step="1" data-setting="videoAutoMinutes"></label>
+<label class="field">单次最多处理分钟<input type="number" min="1" max="20" step="1" data-setting="videoMaxMinutes"></label><label class="field">首轮至少采样时刻<input type="number" min="9" max="27" step="9" data-setting="videoFrames"><small>9 / 18 / 27，每九帧组成一张概览图</small></label>
+<label class="switch-row"><span><strong>按片段时长增加概览</strong><small>默认≤2分钟9帧、≤10分钟18帧、更长27帧，受总预算限制</small></span><input type="checkbox" data-setting="videoAdaptive"><span class="switch"></span></label>
+<label class="field">补看积极程度<select data-setting="videoDetailLevel"><option value="economy">节省：重要缺口才补看</option><option value="balanced">均衡：按证据缺口补看</option><option value="thorough">细看：更积极核对细节</option></select></label>
+<label class="field">最多追加精读轮数<input type="number" min="0" max="2" step="1" data-setting="videoExtraRounds"></label>
+<label class="field">每任务采样时刻总预算<input type="number" min="9" max="40" step="1" data-setting="videoFrameBudget"></label></div>
+<p class="muted">概览用于覆盖，精读会取回清晰原帧，每轮最多4个时刻。补看由模型提出具体缺口并结合预算决定；积极程度不是正确率。音频转写不占用精读轮数，视频理解仍共享后台总预算。长视频先选明确片段。</p><p><button type="button" class="text-button" data-setting-link="backgroundHourlyCalls">共享后台额度：前往全局设置 →</button></p><p class="muted">本页只调整视频专用设置。视频还受全局共享后台额度约束，分段不能绕过；失败任务不自动重跑。视频任务另有固定每小时2条上限。</p><div id="video-usage"></div></article></div>
+<div class="section-title"><h2>正在看，以及刚刚看过</h2><span class="muted">仅显示公开视频资料，不展示私聊问题</span></div><div id="video-jobs" class="video-jobs"></div><article class="panel"><h2>留在生活里的片段</h2><div id="video-experiences"></div><p class="muted">抽样画面不等于逐秒连续观看。卡片和封面不算正文证据；未读区间、缺失字幕会明确记录。任务中断后不自动补发旧回复。</p></article></section>
+<section class="view" id="view-continuity">
+<div class="page-heading"><div><h1>话题与记忆</h1><p>查找已保存的前因、收藏与会话记忆，管理旧话题的取用和更正。</p></div><button class="button ghost small" id="refresh-continuity">刷新记忆状态</button></div>
+<details id="my-collections" class="panel learning-panel curiosity-panel"><summary>我的稍后看与资料收藏</summary>
+<p class="muted">这里展示维护者私聊可见的收藏。群内资料图可在原群找回。</p>
+<form id="collection-search" class="curiosity-toolbar"><label class="field">找收藏<input id="collection-query" maxlength="160" placeholder="输入记得的标题或备注"></label><label class="field">状态<select id="collection-status"><option value="all">全部</option><option value="unread">稍后看</option><option value="seen">已看过</option></select></label><button type="submit" class="button ghost small">查找</button></form>
+<div id="collection-rows" aria-live="polite"></div></details>
+<div class="continuity-grid" id="continuity-settings"></div>
+<article class="panel"><h2 id="memory-sharing-scope" tabindex="-1">全局记忆会共享什么</h2>
+<p>同一 QQ 号在私聊和群聊中沿用常用画像、可共享的偏好和与角色的关系（好感）。每个私聊的原文和摘要只留在原会话。群里有同名的人时，可用 QQ 的 @ 或引用原消息指明对象。</p>
+<label class="switch-row"><span><strong>共同群话题跨会话回想</strong><small>仅控制在私聊中回想共同群的话题。核对成员身份后，只取对方可见时段的群消息。</small></span><input type="checkbox" data-setting="crossChatEnabled"><span class="switch"></span></label>
+<button type="button" class="text-button" data-setting-link="relayEnabled">想请角色给好友捎句话？查看好友转达 →</button></article>
+<div class="section-title"><h2>实际留下了什么</h2><span class="muted">真实数量，空记录不会补造</span></div>
+<div class="continuity-stats" id="continuity-stats"></div>
+<article class="panel"><div class="continuity-field-pair"><label class="field">选择要查看的群或私聊<select id="continuity-scope" aria-label="选择来源会话"></select></label><label class="field">查看这个QQ的相处习惯<input id="continuity-qq" inputmode="numeric" maxlength="15" placeholder="留空使用当前对象"><button class="button ghost small" id="continuity-lookup">查看QQ</button></label></div><button class="button secondary small" id="continuity-reveal">展开所选会话摘要</button><div id="continuity-detail"></div><div id="continuity-additional-details" hidden><div id="learning-recent"></div><div id="event-motive-list"></div></div>
+<details id="group-culture-panel" class="learning-panel group-culture-panel" hidden>
+ <summary>本群的称呼和说法</summary>
+ <p class="muted">这里显示所选群的称呼和梗。在「角色与称呼」把「圈内用语的表达范围」设为「只理解」或更高，就能查看一种说法被使用、引用、解释或否定的语境。本人改口只修正本人的意思。停用后，角色会跳过这条资料。</p>
+ <button type="button" class="button ghost small" id="refresh-group-culture">刷新本群用法</button>
+ <p id="group-culture-status" class="continuity-muted" role="status"></p>
+ <div id="group-culture-rows"></div>
+</details></article>
+<div class="related-settings"><button type="button" class="text-button" data-go="relationships">查看关系与画像 →</button> <button type="button" class="text-button" data-go="services">查看学习诊断 →</button></div>
+</section>
+<section class="view" id="view-services"><div class="page-heading"><div><div class="eyebrow">A STEADY LITTLE WORLD</div><h1>服务与诊断</h1><p>区分应用、进程与模型就绪，不再对着文字回退猜原因。</p></div><button class="button primary" id="services-wake" data-action="start-all"><svg><use href="/icons.svg#play"/></svg>一键唤醒</button></div><div id="service-details" class="service-details"></div><div class="settings-grid"><article class="panel"><div class="panel-title"><h2>最近的语音回退</h2><span class="mini-tag">历史诊断</span></div><div id="voice-error" class="diagnostic"></div><label class="switch-row host-only"><span><strong>自动恢复受管语音服务</strong><small>一键启动后生效，持续异常才恢复，有重试上限</small></span><input type="checkbox" data-setting="autoRecover"><span class="switch"></span></label></article><article class="panel"><div class="panel-title"><h2>控制台动态</h2><span class="mini-tag">不含聊天正文</span></div><div class="events" id="events"></div></article></div><div class="info-note host-only"><svg><use href="/icons.svg#shield"/></svg><p>“关闭 DSH”只结束核实过身份的受管聊天进程。QQ 登录仍在使用的协议端完成；独立维护代理不受影响。</p></div>
+<article class="panel"><p>连贯增强设置的运行状态</p><button type="button" class="text-button" data-setting-link="continuityEnabled">查看全局连贯增强总控 →</button><div id="continuity-master-state" class="continuity-status">正在读取运行状态</div><div id="continuity-saved" class="continuity-status"></div></article>
+<article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
+</section>
+<footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
+<div id="companion-guide" data-companion-knowledge="34"></div>
+<div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
+<div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

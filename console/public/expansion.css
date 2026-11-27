@@ -1,0 +1,93 @@
+#view-expansion .panel{min-width:0}#life-recaps p,#lurking-status p{line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}.usage-line{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid #edf3fa;overflow-wrap:anywhere}.usage-line>span{font-size:13px}.usage-line>small{color:#8b9db4;font-size:12px;flex-shrink:0}.target-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}#target-select{width:100%}#proactive-slots{max-height:310px;overflow:auto}#lurking-status details{font-size:13px;margin-top:14px}#lurking-status summary{cursor:pointer;color:#5d8bc4}@media(max-width:850px){.target-grid{grid-template-columns:1fr}.usage-line{flex-direction:column;gap:5px}.usage-line>small{flex-shrink:1}}
+#target-opportunity-heading{font-size:15px;margin:22px 0 0}#target-statistics,#target-focus{line-height:1.8;margin:8px 0}#target-focus{padding:8px 12px;border-radius:9px;background:#f5f9fd;color:#5a7290}
+
+#view-expansion .life-recap-budget {
+  width: auto;
+  padding: 0;
+  color: #52749d;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.life-recaps {
+  display: grid;
+  gap: 10px;
+}
+.life-recap {
+  border: 1px solid #e5edf7;
+  border-radius: 12px;
+}
+.life-recap > summary {
+  padding: 13px 14px;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.life-recap > summary::marker {
+  color: #587ba6;
+}
+.life-recap > summary:hover,
+.life-recap[open] > summary {
+  background: #f3f8fe;
+}
+.life-recap > summary:focus-visible {
+  outline: 3px solid #a9d7fc;
+  outline-offset: 2px;
+}
+.life-recap-heading {
+  display: inline-grid;
+  width: calc(100% - 1.5em);
+  gap: 4px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.life-recap-heading small {
+  color: #536a87;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.life-recap > p,
+.life-recap > #life-recap-projects {
+  margin: 12px 14px;
+}
+
+.qzone-panel { margin-bottom: 18px; }
+.qzone-panel > summary, .qzone-settings > summary, .qzone-replies > summary {
+  color: #355679;
+  cursor: pointer;
+}
+.qzone-panel > summary strong { color: var(--ink); font-size: 16px; }
+.qzone-panel > summary span { margin-left: 12px; color: #566e8a; font-size: 12px; }
+.qzone-body { margin-top: 18px; }
+.qzone-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+.qzone-controls .field { min-width: min(200px,100%); max-width: 100%; margin: 0; }
+.qzone-controls select { width: 100%; }
+.qzone-settings { margin-top: 15px; border-block: 1px solid var(--line); padding: 12px 0; }
+.qzone-settings[open] > summary { margin-bottom: 15px; }
+.qzone-allowed { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.qzone-allowed li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 10px; background: #f4f8fd; border-radius: 8px; }
+.qzone-permission { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; }
+.qzone-percent input { width: 6em; }
+.qzone-notice { color: #4b6683; font-size: 13px; }
+.qzone-notice:empty { display: none; }
+.qzone-post { border-top: 1px solid var(--line); padding: 14px 0; overflow-wrap: anywhere; }
+.qzone-post header, .qzone-post-actions { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.qzone-post header small { color: #586f85; }
+.qzone-text, .qzone-comment p { white-space: pre-wrap; }
+.qzone-post-actions { margin-top: 7px; }
+.qzone-comments { margin-top: 10px; padding: 2px 14px; background: #f6f9fd; border-radius: 9px; }
+.qzone-comment { padding: 9px 0; }
+.qzone-comment + .qzone-comment { border-top: 1px solid var(--line); }
+.qzone-comment p { margin: 4px 0; }
+.qzone-replies { border-left: 2px solid #b8d5ef; padding-left: 12px; margin-top: 7px; }
+.qzone-replies > div { margin-top: 8px; }
+.reminder-row { border-top: 1px solid var(--line); padding: 14px 0; overflow-wrap: anywhere; }
+.reminder-row header, .reminder-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.reminder-row p { margin: 6px 0; }
+.reminder-actions, .reminder-receipt { margin-top: 10px; }
+.reminder-edit fieldset { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.reminder-edit legend { padding: 0 5px; }
+.reminder-edit p, .reminder-edit .button-row { grid-column: 1 / -1; }
+.reminder-edit .field { margin: 0; min-width: 0; }
+.reminder-edit [hidden], .reminder-actions[hidden] { display: none; }
+@media(max-width:600px) {
+  .qzone-panel > summary span { display: block; margin: 4px 0 0 1.1em; }
+}

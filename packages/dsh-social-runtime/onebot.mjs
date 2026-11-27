@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import { installBridge } from './index.mjs';
+import { OneBotHost } from './onebot-host.mjs';
+import { OneBotBridge } from './onebot-bridge.mjs';
+import { OneBotConnection } from './onebot-transport.mjs';
+
+export const name='dsh-social-onebot';
+export const inject=['tools','agents','workspaceRegistry','sessionPersistence','systemPrompt','agentDefaultModel','agentPresets','approval','sessionTitle','attachments','llm'];
+export function apply(ctx,raw={}) {
+  const cfg=JSON.parse(fs.readFileSync(new URL('./deployment.json',import.meta.url),'utf8'));
+  const host=new OneBotHost({ctx,cfg,raw,Bridge:OneBotBridge,Connection:OneBotConnection,install:installBridge,
+    log:(level,message)=>{if(level==='warn')console.warn('[social-onebot] '+message);}});
+  ctx.effect(()=>{
+    const started=host.start().catch(()=>console.warn('[social-onebot] 连接入口启动失败，请查看本机控制台。'));
+    return async()=>{const stopped=host.stop();await started;await stopped;};
+  });
+}

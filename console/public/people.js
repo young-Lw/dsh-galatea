@@ -1,0 +1,133 @@
+let relationRows=[],openPeople=new Set(),personSearchTimer;
+let peoplePageSession=null,peopleListVersion=0;
+const personDetailRequests=new WeakMap();
+const dateLabel=value=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'暂无记录';
+function cultureReceiptLabel(row){
+ if(!row)return '暂无有材料且确认送达的回复。';
+ const source={local:'原会话用例',forum:'公开论坛正文',both:'原会话用例和公开论坛正文'};
+ const limit={understand:'只理解',respond:'可应和',initiate:'可偶尔先用'};
+ const result=row.used?(row.level==='initiate'?'已记录先用':'已记录应和'):'未记录应和或先用';
+ return '依据来自'+source[row.basis]+'，当时允许「'+limit[row.level]+'」。'+result+'。';
+}
+function renderSocialState(r){
+ $('#culture-expression-receipt').textContent=cultureReceiptLabel(r.lastCultureExpression);
+ const life=r.life,mood=r.emotion??{};const own=r.selfExpression??{};$('#self-style').textContent=own.style??'';$('#self-style-source').textContent=own.styleChanges?'已记住 '+own.styleChanges+' 次主人表达习惯提醒':'默认风格；主人在QQ直接提醒后可慢慢调整';$('#self-interest-short').textContent=own.short??'';$('#self-interest-long').textContent=own.long??'';
+ $('#social-activity').textContent=life?.meal?.food?'正在吃'+life.meal.food+' · '+life.meal.name:life?.detail??life?.activity??'生活状态尚未载入';
+ $('#social-place').textContent=life?`${life.place} · 当地 ${life.localTime}${life.until?' · 预计到 '+life.until:''}`:'启动聊天后延续原生活时序';
+ $('#social-feeling').textContent=mood.feeling??'平和放松';$('#social-valence').textContent=mood.enabled&&mood.levels?'心情'+mood.levels.pleasure+' · 精力'+mood.levels.energy+' · '+mood.levels.social:'心情会随生活与交流慢慢变化';
+ const reasons=Array.isArray(mood.reasons)?mood.reasons.filter(reason=>typeof reason==='string'&&reason.trim()).slice(0,2):[];
+ $('#social-reasons').textContent=reasons.join(' · ')||'暂时没有明显的情绪事件，心情自然回归平和。';
+ $('#social-interests').textContent=(mood.interests??[]).map(i=>i.name).join(' · ')||'兴趣仍在慢慢发展';
+ $('#mood-reason').textContent=reasons[0]??'情绪随经历变化，也会慢慢平复';
+ $('#schedule').innerHTML=(life?.schedule??[]).map(e=>`<div class="schedule-item ${esc(e.state)}"><time>${esc(new Date(e.start).toLocaleTimeString('zh-CN',{timeZone:life.zone,hour:'2-digit',minute:'2-digit'}))}</time><i></i><span>${esc(e.activity)}${e.detail?'<small class="schedule-detail">'+esc(e.detail)+'</small>':''}</span><small>${e.state==='active'?'正在进行':e.state==='done'?'已完成':e.state==='missed'?'未完成 / 中断':'稍后'}</small></div>`).join('')||'<p class="muted">本地时序尚未载入。</p>';
+}
+function relationshipMarkup(relationship){
+ if(!relationship)return '';
+ const sections=(relationship.scopes??[]).map(({scope,impressions,experiences})=>{
+  const label=scope.startsWith('private:')?'仅此私聊':'仅群聊 '+scope.slice(6);
+  const items=impressions.map(row=>{
+   const basis=row.basis==='explicit'?'本人明确说明':'多次观察';
+   const scene=row.scene?'场景 '+row.scene:'会话内通用';
+   const expiry=row.expires>0?'有效至 '+dateLabel(row.expires):'持续有效，直到本人更正';
+   const link=row.experience?`<small>相关经历 ${esc(row.experience.title)}</small>`:'';
+   return `<li><span>${esc(row.text)}</span><small>${esc([basis,scene,expiry,'来源 '+row.sourceCount+' 条'].join(' · '))}</small>${link}</li>`;
+  }).join('');
+  const keyExperiences=experiences.length?`<div class="relationship-experiences"><strong>关键经历</strong><ul>${experiences.map(row=>`<li>${esc(row.title)} <small>${dateLabel(row.at)}</small></li>`).join('')}</ul></div>`:'';
+  return `<div class="relationship-scope"><h4>${esc(label)}</h4>${items?`<ul>${items}</ul>`:''}${keyExperiences}</div>`;
+ }).join('');
+ const message=relationship.available===false?'相处记录暂不可读取。':'当前没有可核对的相处印象或关键经历。';
+ const paused=relationship.enabled?'':'<p class="muted">相处习惯学习已关闭。</p>';
+ return `<section class="relationship-impressions"><h3>相处印象</h3><p class="muted">供相处时参考，和好感分开。私聊与群聊各按来源会话生效。</p>${paused}${sections||`<p class="muted">${message}</p>`}</section>`;
+}
+function detailMarkup(p){return `<div class="relation-diagnostics"><div><strong>最近一次判断</strong><p>${esc(p.lastDecision?.reason??(p.legacySeen?'旧版已有判断记录，未触发分数变化；新版明细从现在开始记录。':'还没有直接交流的计分记录。'))}</p><small>${dateLabel(p.lastDecision?.at)}${p.lastDecision?' · 当时心情 '+Number(p.lastDecision.mood??0).toFixed(2):''}</small></div><div><strong>交流判断累计</strong><p>已判断 ${p.stats?.evaluated??0} 次 · 正向 ${p.stats?.positive??0} 次 · 负向 ${p.stats?.negative??0} 次</p><small>由同次回复按语义建议；正向至少间隔30分钟，每日最多3点。查询不加分。</small></div></div><p class="muted">当前小数积累：${Number(p.carry??0).toFixed(1)} 点，累计满1点后计入经验。新规则不追溯改写旧分数。</p><div class="relation-changes">${p.changes.length?p.changes.map(e=>`<div><time>${dateLabel(e.at)}</time><b>${e.to-e.from>0?'+':''}${e.to-e.from}</b><span>${esc(e.reason)}</span><small>${e.from} → ${e.to}</small></div>`).join(''):'<p class="muted">暂时没有分数变更记录。不会为了显示进度补造历史分数。</p>'}</div>${relationshipMarkup(p.relationship)}`;}
+function renderPeople(){
+ $('#people-count').textContent=relationRows.length+' 位 · 同一QQ跨群与私聊共用';
+ const list=$('#people-list');
+ list.innerHTML=relationRows.length?relationRows.map(p=>`<details class="person-row" data-person="${p.qq}" ${openPeople.has(p.qq)?'open':''}><summary><span class="person-qq">${esc(p.qq)} ${p.owner?'<em>主人</em>':''}</span><span class="person-stage">LV${p.level} <small>${esc(p.stage)}</small></span><span class="bond-meter"><meter min="0" max="100" value="${Math.max(0,Math.min(100,p.exp))}"></meter><small>${p.exp}/100</small></span><span class="person-time">${dateLabel(p.lastChangedAt)}</span><span class="expand-label">展开⌄</span></summary><div class="person-expanded"><p class="muted">正在读取关系记录…</p></div></details>`).join(''):'<p class="muted">没有匹配的QQ号。</p>';
+ for(const row of list.querySelectorAll('details[data-person][open]'))loadPersonDetail(row);
+}
+async function loadPeople(){
+ const session=peoplePageSession;
+ if(!session)return;
+ const version=++peopleListVersion;
+ const current=()=>session===peoplePageSession && version===peopleListVersion;
+ try{
+  const query=encodeURIComponent($('#people-search').value.trim());
+  const result=await json('people?query='+query,undefined,session.signal);
+  if(current()){relationRows=result.people;renderPeople();}
+ }catch(e){if(current())toast(e.message);}
+}
+async function loadPersonDetail(row){
+ const session=peoplePageSession;
+ if(!session||personDetailRequests.has(row))return;
+ const request=Symbol(),qq=row.dataset.person,detail=row.querySelector('.person-expanded');
+ personDetailRequests.set(row,request);
+ const current=()=>session===peoplePageSession&&personDetailRequests.get(row)===request&&row.isConnected&&row.open;
+ try{
+  const p=(await json('people/'+qq,undefined,session.signal)).person;
+  if(p?.qq!==qq)throw Error('返回的关系记录不匹配，请刷新。');
+  if(current())detail.innerHTML=detailMarkup(p);
+ }catch(e){if(current())detail.textContent=e.message;}
+}
+document.addEventListener('toggle',e=>{
+ const row=e.target;
+ if(!peoplePageSession||!row.matches?.('details[data-person]')||!row.isConnected)return;
+ const qq=row.dataset.person;
+ if(row.open){
+  openPeople.add(qq);
+  loadPersonDetail(row);
+ }else{
+  openPeople.delete(qq);
+  personDetailRequests.delete(row);
+  row.querySelector('.person-expanded').innerHTML='<p class="muted">正在读取关系记录…</p>';
+ }
+},true);
+$('#people-search').addEventListener('input',()=>{clearTimeout(personSearchTimer);personSearchTimer=setTimeout(loadPeople,220);});$('#refresh-people').addEventListener('click',loadPeople);
+document.addEventListener('social-view-changed',({detail:view})=>{
+ if(view==='relationships'){
+  if(!peoplePageSession)peoplePageSession=new AbortController();
+  void loadPeople();
+ }else if(peoplePageSession){
+  peoplePageSession.abort();peoplePageSession=null;
+  clearTimeout(personSearchTimer);
+  openPeople.clear();relationRows=[];
+  $('#people-search').value='';
+  $('#people-count').textContent='';
+  const list=$('#people-list');
+  for(const row of list.querySelectorAll('details[open]')){
+   row.open=false;
+   row.querySelector('.person-expanded').textContent='';
+  }
+  list.replaceChildren();
+ }
+ if(['expansion','interests','identity'].includes(view)&&status)renderSocialState(status.runtime);
+});
+const aliasArray=value=>value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+function populateIdentity(){
+ const displayName=identity.botAliases[0]||'角色';
+ for(const label of $$('[data-role-name]'))label.textContent=displayName;
+ $('#identity-bot-qq').value=identity.botQQ??'';
+ $('#identity-owner-qq').value=identity.ownerQQ??'';
+ $('#identity-bot-aliases').value=identity.botAliases.join('，');
+ $('#identity-owner-aliases').value=identity.ownerAliases.join('，');
+ clock();
+}
+$('#identity-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=$('#save-identity'),oldOwner=identity.ownerQQ;
+ button.disabled=true;
+ try{
+  const update={
+   ownerQQ:$('#identity-owner-qq').value.trim(),
+   botAliases:aliasArray($('#identity-bot-aliases').value),
+   ownerAliases:aliasArray($('#identity-owner-aliases').value)
+  };
+  identity=(await json('identity',update)).identity;
+  populateIdentity();
+  if(oldOwner!==identity.ownerQQ)document.dispatchEvent(new Event('guide-owner-changed'));
+  toast('身份与称呼已保存，约3秒接入聊天；角色卡原文保留。');
+ }catch(error){toast(error.message);}
+ finally{button.disabled=false;}
+});
+async function initSocial(){try{identity=(await json('identity')).identity;populateIdentity();if(status)renderSocialState(status.runtime);setInterval(()=>{if(peoplePageSession&&!document.querySelector('.person-row[open]'))loadPeople();},12000);}catch(e){toast('身份状态暂未载入，请刷新控制台。');}}
+initSocial();

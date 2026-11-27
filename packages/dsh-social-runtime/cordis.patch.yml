@@ -1,0 +1,34 @@
+- insert:
+    - id: social-onebot
+      name: dsh-social-runtime/onebot.mjs
+      config:
+        enabled: true
+    - id: preset-social
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: social
+        name: 社交角色
+        description: 角色卡、会话记忆和受控工具
+        order: 0
+        plugins:
+          - id: social-runtime
+            name: dsh-social-runtime
+          - id: social-compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: dsh-social-runtime/social-compaction.mjs
+                config:
+                  thresholdRatio: 0.65
+                  headroomTokens: 4096
+                  retainTokens: 6000
+                  maxTokens: 2048
+                  modelPolicies:
+                    - provider: deepseek-account
+                      model: deepseek-flash
+                      thresholdRatio: 0.04
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'

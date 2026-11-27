@@ -1,0 +1,29 @@
+.song-studio { margin-top: 20px; }
+.song-studio .song-intro { margin: 0 0 18px; line-height: 1.65; }
+.song-studio fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.song-studio legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.song-track {
+  display: grid; grid-template-columns: minmax(0,2.3fr) repeat(2,minmax(0,1fr));
+  gap: 14px; align-items: start; border-top: 1px solid var(--line); padding: 14px 0;
+}
+.song-track .field { margin: 0; min-width: 0; }
+.song-track input { box-sizing: border-box; width: 100%; min-width: 0; }
+.song-track input[type=file] { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.song-track input::file-selector-button {
+  font: inherit; font-size: 12px; color: #31547c; border: 1px solid #cddfed;
+  border-radius: 7px; background: white; padding: 4px 8px; margin-right: 8px; cursor: pointer;
+}
+.song-track input:disabled { opacity: .55; }
+.song-actions { margin-top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.song-actions small, #song-status { color: #50667f; }
+#song-status { margin: 14px 0 0; }
+#song-form-error { color: #a3324b; margin: 10px 0 0; }
+.song-players { display: flex; gap: 16px; flex-wrap: wrap; }
+.song-players > div { flex: 1 1 250px; min-width: 0; }
+.song-players [hidden], .song-studio [hidden] { display: none !important; }
+.song-players h3 { margin: 16px 0 7px; font-size: 14px; }
+.song-players audio { width: 100%; }
+@media (max-width: 760px) {
+  .song-track { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 14px; }
+  .song-file { grid-column: 1 / -1; }
+}

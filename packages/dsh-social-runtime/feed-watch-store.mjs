@@ -1,0 +1,425 @@
+import {createHash,randomBytes} from 'node:crypto';
+import {ReminderStore} from './reminder-store.mjs';
+import {normalizeReminderSchedule,reminderOccurrence} from './reminder-schedule.mjs';
+import {canonicalFeedUrl,publicFeedEntryLink} from './feed-reader.mjs';
+import {canonicalBiliSpace} from './bili-upload-reader.mjs';
+
+const MIN=60_000, DAY=1440*MIN, LEASE=2*MIN, UNKNOWN_AFTER=5*MIN;
+const QQ=/^[1-9]\d{4,14}$/, ID=/^fw_[0-9a-f]{20}$/;
+const nonce=()=>randomBytes(10).toString('hex');
+const decisionId=(owner,scope)=>QQ.test(owner) && (scope==='private:'+owner || /^group:[1-9]\d{4,14}$/.test(scope));
+const actorOK=a=>a && QQ.test(a.account) && decisionId(a.owner,a.scope);
+const clean=(s,max)=>typeof s==='string' && s.length<=max && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(s);
+const selectRow=(db,id)=>db.prepare('SELECT * FROM fw_tasks WHERE id=?').get(id);
+const schema=`
+CREATE TABLE IF NOT EXISTS fw_tasks (
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL, scope TEXT NOT NULL, sourceId TEXT NOT NULL,
+ revision INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'active', createdAt INTEGER NOT NULL,
+ url TEXT NOT NULL, mode TEXT NOT NULL, filter TEXT NOT NULL, titleContains TEXT NOT NULL, schedule TEXT, checkSchedule TEXT,
+ intervalMinutes INTEGER NOT NULL, wording TEXT NOT NULL, endAt INTEGER, nextCheckAt INTEGER, nextDigestAt INTEGER,
+ notBefore INTEGER NOT NULL, baseline INTEGER NOT NULL DEFAULT 0, dormant INTEGER NOT NULL DEFAULT 0,
+ checkToken TEXT, claimedAt INTEGER, lastCheckAt INTEGER, lastSuccessAt INTEGER, failures INTEGER NOT NULL DEFAULT 0,
+ lastResult TEXT NOT NULL DEFAULT 'pending', lastError TEXT, checks INTEGER NOT NULL DEFAULT 0,
+ UNIQUE(owner,scope,sourceId));
+CREATE INDEX IF NOT EXISTS fw_checks_due ON fw_tasks(status,nextCheckAt);
+CREATE TABLE IF NOT EXISTS fw_entries (
+ seq INTEGER PRIMARY KEY, taskId TEXT NOT NULL REFERENCES fw_tasks(id), itemId TEXT NOT NULL, fingerprint TEXT NOT NULL,
+ title TEXT NOT NULL, link TEXT NOT NULL, kind TEXT, decision TEXT NOT NULL, at INTEGER NOT NULL,
+ queued INTEGER NOT NULL DEFAULT 0, batch INTEGER, UNIQUE(taskId,itemId,fingerprint));
+CREATE INDEX IF NOT EXISTS fw_queued ON fw_entries(taskId,queued,at);
+CREATE TABLE IF NOT EXISTS fw_heads (
+ taskId TEXT NOT NULL REFERENCES fw_tasks(id), itemId TEXT NOT NULL, fingerprint TEXT NOT NULL,
+ PRIMARY KEY(taskId,itemId));
+CREATE TABLE IF NOT EXISTS fw_review (
+ taskId TEXT NOT NULL REFERENCES fw_tasks(id), itemId TEXT NOT NULL, title TEXT NOT NULL,
+ PRIMARY KEY(taskId,itemId));
+CREATE TABLE IF NOT EXISTS fw_batches (
+ seq INTEGER PRIMARY KEY, taskId TEXT NOT NULL REFERENCES fw_tasks(id), revision INTEGER NOT NULL,
+ token TEXT NOT NULL UNIQUE, dueAt INTEGER NOT NULL, claimedAt INTEGER NOT NULL, attemptAt INTEGER,
+ settledAt INTEGER, outcome TEXT NOT NULL, reason TEXT, messageId TEXT, count INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS fw_unfinished ON fw_batches(taskId,outcome);
+`;
+const schemaReady=db=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fw_tasks'").get();
+const changeFields='kind,title,link,decision,at';
+function view(db,account,row,now) {
+  if(!row)return null;
+  const {checkToken,sourceId,claimedAt,dormant,baseline,...task}=row;
+  task.account=account;
+  task.origin=sourceId.startsWith('planner:')?'planner':'conversation';
+  task.sourceKind=canonicalBiliSpace(row.url)?'bili_uploads':'feed';
+  task.schedule=row.schedule?JSON.parse(row.schedule):null;
+  task.checkSchedule=row.checkSchedule?JSON.parse(row.checkSchedule):null;
+  if(task.endAt!==null && task.endAt<=now && ['active','paused'].includes(task.status)){
+    task.status='ended';task.nextCheckAt=null;task.nextDigestAt=null;
+  }
+  task.changes=db.prepare('SELECT '+changeFields+' FROM fw_entries WHERE taskId=? AND kind IS NOT NULL ORDER BY seq DESC LIMIT 12').all(row.id).map(r=>({...r}));
+  task.pendingReviewCount=db.prepare('SELECT COUNT(*) n FROM fw_review WHERE taskId=?').get(row.id).n;
+  task.reviewTitles=db.prepare('SELECT title FROM fw_review WHERE taskId=? ORDER BY itemId LIMIT 5').all(row.id).map(r=>r.title);
+  task.lastDelivery=db.prepare('SELECT outcome,dueAt,attemptAt,settledAt,reason,messageId,count FROM fw_batches WHERE taskId=? ORDER BY seq DESC LIMIT 1').get(row.id)??null;
+  return task;
+}
+function spec(input,now) {
+  if(!input || !Number.isInteger(input.intervalMinutes)||input.intervalMinutes<15||input.intervalMinutes>10080 ||
+      !['changes','digest','query'].includes(input.mode)||!['all','stable'].includes(input.filter??'all'))return null;
+  const schedule=input.mode==='digest' && normalizeReminderSchedule(input.schedule);
+  const checkSchedule=input.checkSchedule==null?null:normalizeReminderSchedule(input.checkSchedule);
+  if(input.checkSchedule!=null && !checkSchedule)return null;
+  if(input.mode==='digest' && (!schedule || schedule.kind==='once') || input.mode!=='digest' && input.schedule!=null)return null;
+  if(input.endAt!=null && (!Number.isSafeInteger(input.endAt)||input.endAt<=now||input.endAt>8.64e15))return null;
+  if(!clean(input.titleContains??'',80) || !clean(input.wording??'',120))return null;
+  let url;
+  try{url=canonicalBiliSpace(input.url) || canonicalFeedUrl(input.url);}catch{return null;}
+  if(!url)return null;
+  return {url,mode:input.mode,filter:input.filter??'all',titleContains:(input.titleContains??'').trim(),
+    intervalMinutes:input.intervalMinutes,schedule:schedule||null,checkSchedule,endAt:input.endAt??null,wording:(input.wording??'').trim()};
+}
+function nextCheck(row,now,intervalMs) {
+  return row.checkSchedule?reminderOccurrence(JSON.parse(row.checkSchedule),now):now+intervalMs;
+}
+// A one-time comparison may still owe its final notification or digest.
+// Only close it after the outbox is empty, including the no-change case.
+function finishLastCheck(db,id) {
+  db.prepare(`UPDATE fw_tasks SET status='ended',nextDigestAt=NULL
+    WHERE id=? AND status='active' AND checkSchedule IS NOT NULL AND nextCheckAt IS NULL
+    AND NOT EXISTS(SELECT 1 FROM fw_entries WHERE taskId=? AND queued=1)`).run(id,id);
+}
+function stopQueue(db,id,now,reason) {
+  db.prepare('UPDATE fw_entries SET queued=0 WHERE taskId=? AND queued=1').run(id);
+  db.prepare("UPDATE fw_batches SET outcome='skipped',reason=?,settledAt=? WHERE taskId=? AND outcome='claimed'").run(reason,now,id);
+}
+function sweep(db,now) {
+  // Outstanding platform calls are never re-leased. We cannot tell if QQ
+  // received a call which was interrupted after beginSend().
+  db.prepare("UPDATE fw_batches SET outcome='unknown',reason='no_receipt',settledAt=? WHERE outcome='sending' AND attemptAt<=?").run(now,now-UNKNOWN_AFTER);
+  for(const {id} of db.prepare("SELECT id FROM fw_tasks WHERE status IN ('active','paused') AND endAt<=?").all(now)){
+    stopQueue(db,id,now,'ended');
+    db.prepare("UPDATE fw_tasks SET status='ended',revision=revision+1,checkToken=NULL,claimedAt=NULL,nextCheckAt=NULL,nextDigestAt=NULL WHERE id=?").run(id);
+  }
+}
+// Use publisher categories only. A beta tag always wins over a contradictory
+// release tag; unlabelled records stay available for inspection as pending.
+function matchFilter(row,item) {
+  if(row.titleContains && !item.title.toLocaleLowerCase().includes(row.titleContains.toLocaleLowerCase()))return 'excluded';
+  if(row.filter==='all')return 'match';
+  const tags=item.categories.map(s=>s.trim().toLowerCase());
+  const preview=tags.some(t=>['prerelease','pre-release','preview','alpha','beta','rc','nightly','测试版','预览版','候选版'].includes(t));
+  const stable=tags.some(t=>['stable','stable release','正式版','正式发布','ga','general availability'].includes(t));
+  return preview&&stable?'pending':preview?'excluded':stable?'match':'pending';
+}
+function normalizeEntries(entries,uploads) {
+  if(!Array.isArray(entries)||entries.length>512)return null;
+  const result=new Map();
+  for(const e of entries){
+    if(!e || !clean(e.id,4096)||!e.id || !clean(e.title,512)||!e.title ||
+      !clean(e.link??'',4096)||!Array.isArray(e.categories??[]) || (e.categories??[]).some(s=>!clean(s,256)))return null;
+    const item={title:e.title,link:e.link??'',categories:e.categories??[]};
+    if(uploads){
+      if(!Number.isSafeInteger(e.publishedAt) || e.publishedAt<=0)return null;
+      item.publishedAt=e.publishedAt;
+    }
+    if(item.link && publicFeedEntryLink(item.link)!==item.link)return null;
+    // Hash the bounded fields again to give every adapter the same storage
+    // representation, including optional full-content fingerprints.
+    const version=e.fingerprint??JSON.stringify([item.title,item.link,e.summary??'',Array.from(new Set(item.categories)).sort()]);
+    if(typeof version!=='string' || version.length>16384)return null;
+    item.fingerprint=createHash('sha256').update(version).digest('hex');
+    item.id=createHash('sha256').update(e.id).digest('hex');
+    if(result.has(item.id) && result.get(item.id).fingerprint!==item.fingerprint)return null;
+    result.set(item.id,item);
+  }
+  return [...result.values()];
+}
+
+export class FeedWatchStore {
+  constructor(root,{now=Date.now}={}){this.db=new ReminderStore(root,{now});this.now=now;}
+  read(account,fn,empty=null){
+    return this.db.access(account,false,db=>schemaReady(db)?fn(db):empty,empty);
+  }
+  write(account,fn){return this.db.access(account,true,db=>{
+    db.exec(schema);
+    if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='checkSchedule'").get())
+      db.exec('ALTER TABLE fw_tasks ADD COLUMN checkSchedule TEXT');
+    return fn(db);
+  });}
+  list(actor) {
+    if(!actorOK(actor))return [];
+    return this.read(actor.account,db=>db.prepare('SELECT * FROM fw_tasks WHERE owner=? AND scope=? ORDER BY createdAt DESC,id').all(actor.owner,actor.scope)
+      .map(row=>view(db,actor.account,row,this.now())),[]);
+  }
+  listAdmin(account,owner) {
+    if(!QQ.test(account)||!QQ.test(owner))return [];
+    return this.read(account,db=>db.prepare('SELECT * FROM fw_tasks WHERE owner=? ORDER BY createdAt DESC,id').all(owner)
+      .map(row=>view(db,account,row,this.now())),[]);
+  }
+  create(actor,input,sourceId) {
+    if(!actorOK(actor))return {status:'invalid_actor'};
+    const now=this.now(), s=spec(input,now);
+    if(!s || canonicalBiliSpace(s.url) && s.filter==='stable' || !clean(sourceId,128)||!sourceId)return {status:'invalid_input'};
+    try{return this.write(actor.account,db=>{
+      const prior=db.prepare('SELECT * FROM fw_tasks WHERE owner=? AND scope=? AND sourceId=?').get(actor.owner,actor.scope,sourceId);
+      if(prior)return {status:'existing',task:view(db,actor.account,prior,now)};
+      if(s.checkSchedule && reminderOccurrence(s.checkSchedule,now)===null)return {status:'past_due'};
+      sweep(db,now);
+      if(canonicalBiliSpace(s.url)){
+        // A second request in the same conversation should not announce one
+        // upload twice. Different filters, recipients or schedules stay independent.
+        const same=db.prepare(`SELECT * FROM fw_tasks WHERE owner=? AND scope=? AND status='active'
+          AND url=? AND mode=? AND filter=? AND titleContains=? AND intervalMinutes=? AND endAt IS ? AND schedule IS ? AND checkSchedule IS ?
+          ORDER BY createdAt,id LIMIT 1`).get(actor.owner,actor.scope,s.url,s.mode,s.filter,s.titleContains,s.intervalMinutes,
+            s.endAt,s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null);
+        if(same)return {status:'existing',task:view(db,actor.account,same,now)};
+      }
+      const limits=db.prepare("SELECT COUNT(*) total,COUNT(CASE WHEN owner=? THEN 1 END) mine FROM fw_tasks WHERE status IN ('active','paused')").get(actor.owner);
+      if(limits.total>=128 || limits.mine>=16)return {status:'limit'};
+      const id='fw_'+nonce();
+      db.prepare(`INSERT INTO fw_tasks(id,owner,scope,sourceId,createdAt,url,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,wording,endAt,nextCheckAt,nextDigestAt,notBefore)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,actor.owner,actor.scope,sourceId,now,s.url,s.mode,s.filter,s.titleContains,
+        s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null,s.intervalMinutes,s.wording,s.endAt,now,s.schedule?reminderOccurrence(s.schedule,now):null,now);
+      return {status:'saved',task:view(db,actor.account,selectRow(db,id),now)};
+    });}catch{return {status:'storage_unavailable'};}
+  }
+  manage(actor,id,revision,action,patch={}) {
+    if(!actorOK(actor)||!ID.test(id)||!Number.isSafeInteger(revision)||!['reschedule','pause','resume','cancel'].includes(action))return {status:'invalid_input'};
+    if(!patch||typeof patch!=='object'||Array.isArray(patch)||Object.keys(patch).some(k=>action!=='reschedule'||!['mode','filter','titleContains','intervalMinutes','schedule','checkSchedule','endAt'].includes(k)))return {status:'invalid_input'};
+    const now=this.now();
+    try{return this.write(actor.account,db=>{
+      sweep(db,now);
+      const row=selectRow(db,id);
+      if(!row||row.owner!==actor.owner||row.scope!==actor.scope)return {status:'not_found'};
+      if(patch.filter==='stable' && canonicalBiliSpace(row.url))return {status:'invalid_input'};
+      if(row.revision!==revision)return {status:'stale_revision'};
+      if(!['active','paused'].includes(row.status)||action==='resume' && row.status!=='paused'||action==='pause' && row.status!=='active')return {status:'invalid_state'};
+      const merged={...row,schedule:row.schedule?JSON.parse(row.schedule):null,checkSchedule:row.checkSchedule?JSON.parse(row.checkSchedule):null,...patch};
+      if(merged.mode!=='digest' && patch.schedule===undefined)merged.schedule=null;
+      const s=spec(merged,now);
+      if(!s)return {status:'invalid_input'};
+      const status={pause:'paused',cancel:'cancelled',resume:'active'}[action]??row.status;
+      const rebase=row.filter!==s.filter || row.titleContains!==s.titleContains || action==='resume';
+      const clock=s.checkSchedule?JSON.stringify(s.checkSchedule):null;
+      const clockChanged=clock!==(row.checkSchedule??null);
+      if ((clockChanged||action==='resume') && s.checkSchedule && reminderOccurrence(s.checkSchedule,now)===null)return {status:'past_due'};
+      if(action==='reschedule' && !rebase && status==='active' && s.mode!=='query'){
+        // Keep unreported changes when only the interval/digest calendar changes;
+        // the old revision must lose its reservation before the new one can send.
+        db.prepare("UPDATE fw_entries SET batch=NULL WHERE queued=1 AND batch IN(SELECT seq FROM fw_batches WHERE taskId=? AND outcome='claimed')").run(id);
+        db.prepare("UPDATE fw_batches SET outcome='skipped',reason='edited',settledAt=? WHERE taskId=? AND outcome='claimed'").run(now,id);
+      }else stopQueue(db,id,now,'edited');
+      let next=null;
+      if(status==='active'){
+        if(rebase || !row.baseline)next=now;
+        else if(clockChanged)next=s.checkSchedule?reminderOccurrence(s.checkSchedule,now):now+s.intervalMinutes*MIN;
+        else next=clock?row.nextCheckAt:Math.min(row.nextCheckAt??now,now+s.intervalMinutes*MIN);
+      }
+      db.prepare(`UPDATE fw_tasks SET status=?,revision=revision+1,mode=?,filter=?,titleContains=?,intervalMinutes=?,schedule=?,checkSchedule=?,endAt=?,
+        baseline=?,notBefore=?,checkToken=NULL,claimedAt=NULL,dormant=0,nextCheckAt=?,nextDigestAt=? WHERE id=?`).run(status,s.mode,s.filter,s.titleContains,s.intervalMinutes,
+        s.schedule?JSON.stringify(s.schedule):null,clock,s.endAt,rebase?0:row.baseline,rebase?now:row.notBefore,next,status==='active'&&s.schedule?reminderOccurrence(s.schedule,now):null,id);
+      if(status==='active')finishLastCheck(db,id);
+      return {status:'saved',task:view(db,actor.account,selectRow(db,id),now)};
+    });}catch{return {status:'storage_unavailable'};}
+  }
+  suspend(account) {
+    if(!this.read(account,db=>db.prepare("SELECT 1 FROM fw_tasks WHERE status='active' AND dormant=0 LIMIT 1").get()))return;
+    this.write(account,db=>{
+      const now=this.now();sweep(db,now);
+      for(const {id} of db.prepare("SELECT id FROM fw_tasks WHERE status='active' AND dormant=0").all()){
+        stopQueue(db,id,now,'disabled');
+        db.prepare('UPDATE fw_tasks SET dormant=1,baseline=0,nextCheckAt=?,nextDigestAt=NULL,checkToken=NULL,claimedAt=NULL WHERE id=?').run(now,id);
+      }
+    });
+  }
+  nextWakeAt(account) {
+    return this.read(account,db=>db.prepare(`SELECT MIN(wake) wake FROM (
+      SELECT CASE WHEN checkToken IS NULL THEN nextCheckAt ELSE claimedAt+? END wake FROM fw_tasks WHERE status='active'
+      UNION ALL SELECT endAt FROM fw_tasks WHERE status IN ('active','paused')
+      UNION ALL SELECT CASE WHEN outcome='sending' THEN attemptAt+? ELSE claimedAt+? END FROM fw_batches WHERE outcome IN ('claimed','sending')
+      UNION ALL SELECT nextDigestAt FROM fw_tasks t WHERE status='active' AND mode='digest' AND NOT EXISTS(
+        SELECT 1 FROM fw_batches b WHERE b.taskId=t.id AND b.outcome='claimed')
+      UNION ALL SELECT e.at FROM fw_entries e JOIN fw_tasks t ON t.id=e.taskId WHERE e.queued=1 AND e.batch IS NULL AND t.status='active' AND t.mode='changes'
+    )`).get(LEASE,UNKNOWN_AFTER,LEASE).wake);
+  }
+  claimCheck(account) {
+    const now=this.now();
+    if((this.nextWakeAt(account)??Infinity)>now)return null;
+    return this.write(account,db=>{
+      sweep(db,now);
+      const row=db.prepare("SELECT * FROM fw_tasks WHERE status='active' AND nextCheckAt<=? AND (checkToken IS NULL OR claimedAt<=?) ORDER BY nextCheckAt,id LIMIT 1").get(now,now-LEASE);
+      if(!row)return null;
+      const token=nonce(), start=row.dormant||(!row.baseline&&['permission','access_revoked'].includes(row.lastError))?now:row.notBefore;
+      db.prepare(`UPDATE fw_tasks SET checkToken=?,claimedAt=?,notBefore=?,dormant=0,
+        nextDigestAt=COALESCE(nextDigestAt,?) WHERE id=?`).run(token,now,start,row.schedule?reminderOccurrence(JSON.parse(row.schedule),now):null,row.id);
+      const task=view(db,account,selectRow(db,row.id),now);
+      const slot=task.checkSchedule && row.baseline?reminderOccurrence(task.checkSchedule,now,-1):null;
+      return {account,id:row.id,revision:row.revision,token,task,readAfter:Math.max(task.notBefore,slot??0)};
+    });
+  }
+  checkCurrent(c) {
+    if(!c||!ID.test(c.id))return false;
+    const now=this.now();
+    return !!this.read(c.account,db=>db.prepare("SELECT 1 FROM fw_tasks WHERE id=? AND revision=? AND status='active' AND checkToken=? AND claimedAt>? AND (endAt IS NULL OR endAt>?)").get(c.id,c.revision,c.token,now-LEASE,now));
+  }
+  releaseCheck(c) {
+    return this.write(c.account,db=>!!db.prepare("UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL WHERE id=? AND revision=? AND checkToken=?").run(c.id,c.revision,c.token).changes);
+  }
+  completeCheck(c,result) {
+    if(!c||!ID.test(c.id))return false;
+    const now=this.now();
+    return this.write(c.account,db=>{
+      sweep(db,now);
+      const row=selectRow(db,c.id);
+      if(!row||row.status!=='active'||row.revision!==c.revision||row.checkToken!==c.token||row.claimedAt<=now-LEASE)return false;
+      let error=result?.error;
+      const space=canonicalBiliSpace(row.url);
+      if(result?.sourceUrl!=null && result.sourceUrl!==(space || row.url))error='source_conflict';
+      if(!error && space && (result?.format!=='bili_uploads' || result.sourceUrl!==space ||
+          !Number.isSafeInteger(result.fetchedAt) || result.fetchedAt<row.notBefore))error='invalid_feed';
+      if(result?.cached && (!Number.isFinite(result.fetchedAt) || result.fetchedAt<Math.max(row.notBefore,c.readAfter??0)))error='stale_cache';
+      let entries;
+      if(!error){
+        try{entries=normalizeEntries(result?.entries,space);}catch{/* Invalid source metadata is a failed check. */}
+        if(!entries)error='invalid_feed';
+      }
+      const insert=[], heads=[], review=[];
+      if(!error){
+        const exact=db.prepare('SELECT 1 FROM fw_entries WHERE taskId=? AND itemId=? AND fingerprint=?');
+        const head=db.prepare('SELECT fingerprint FROM fw_heads WHERE taskId=? AND itemId=?');
+        for(const item of entries){
+          const previous=head.get(row.id,item.id);
+          if(previous?.fingerprint===item.fingerprint)continue;
+          if(exact.get(row.id,item.id,item.fingerprint)){
+            // A previously observed variant may be a stale replay or a deliberate
+            // rollback. With no ordering evidence, keep it visible for review.
+            if(row.baseline)review.push(item);
+            else heads.push(item);
+            continue;
+          }
+          // Removing a recent upload can bring an older video into the visible list.
+          // Keep its identity for future comparisons without announcing it as new.
+          const historical=space && !previous && item.publishedAt<Math.floor(row.notBefore/1000)*1000;
+          const kind=row.baseline && !historical?(previous?'revised':'added'):null;
+          insert.push({...item,kind,decision:matchFilter(row,item)});
+          heads.push(item);
+        }
+        if(insert.length && db.prepare('SELECT COUNT(*) n FROM fw_entries WHERE taskId=?').get(row.id).n+insert.length>32768)error='history_limit';
+      }
+      if(error){
+        // Only a fixed short adapter code may enter the user's record.
+        const known=['permission','invalid_source','proxy_route','platform_restricted','access_revoked','budget','network','http','unreadable','too_large','source_conflict','invalid_feed','stale_cache','history_limit','unavailable'];
+        const code=known.includes(error)?error:'check_failed';
+        const failures=Math.min(10,row.failures+1);
+        const wait=Math.max(row.intervalMinutes*MIN,Math.min(DAY,row.intervalMinutes*MIN*(2**(failures-1))));
+        const revoked=['permission','access_revoked'].includes(code);
+        if(revoked)stopQueue(db,row.id,now,'permission');
+        db.prepare(`UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL,checks=checks+1,lastCheckAt=?,lastResult='failed',lastError=?,
+          nextCheckAt=?,failures=?,baseline=CASE WHEN ?=1 THEN 0 ELSE baseline END WHERE id=?`).run(now,code,nextCheck(row,now,wait),failures,revoked?1:0,row.id);
+        finishLastCheck(db,row.id);
+        return true;
+      }
+      const save=db.prepare('INSERT INTO fw_entries(taskId,itemId,fingerprint,title,link,kind,decision,at,queued) VALUES(?,?,?,?,?,?,?,?,?)');
+      let added=0,revised=0;
+      for(const e of insert){
+        if(e.kind==='added')added++;if(e.kind==='revised')revised++;
+        const notify=e.kind && (!space || e.kind==='added') && e.decision==='match' && row.mode!=='query';
+        save.run(row.id,e.id,e.fingerprint,e.title,e.link,e.kind,e.decision,now,notify?1:0);
+      }
+      const writeHead=db.prepare('INSERT INTO fw_heads VALUES(?,?,?) ON CONFLICT(taskId,itemId) DO UPDATE SET fingerprint=excluded.fingerprint');
+      for(const e of heads)writeHead.run(row.id,e.id,e.fingerprint);
+      db.prepare('DELETE FROM fw_review WHERE taskId=?').run(row.id);
+      const saveReview=db.prepare('INSERT INTO fw_review VALUES(?,?,?)');
+      for(const e of review)saveReview.run(row.id,e.id,e.title);
+      const state=!row.baseline?'baseline':added&&revised?'mixed':added?'added':revised?'revised':review.length?'review':'unchanged';
+      const notBefore=space && !row.baseline?result.fetchedAt:row.notBefore;
+      db.prepare(`UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL,baseline=1,notBefore=?,checks=checks+1,failures=0,lastCheckAt=?,lastSuccessAt=?,lastError=NULL,lastResult=?,nextCheckAt=? WHERE id=?`)
+        .run(notBefore,now,now,state,nextCheck(row,now,row.intervalMinutes*MIN),row.id);
+      finishLastCheck(db,row.id);
+      return true;
+    });
+  }
+  claimDelivery(account) {
+    const now=this.now();
+    if((this.nextWakeAt(account)??Infinity)>now)return null;
+    return this.write(account,db=>{
+      sweep(db,now);
+      // An expired reservation never crossed beginSend. Only these are safe
+      // to return to the queue when a worker goes away.
+      for(const b of db.prepare("SELECT seq FROM fw_batches WHERE outcome='claimed' AND claimedAt<=?").all(now-LEASE)){
+        db.prepare('UPDATE fw_entries SET batch=NULL WHERE batch=? AND queued=1').run(b.seq);
+        db.prepare('DELETE FROM fw_batches WHERE seq=?').run(b.seq);
+      }
+      const rows=db.prepare(`SELECT * FROM fw_tasks t WHERE status='active' AND dormant=0 AND mode<>'query'
+        AND (mode='changes' OR nextDigestAt<=?) AND NOT EXISTS (
+          SELECT 1 FROM fw_batches b WHERE b.taskId=t.id AND b.revision=t.revision AND b.outcome IN ('claimed','sending'))
+        ORDER BY COALESCE(nextDigestAt,0),createdAt,id`).all(now);
+      for(const row of rows) {
+        const schedule=row.schedule && JSON.parse(row.schedule);
+        const due=schedule?reminderOccurrence(schedule,now,-1):now;
+        // A check scheduled for the digest minute may finish a few seconds later.
+        // Wait for it so today's result can go into today's digest.
+        const aligned=schedule && row.checkSchedule && reminderOccurrence(JSON.parse(row.checkSchedule),now,-1)===due;
+        if(aligned && row.nextCheckAt!==null && row.nextCheckAt<=due)continue;
+        const until=aligned?now:due;
+        const count=db.prepare('SELECT COUNT(*) AS n,MIN(at) AS earliest FROM fw_entries WHERE taskId=? AND queued=1 AND batch IS NULL AND at<=?').get(row.id,until);
+        if(!count.n){
+          if(schedule)db.prepare('UPDATE fw_tasks SET nextDigestAt=? WHERE id=?').run(reminderOccurrence(schedule,now),row.id);
+          continue;
+        }
+        const dueAt=schedule?due:count.earliest, token=nonce();
+        const receipt=db.prepare("INSERT INTO fw_batches(taskId,revision,token,dueAt,claimedAt,outcome,count) VALUES(?,?,?,?,?,'claimed',?)")
+          .run(row.id,row.revision,token,dueAt,now,count.n);
+        db.prepare('UPDATE fw_entries SET batch=? WHERE taskId=? AND queued=1 AND batch IS NULL AND at<=?').run(receipt.lastInsertRowid,row.id,until);
+        const changes=db.prepare('SELECT '+changeFields+' FROM fw_entries WHERE batch=? ORDER BY seq DESC LIMIT 8').all(receipt.lastInsertRowid).map(r=>({...r}));
+        return {account,id:row.id,revision:row.revision,token,task:view(db,account,row,now),dueAt,changes,count:count.n};
+      }
+      return null;
+    });
+  }
+  beginSend(c) {
+    if(!c||!ID.test(c.id))return false;
+    const now=this.now();
+    return this.write(c.account,db=>{
+      sweep(db,now);
+      const row=selectRow(db,c.id);
+      if(!row||row.status!=='active'||row.dormant||row.revision!==c.revision)return false;
+      const b=db.prepare("SELECT seq FROM fw_batches WHERE taskId=? AND revision=? AND token=? AND outcome='claimed' AND claimedAt>?").get(c.id,c.revision,c.token,now-LEASE);
+      if(!b)return false;
+      db.prepare("UPDATE fw_batches SET outcome='sending',attemptAt=? WHERE seq=?").run(now,b.seq);
+      db.prepare('UPDATE fw_entries SET queued=0 WHERE batch=?').run(b.seq);
+      if(row.schedule)db.prepare('UPDATE fw_tasks SET nextDigestAt=? WHERE id=?').run(reminderOccurrence(JSON.parse(row.schedule),now),row.id);
+      finishLastCheck(db,row.id);
+      return true;
+    });
+  }
+  releaseClaim(c) {
+    if(!c||!ID.test(c.id))return false;
+    return this.write(c.account,db=>{
+      const b=db.prepare("SELECT seq FROM fw_batches WHERE taskId=? AND revision=? AND token=? AND outcome='claimed'").get(c.id,c.revision,c.token);
+      if(!b)return false;
+      db.prepare('UPDATE fw_entries SET batch=NULL WHERE batch=? AND queued=1').run(b.seq);
+      db.prepare('DELETE FROM fw_batches WHERE seq=?').run(b.seq);
+      return true;
+    });
+  }
+  settle(c,outcome,messageId,reason) {
+    if(!c||!ID.test(c.id)||!['confirmed','failed','unknown','skipped'].includes(outcome))return false;
+    if(outcome==='confirmed' && !/^-?[1-9]\d{0,23}$/.test(String(messageId)))return false;
+    const now=this.now();
+    return this.write(c.account,db=>{
+      const b=db.prepare('SELECT * FROM fw_batches WHERE taskId=? AND revision=? AND token=?').get(c.id,c.revision,c.token);
+      if(!b||b.outcome!==(outcome==='skipped'?'claimed':'sending'))return false;
+      const why=['permission','disabled','quiet','no_receipt'].includes(reason)?reason:null;
+      db.prepare('UPDATE fw_batches SET outcome=?,reason=?,messageId=?,settledAt=? WHERE seq=?').run(outcome,why,outcome==='confirmed'?String(messageId):null,now,b.seq);
+      db.prepare('UPDATE fw_entries SET queued=0 WHERE batch=?').run(b.seq);
+      if(outcome==='skipped'){
+        const row=selectRow(db,c.id);
+        if(row.status==='active'&&row.revision===c.revision) {
+          if(row.schedule)db.prepare('UPDATE fw_tasks SET nextDigestAt=? WHERE id=?').run(reminderOccurrence(JSON.parse(row.schedule),now),row.id);
+          if(why==='permission'||why==='disabled'){
+            stopQueue(db,c.id,now,why);
+            db.prepare('UPDATE fw_tasks SET baseline=0,checkToken=NULL,claimedAt=NULL,notBefore=?,dormant=1 WHERE id=?').run(now,c.id);
+          }
+        }
+      }
+      finishLastCheck(db,c.id);
+      return true;
+    });
+  }
+}

@@ -1,0 +1,245 @@
+import { delegationSource, durationMinutes, reminderSchema, scheduleFor } from './reminder-tool.mjs';
+import { outsideWatchUrls, watchCreateSource } from './feed-watch-chat-source.mjs';
+import { canonicalBiliSpace } from './bili-upload-reader.mjs';
+import { loadControls } from './controls.mjs';
+import { plannerClarification,savedPlannerReply } from './planner-voice.mjs';
+import { normalizeReminderSchedule, reminderOccurrence, formatReminderTime } from './reminder-schedule.mjs';
+
+const str=(maxLength,description)=>({type:'string',maxLength,description});
+const actions=['create','list','status','reschedule','pause','resume','cancel'];
+const modeNames={changes:'有变化再通知',digest:'定时汇总',query:'仅供查询'};
+const resultNames={pending:'等待首次核查',baseline:'已建立基线',unchanged:'已查无变化',added:'发现新增',revised:'发现条目修订',mixed:'发现新增和修订',failed:'最近检查失败',review:'旧版本重新出现，待核对'};
+export const feedWatchSchema={type:'object',additionalProperties:false,required:['action','evidence'],properties:{
+  action:{type:'string',enum:actions},evidence:str(40,'当前发言者直接委托或询问的 QQ 消息 ID'),
+  url:str(1800,'本人指定的公开 RSS/Atom 地址或 B 站 UP 空间；明确 B站 UID 或补发空间时可省略，程序核对原消息。不要猜网址。'),
+  biliScope:{type:'string',enum:['uploads','other'],description:'按用户要关注的对象判断。只关心 UP 主公开新投稿填 uploads，含其他内容或附加操作填 other 以便说明。动态页可指作者。'},
+  target:str(150,'管理或查询时逐字摘取关注编号或可唯一识别订阅网址的一部分'),
+  page:{type:'integer',minimum:1,maximum:100,description:'清单每页 8 项'},
+  mode:{type:'string',enum:Object.keys(modeNames)},modeWords:str(100,'逐字摘取通知要求；未指定时仅供查询'),
+  intervalMinutes:{type:'integer',minimum:15,maximum:10080},intervalWords:str(80,'逐字摘取核查周期；默认每60分钟'),
+  checkSchedule:{...reminderSchema.properties.schedule,description:'按指定当地时点查看来源（每天、工作日、每周、单次），与发送汇总的 schedule 分开。'},
+  checkWords:str(100,'逐字摘取本人指定的检查时点和频率'),
+  filter:{type:'string',enum:['all','stable']},filterWords:str(80,'逐字摘取只看正式版或改为全部的要求'),
+  titleContains:str(80,'标题须包含的字面文字，须由本人指定'), titleWords:str(100,'本人指定标题筛选的原话'),
+  schedule:reminderSchema.properties.schedule,timeWords:reminderSchema.properties.timeWords,zoneWords:reminderSchema.properties.zoneWords,
+  endSchedule:reminderSchema.properties.schedule,endWords:str(100,'本人指定的截止日期和时间，用单次日历描述'),
+  wording:str(36,'可选，通知附语。写一句符合角色的简短反应，不预判未读条目的内容。')
+}};
+
+const policyKeys=['mode','modeWords','intervalMinutes','intervalWords','checkSchedule','checkWords','filter','filterWords','titleContains','titleWords','schedule','timeWords','zoneWords','endSchedule','endWords'];
+const direct=(text,max)=>typeof text==='string' && text.length>0 && text.length<=max && text===text.trim() && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(text);
+const literal=(words,part)=>direct(part,160) && words.includes(part);
+const intent={
+  create:/关注|订阅|跟踪|跟进|追踪|帮我盯|盯(?:住|着|一下|这个)|留意|(?:有|每次|一旦|每当).{0,12}(?:更新|投稿|新视频|新版本|新内容|变化).{0,12}(?:告|报|通知|叫|提醒)|subscribe|monitor|keep an eye/iu,
+  reschedule:/改|调|换|变更|改为|变成|change|update/iu,
+  pause:/暂停|先停|先歇|暂缓|pause/iu,
+  resume:/恢复|继续(?:查|看|关注|订阅|盯|跟踪)|重新(?:启用|订阅)|resume/iu,
+  cancel:/取关|退订|取消|删除|撤销|停止关注|别再(?:盯|关注|查)|unsubscribe|cancel/iu
+};
+function permitsAction(words,action) {
+  const own=outsideWatchUrls(words).replace(/“[^”]*”|「[^」]*」|"[^"]*"/gu,' ');
+  if (!intent[action])return /关注|订阅|委托|rss|atom|更新|变化|查得怎样|[?？]|fw_[a-f\d]{20}/iu.test(own);
+  const command=action==='create'?own.replace(/订阅源/gu,'来源'):own;
+  if (action==='create' && /(?:别|不(?:必|需(?:要)?|想|要|用)|请勿|先别|暂不).{0,12}(?:盯|留意|关注|订阅|跟踪)|(?:举例|假如我说|有人说|他说|她说).{0,16}(?:每次|每当)/u.test(command))return false;
+  if (!intent[action].test(command) || /(?:如何|怎么|能否介绍).{0,10}(?:关注|订阅)|(?:假设|假如我说|举(?:个)?例|有人说|他说|她说|不要|不必|请勿|暂不|不用|不需要|别再?|先别)\s*(?:再|帮我|给我)?(?:.{0,6})(?:关注|订阅|盯|取消|暂停|恢复|改|跟踪)|(?:do not|don't)\s+(?:subscribe|cancel|monitor|pause|resume)/iu.test(own)) {
+    return action==='cancel' && /^(?:请)?别再(?:盯|关注|查)/u.test(own);
+  }
+  return action!=='create' || !(intent.cancel.test(own)||intent.pause.test(own)||intent.resume.test(own)||
+    /(?:查看|列出|查一下|检查).{0,10}(?:我的|已订阅|已关注)|(?:我有|已有|我的|我已).{0,8}(?:订阅|关注).{0,10}(?:有啥|哪些|怎么样|怎样|进展|进度|更新|了[吗没])/u.test(own));
+}
+const ruleNames={daily:'每天',weekdays:'工作日（周一至周五）'};
+function scheduleLabel(s) {
+  if (!s) return '';
+  const rule=s.kind==='weekly'?'每周'+'一二三四五六日'[s.weekday-1]:s.kind==='once'?s.date:ruleNames[s.kind];
+  return rule+' '+s.time+'（'+s.timeZone+'）';
+}
+function elapsedMinutes(words) {
+  const interval=words.trim().replace(/(?:看|查(?:看)?|检查|核查)(?:一(?:次|眼|下))?$/u,'').trim();
+  if (/^(?:每|每隔)(?:个)?小时$/u.test(interval))return 60;
+  if (/^每[天日]$/u.test(interval))return 1440;
+  if (interval==='每周')return 10080;
+  return durationMinutes(words);
+}
+const modeIntent={changes:/更新|投稿|新视频|变化|有新|一有|立即|提醒我|通知|告诉我|changes/iu,digest:/汇总|集中|汇报|小结|整理|digest/iu,query:/查询|等我问|我问|只记|不(?:用|要)?(?:发|主动|通知)|query/iu};
+function changesRequested(words) {
+  return /(?:每当|每次|一旦|一有|只要|有|发(?:了|布)?).{0,14}(?:更新|新(?:投稿|视频|作品|条目)|变化|投稿).{0,12}(?:提醒我|通知我|告诉我|跟我说|叫我)|(?:更新|上传|发布)(?:新)?(?:视频|投稿)(?:时|后|了|就).{0,5}(?:提醒我|通知我|告诉我|跟我说)/u.test(words) &&
+    !/(?:不|别)(?:用|必|要)?(?:再|主动)?(?:提醒|通知|告诉|跟我说)/u.test(words);
+}
+function readPolicy(a,words,zone,old,sourceAt,biliUploads) {
+  const patch={};
+  if (a.mode!==undefined) {
+    if (!Object.hasOwn(modeNames,a.mode) || !literal(words,a.modeWords) || !modeIntent[a.mode].test(a.modeWords)) return null;
+    if (a.mode!=='query' && /仅供查询|只(?:供)?查询|等我问|别(?:发|通知)|不(?:要|用)?(?:主动|通知|推送|发给我)/u.test(words)) return null;
+    patch.mode=a.mode;
+  } else if (!old) {
+    const request=outsideWatchUrls(words);
+    if (a.schedule || /(?:每天|每日|每周|定时|定期|集中).{0,18}(?:汇总|汇报|小结)|(?:发|给我|想要).{0,5}(?:汇总|小结)/u.test(request))return null;
+    patch.mode=changesRequested(request) && !modeIntent.query.test(request)?'changes':'query';
+  }
+  if (a.intervalMinutes!==undefined) {
+    if(a.checkSchedule)return null;
+    if (!literal(words,a.intervalWords) || elapsedMinutes(a.intervalWords)!==a.intervalMinutes || a.intervalMinutes<15 || a.intervalMinutes>10080) return null;
+    patch.intervalMinutes=a.intervalMinutes;
+    if(old?.checkSchedule)patch.checkSchedule=null;
+  } else if (!old) patch.intervalMinutes=60;
+  if(a.checkSchedule!==undefined || a.checkWords!==undefined){
+    const s=scheduleFor({schedule:a.checkSchedule,timeWords:a.checkWords,zoneWords:a.zoneWords},words,old?.checkSchedule?.timeZone??zone,old?.checkSchedule,sourceAt);
+    if(!s || !normalizeReminderSchedule(s))return null;
+    patch.checkSchedule=s;
+  } else if(/(?:每[天日]|每(?:个)?(?:周|星期)[一二三四五六日天]|工作日)[^，。；,;\n]{0,12}(?:点|时|:\d\d)[^，。；,;\n]{0,10}(?:看|检查|查一次|核查)/u.test(words))return null;
+  if (a.filter!==undefined) {
+    if (!['stable','all'].includes(a.filter))return null;
+    if ((a.filter==='stable' || old?.filter==='stable') && (!literal(words,a.filterWords) ||
+        !(a.filter==='stable'?/正式|稳定|stable/iu:/全部|所有|不限|all/iu).test(a.filterWords)))return null;
+    patch.filter=a.filter;
+  } else if (!old) patch.filter='all';
+  if ((patch.filter??old?.filter)!=='stable' && /只.{0,8}(?:正式|稳定)版/u.test(words) &&
+      !(a.titleContains && literal(words,a.titleWords) && a.titleWords.includes(a.titleContains) && /标题/u.test(a.titleWords)))return null;
+  if (a.titleContains!==undefined) {
+    if (!direct(a.titleContains,80) || !literal(words,a.titleWords) || !a.titleWords.includes(a.titleContains)) return null;
+    patch.titleContains=a.titleContains;
+  }
+  // Check explicit restrictive clauses in the original request. A model
+  // omitting a deadline or unsupported filter cannot widen the delegation.
+  if (/(?:截至|截止|到[^，。；\n]{1,30}为止)/u.test(words) && !a.endWords) return null;
+  const clauses=words.match(/只(?:要|看|报|跟踪|关注|通知|订阅|收集)[^\s，。；,;]{1,80}/gu)??[];
+  for (const clause of clauses) {
+    if (/(?:正式|稳定)版/u.test(clause) && (patch.filter??old?.filter)==='stable') continue;
+    if (patch.titleContains && clause.includes(patch.titleContains))continue;
+    if (/仅供查询|只供查询|我问|有(?:新|更新|变化)/u.test(clause))continue;
+    if (biliUploads && /^(?:只(?:看|报|关注|跟踪|通知)(?:(?:这位|这个)?up主|[他她])?的?(?:公开)?(?:新)?(?:视频(?:投稿)?|投稿)(?:更新)?[呀吧啊]?|只要(?:[他她])?(?:更新|发布|上传)(?:了|的)?(?:新)?(?:视频|投稿)(?:时|就)?(?:提醒我|通知我|告诉我))$/iu.test(clause))continue;
+    return null;
+  }
+  if (a.schedule!==undefined) {
+    if ((patch.mode??old?.mode)!=='digest' || a.schedule?.kind==='once')return null;
+    patch.schedule=scheduleFor(a,words,old?.schedule?.timeZone??zone,old?.schedule,sourceAt);
+    if (!patch.schedule)return null;
+  }
+  if ((patch.mode??old?.mode)==='digest' && !patch.schedule && !old?.schedule)return null;
+  if (a.endSchedule!==undefined || a.endWords!==undefined) {
+    if (a.endSchedule?.kind!=='once' || !literal(words,a.endWords))return null;
+    const end=scheduleFor({schedule:a.endSchedule,timeWords:a.endWords,zoneWords:a.zoneWords},words,zone,null,sourceAt);
+    if (!end || !normalizeReminderSchedule(end)) return null;
+    patch.endAt=reminderOccurrence(end,sourceAt);
+    if (patch.endAt===null)return null;
+  }
+  return patch;
+}
+function brief(task) {
+  const {id,url,status,mode,intervalMinutes,filter,titleContains,lastCheckAt,lastSuccessAt,lastResult,lastError,scope}=task;
+  return {id,url,status,mode:modeNames[mode],schedule:scheduleLabel(task.schedule),checkSchedule:scheduleLabel(task.checkSchedule),intervalMinutes:task.checkSchedule?null:intervalMinutes,filter,
+    titleContains,endAt:task.endAt,nextCheckAt:task.nextCheckAt,nextDigestAt:task.nextDigestAt,scope,
+    lastCheckAt,lastSuccessAt,lastResult:resultNames[lastResult]??lastResult,lastError,pendingReviewCount:task.pendingReviewCount,reviewTitles:task.reviewTitles,
+    lastDelivery:task.lastDelivery?.outcome??null};
+}
+const notes={invalid_input:'这次没改动手账。你想关注哪个来源，怎么提醒你？',invalid_policy:'这次没记上，你希望我什么时候查、发现什么变化再告诉你？',
+  not_found:'当前会话中没有找到你的这项关注。',selection_needed:'请指定要操作的关注编号或来源网址。',disabled:'持续关注已在控制台关闭。',
+  explicit_request_needed:'这次还没改动关注。你是想接着改上一项，还是想添一项新的？',source_unavailable:'我没对上这次委托的原消息，手账还是原样。',
+  invalid_url:'请提供一个完整的公开 HTTPS 订阅网址，并说明要持续关注它。',storage_unavailable:'关注记录暂时无法核对。',
+  bili_source_needed:'把这位 UP 主的 B 站空间链接或标明的 UID 发给我，就能指定要关注谁的新视频投稿。',
+  bili_uploads_only:'目前能持续关注这位 UP 主公开发布的新视频。你想只关注新投稿吗？',
+  bili_filter_unavailable:'UP 投稿列表可以按标题中出现的文字筛选；它没有可供核对的正式版标签。你想用哪个标题条件？',
+  stale_revision:'关注刚发生变更，请先查看新安排。',limit:'关注清单已满，请先取消不用的任务。'};
+function operate(rt,key,a,signal,readSource) {
+  if (!a || !actions.includes(a.action) || !direct(a.evidence,40))return {status:'invalid_input'};
+  const allowed=['evidence','action',...(a.action==='create'?['url','biliScope','wording',...policyKeys]:a.action==='reschedule'?['target',...policyKeys]:a.action==='list'?['page']:['target'])];
+  if (Object.keys(a).some(k=>!allowed.includes(k)) || a.target!==undefined&&!direct(a.target,150) ||
+      a.biliScope!==undefined&&!['uploads','other'].includes(a.biliScope) || a.page!==undefined&&(!Number.isInteger(a.page)||a.page<1||a.page>100))return {status:'invalid_input'};
+  let authority=delegationSource(rt,key,a.evidence,signal,readSource);
+  if (authority.status)return authority;
+  if(['create','reschedule'].includes(a.action) && /^(?:可以吗|行吗|好吗|好不好)[？?。！!\s]*$/u.test(authority.words)){
+    const preceding=rt.store.recent(key,12).filter(row=>row.direction==='in' && row.seq<authority.request.seq).at(-1);
+    if(preceding?.qq===authority.actor.owner && authority.pending.sources?.some(row=>row.id===preceding.id)){
+      const candidate=delegationSource(rt,key,preceding.id,signal,readSource);
+      if(!candidate.status && (permitsAction(candidate.words,'create') || permitsAction(candidate.words,'reschedule')))authority=candidate;
+    }
+  }
+  const {pending,actor,request,src}=authority, store=rt.feedWatches;
+  let words=authority.words, source;
+  if (!store || !words || words.length>3000)return {status:'explicit_request_needed'};
+  // A prior failed creation has no row to reschedule. Only a new explicit
+  // request about the immediately preceding verified source can create one.
+  let amendment;
+  if(['create','reschedule'].includes(a.action) && !a.target && a.checkSchedule && changesRequested(words) && permitsAction(words,'reschedule')){
+    const previous=watchCreateSource(rt,key,authority,{},readSource,value=>permitsAction(value,'create'));
+    if(previous.url && canonicalBiliSpace(previous.url)){
+      const same=store.list(actor).filter(task=>task.url===previous.url);
+      const live=same.filter(task=>['active','paused'].includes(task.status));
+      if(live.length>1)return {status:'selection_needed',items:live.slice(0,8).map(brief)};
+      if(!same.length)a={...a,action:'create'};
+      else if(live.length===1){amendment=live[0].id;a={...a,action:'reschedule'};}
+      else return {status:'not_found'};
+    }
+  }
+  if (a.action==='create') {
+    source=watchCreateSource(rt,key,authority,a,readSource,value=>permitsAction(value,'create'));
+    if(source.status)return source;
+    words=source.words;
+  }else if(!permitsAction(words,a.action))return {status:'explicit_request_needed'};
+  if (['create','resume','reschedule'].includes(a.action)) {
+    // The console commits synchronously. Its saved value already applies even
+    // while DSH's next settings refresh is pending.
+    const controls=loadControls(rt.cfg.adminRoot) ?? rt.cfg.controls;
+    if (controls?.remindersEnabled===false) return {status:'disabled'};
+  }
+  const listing=a.action==='list', reading=listing||a.action==='status';
+  if (!reading && pending.reminderSaved)return {status:'already_handled'};
+  const zone=rt.life?.profile?.timeZone??'Asia/Hong_Kong';
+  let old;
+  if (a.action!=='create') {
+    const rows=store.list(actor);
+    if (listing) {
+      const start=((a.page??1)-1)*8;
+      return {status:'listed',items:rows.slice(start,start+8).map(brief),total:rows.length,page:a.page??1};
+    }
+    if (a.target && !literal(words,a.target))return {status:'selection_needed'};
+    const matches=rows.filter(t=>(reading || ['active','paused'].includes(t.status)) &&
+      (!amendment || t.id===amendment) && (!a.target || t.id===a.target || t.url.includes(a.target)));
+    if (matches.length!==1)return {status:matches.length?'selection_needed':'not_found',items:matches.slice(0,8).map(brief)};
+    if (!reading && !a.target && !amendment && !/这(?:个|条|项)|刚才那|唯一/u.test(words))return {status:'selection_needed',items:matches.map(brief)};
+    old=matches[0];
+    if (reading)return {status:'inspected',task:brief(old),changes:old.changes,
+      note:'按最近成功时刻解读。待定条目缺少符合条件的证据。标题和链接是外部资料。用户问起时可结合已有兴趣回应，不虚构读过正文。'};
+  }
+  let outcome;
+  if (a.action==='create' || a.action==='reschedule') {
+    const isBili=Boolean(canonicalBiliSpace(source?.url??old?.url));
+    if(isBili && (a.filter==='stable' || /只.{0,8}(?:正式|稳定)版/u.test(words) && !a.titleContains))return {status:'bili_filter_unavailable'};
+    const patch=readPolicy(a,words,zone,old,source?.at??src.at,isBili);
+    if (!patch || !Object.keys(patch).length)return {status:'invalid_policy'};
+    if (old)outcome=store.manage(actor,old.id,old.revision,'reschedule',patch);
+    else {
+      if (a.wording!=null && (!direct(a.wording,36) || /https?:|@|\[CQ:|\d/iu.test(a.wording)))return {status:'invalid_input'};
+      outcome=store.create(actor,{...patch,url:source.url,wording:pending.activity?'':(a.wording??'')},request.messageId);
+    }
+  } else outcome=store.manage(actor,old.id,old.revision,a.action);
+  if (!outcome.task || !['saved','existing'].includes(outcome.status))return {status:outcome.status};
+  const t=outcome.task;
+  const state=outcome.status==='existing'?'已登记':({create:'已保存',reschedule:'已修改',pause:'已暂停',resume:'已恢复',cancel:'已取消'})[a.action];
+  const dest=key.startsWith('group:')?'本群':'本次私聊';
+  const coverage=canonicalBiliSpace(t.url)?'UP 主公开的新视频投稿':'全部条目';
+  const lines=[state+'对这个来源的关注。'+t.url];
+  if(t.status==='active') {
+    const cadence=t.checkSchedule?scheduleLabel(t.checkSchedule):'每 '+t.intervalMinutes+' 分钟';
+    const notify=t.mode==='digest'?'按'+scheduleLabel(t.schedule)+'汇总，发到'+dest:
+      t.mode==='query'?'你在'+dest+'问起时我再说':'有'+(canonicalBiliSpace(t.url)?'新投稿':'变化')+'就告诉'+(dest==='本群'?'这个群里的大家':'这个私聊里的你');
+    lines.push(cadence+'看一次，'+notify+'。');
+    if(t.filter==='stable'||t.titleContains)lines.push([t.filter==='stable'?'只看来源标为正式版的条目':'',t.titleContains?'标题要有「'+t.titleContains+'」':''].filter(Boolean).join('，')+'。');
+    if(!t.lastSuccessAt)lines.push('第一次先记下现有的'+(coverage==='全部条目'?'条目':'视频')+'。');
+    if(t.endAt)lines.push('看到 '+formatReminderTime(t.endAt,zone)+' 为止。');
+  }
+  return {status:outcome.status,task:brief(t),...savedPlannerReply(rt,pending,lines.join('\n'),{noted:a.action==='create'&&outcome.status==='saved'})};
+}
+export function manageFeedWatch(rt,key,args,signal,readSource) {
+  let result;
+  try {result=operate(rt,key,args,signal,readSource);} catch {result={status:'storage_unavailable'};}
+  const p=rt.active?.get(key);
+  if (p && !p.reminderSaved && !p.proactive && !p.internalVideo && !['listed','inspected','unavailable_for_turn'].includes(result.status)) {
+    const message=(notes[result.status]??'这次没改动关注，你可以先看看手账。')+
+      (result.items?.length?'\n'+result.items.map(t=>t.id+' · '+t.url).join('\n'):'');
+    p.reminderReceipt=['invalid_policy','selection_needed','explicit_request_needed','bili_source_needed'].includes(result.status)
+      ? plannerClarification(rt,message) : message;
+    return {...result,receipt:p.reminderReceipt};
+  }
+  return result;
+}

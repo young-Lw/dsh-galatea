@@ -1,0 +1,12 @@
+{
+  "root": "<ABSOLUTE_DATA_DIRECTORY>",
+  "adminRoot": "<ABSOLUTE_ADMIN_DIRECTORY>",
+  "ownerQQ": "<OWNER_QQ>",
+  "botQQ": "<BOT_QQ>",
+  "reasoningEffort": "max",
+  "onebot": {"dmPolicy": "admin", "groupPolicy": "disabled"},
+  "expansion": {"enabled": false},
+  "voice": {"enabled": false},
+  "asr": {"enabled": false},
+  "socialActions": {"signature": false, "qzone": false}
+}

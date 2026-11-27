@@ -1,0 +1,403 @@
+@keyframes wry-glint { 0%,100% { opacity:0; } 40% { opacity:1; } }
+
+/* The personal character shares the guide's existing buttons, answers and focus
+   targets. Empty space around the character stays available to the console. */
+#companion-guide[data-skin-mode="private"]:is([data-private-renderer="animated"], [data-private-renderer="poster"]):not([data-guide-review]) {
+  --actor-width: clamp(156px, 12vw, 196px);
+  --actor-height: calc(var(--actor-width) * 416 / 314);
+  --composer-width: min(300px, calc(100vw - 2 * var(--guide-edge)));
+  --composer-height: 48px;
+  --tools-height: 27px;
+  --underfoot: calc(var(--composer-height) + var(--tools-height) + 10px);
+  --pet-ink: #344566;
+  --pet-blue: #3d5c91;
+  --pet-line: #8399c2;
+  --pet-paper: #fffdf8;
+  --paper-shadow: 0 3px 0 #bdcce4, 0 6px 16px #3c507c29;
+  pointer-events: none;
+  display: grid;
+  justify-items: end;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--guide-edge));
+  color: var(--pet-ink);
+
+  &.guide-on-left { justify-items: start; }
+  &[hidden] { display: none; }
+  & [hidden] { display: none !important; }
+  /* Hold the baseline while the composer appears at the character's feet.
+     This transparent space lets clicks through to the underlying page. */
+  &:has(#companion-guide-panel[hidden]) { padding-bottom: var(--underfoot); }
+
+  & #companion-guide-launcher {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    box-sizing: content-box;
+    width: var(--actor-width);
+    height: var(--actor-height);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 46% 46% 25% 25%;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+  & #companion-guide-launcher::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 15% 0;
+    height: 7%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, #455c8e3b, transparent 68%);
+    pointer-events: none;
+  }
+  & #companion-guide-launcher:focus-visible {
+    outline: 3px solid #4968a2;
+    outline-offset: 2px;
+  }
+  & #companion-guide-launcher .guide-mascot {
+    display: block;
+    box-sizing: border-box;
+    width: var(--actor-width);
+    height: var(--actor-height);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  & #companion-guide-launcher :is(.guide-private-poster, .guide-private-canvas) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  & #companion-guide-launcher-label {
+    position: absolute;
+    top: 48%;
+    right: 100%;
+    width: max-content;
+    padding: 4px 10px;
+    border: 1px solid var(--pet-line);
+    border-radius: 14px 14px 2px 14px;
+    background: var(--pet-paper);
+    color: var(--pet-ink);
+    box-shadow: 0 2px 6px #41548215;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.guide-on-left #companion-guide-launcher-label {
+    right: auto;
+    left: 100%;
+    border-radius: 14px 14px 14px 2px;
+  }
+  & #companion-guide-launcher[aria-expanded="false"]:is(:hover, :focus-visible) #companion-guide-launcher-label,
+  & #companion-guide-launcher[data-resume="true"] #companion-guide-launcher-label { opacity: 1; }
+
+  & #companion-guide-panel:not([hidden]) {
+    position: static;
+    display: grid;
+    align-content: end;
+    width: var(--composer-width);
+    max-height: none;
+    gap: 6px;
+    padding: 4px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+    pointer-events: none;
+  }
+  & .guide-header { display: contents; }
+  & .guide-header .guide-mascot { display: none; }
+  & .guide-header > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & #companion-guide-close {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: var(--tools-height);
+    height: var(--tools-height);
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 1px solid #b5c4df;
+    border-radius: 50%;
+    background: var(--pet-paper);
+    color: var(--pet-ink);
+    font-size: 19px;
+    line-height: 1;
+    pointer-events: auto;
+  }
+  &.guide-on-left #companion-guide-close { right: auto; left: 0; }
+
+  & .guide-scroll {
+    position: absolute;
+    right: calc(var(--actor-width) + 5px);
+    bottom: calc(var(--underfoot) + clamp(18px, 5vh, 48px));
+    box-sizing: border-box;
+    width: min(345px, calc(100vw - var(--actor-width) - 2 * var(--guide-edge) - 10px));
+    max-height: min(460px, calc(100dvh - var(--guide-bottom) - var(--underfoot) - 68px));
+    padding: 5px 14px 10px 5px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: #a8bbd8 transparent;
+    pointer-events: none;
+  }
+  /* Once a conversation can scroll, its gutters and scrollbar are part of
+     the conversation too. The rest of the transparent stage stays porous. */
+  & .guide-scroll:has(#companion-guide-turns:not(:empty)) { pointer-events: auto; }
+  &.guide-on-left .guide-scroll {
+    left: calc(var(--actor-width) + 5px);
+    right: auto;
+    padding-inline: 14px 5px;
+  }
+  & :is(.guide-answer, #companion-guide-starters) {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+    padding: 13px 16px;
+    border: 2px solid var(--pet-line);
+    border-radius: 22px 22px 13px 23px;
+    background: var(--pet-paper);
+    color: var(--pet-ink);
+    box-shadow: var(--paper-shadow);
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+    pointer-events: auto;
+  }
+  & :is(.guide-answer, #companion-guide-starters)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: -7px;
+    bottom: 21px;
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg) skew(8deg, 8deg);
+    border-top: 2px solid var(--pet-line);
+    border-right: 2px solid var(--pet-line);
+    background: var(--pet-paper);
+    pointer-events: none;
+  }
+  &.guide-on-left :is(.guide-answer, #companion-guide-starters) { margin-left: 0; margin-right: auto; }
+  &.guide-on-left :is(.guide-answer, #companion-guide-starters)::after {
+    right: auto;
+    left: -7px;
+    transform: rotate(-135deg) skew(8deg, 8deg);
+  }
+  & .guide-question-bubble {
+    width: fit-content;
+    margin: 2px auto 8px 3px;
+    padding: 6px 12px;
+    border: 1px solid #92abc9;
+    border-radius: 16px 16px 16px 5px;
+    background: #e8f2ff;
+    box-shadow: 0 1px 3px #405a861a;
+    color: #395477;
+    font-size: 12px;
+    pointer-events: auto;
+  }
+  & .guide-turn + .guide-turn { margin-top: 12px; }
+  & #companion-guide-starters h3, & .guide-answer h3 {
+    font-size: 14px;
+    color: #344c78;
+  }
+  & .guide-answer .guide-page { font-size: 11px; color: #607392; }
+  & .guide-spoken { display: block; margin: 0; font-size: 14px; line-height: 1.65; }
+  & .guide-show-steps {
+    display: inline-block;
+    padding: 3px 0;
+    margin: 8px 12px 0 0;
+    border: none;
+    background: transparent;
+    color: var(--pet-blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: 12px;
+  }
+  & .guide-answer:not([data-steps-open]) .guide-card-facts,
+  & .guide-explanation:not(:has(button)),
+  & .guide-explanation > p:first-of-type { display: none; }
+  & .guide-card-facts { margin-block: 10px 3px; }
+  & :is(.guide-choice,.guide-target) {
+    border: 1px solid #b4c7df;
+    border-radius: 12px;
+    background: #eff5ff;
+    color: #34547c;
+  }
+  & :is(.guide-choice,.guide-target):hover { background: #e2edfc; border-color: #809bc4; }
+
+  & #companion-guide-form {
+    position: relative;
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    height: var(--composer-height);
+    padding: 4px 5px 4px 13px;
+    gap: 5px;
+    border: 2px solid var(--pet-line);
+    border-radius: 21px 21px 18px 21px;
+    background: var(--pet-paper);
+    box-shadow: var(--paper-shadow);
+    pointer-events: auto;
+  }
+  & #companion-guide-form:focus-within {
+    border-color: #5c76a5;
+    box-shadow: 0 0 0 2px #ccdaf2, var(--paper-shadow);
+  }
+  & #companion-guide-form::before {
+    content: "";
+    flex: 0 0 11px;
+    height: 14px;
+    background: #dcaa64;
+    clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 61%, 50% 100%, 38% 62%, 0 50%, 38% 37%);
+  }
+  & #companion-guide-form input {
+    height: 34px;
+    padding: 3px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--pet-ink);
+    font: inherit;
+    font-size: 14px;
+    box-shadow: none;
+  }
+  & #companion-guide-form input:focus-visible { outline: none; }
+  & #companion-guide-form button {
+    height: 34px;
+    min-width: 46px;
+    padding-inline: 12px;
+    border: 1px solid #34517e;
+    border-radius: 14px;
+    background: var(--pet-blue);
+    color: #fff;
+    font-weight: 650;
+    box-shadow: inset 0 -2px #314d79;
+  }
+  & #companion-guide-form button:hover { background: #2b4a7b; }
+  & .guide-tools {
+    display: flex;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: 0 calc(var(--tools-height) + 6px) 0 0;
+    pointer-events: none;
+  }
+  &.guide-on-left .guide-tools {
+    justify-self: start;
+    justify-content: start;
+    padding: 0 0 0 calc(var(--tools-height) + 6px);
+  }
+  & .guide-tools button {
+    box-sizing: border-box;
+    min-height: var(--tools-height);
+    padding: 1px 8px;
+    border: 1px solid #c2cfe1;
+    border-radius: 12px;
+    background: #f8fbff;
+    color: #4b6182;
+    pointer-events: auto;
+  }
+  & :is(.guide-tools button,#companion-guide-close):hover { background: #e9f2ff; }
+  & :is(.guide-choice,.guide-target,.guide-tools button,#companion-guide-close,#companion-guide-form button):focus-visible {
+    outline: 2px solid #345b96;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 539px) {
+    --actor-width: clamp(94px, 26vw, 122px);
+    --composer-width: min(300px, calc(100vw - 2 * var(--guide-edge)));
+    & .guide-scroll, &.guide-on-left .guide-scroll {
+      left: auto;
+      right: 0;
+      bottom: calc(var(--underfoot) + var(--actor-height) + 3px);
+      width: min(326px, calc(100vw - 2 * var(--guide-edge)));
+      max-height: min(330px, calc(100dvh - var(--guide-bottom) - var(--underfoot) - var(--actor-height) - 13px));
+      padding: 5px 4px 12px;
+    }
+    &.guide-on-left .guide-scroll { right: auto; left: 0; }
+    & :is(.guide-answer,#companion-guide-starters)::after,
+    &.guide-on-left :is(.guide-answer,#companion-guide-starters)::after {
+      left: auto;
+      right: 30px;
+      bottom: -7px;
+      transform: rotate(135deg);
+    }
+    &.guide-on-left :is(.guide-answer,#companion-guide-starters)::after { left: 30px; right: auto; }
+    & #companion-guide-form input { font-size: 16px; }
+  }
+  @media (max-height: 520px) {
+    --actor-width: clamp(78px, 21vh, 113px);
+    --composer-height: 43px;
+    --tools-height: 26px;
+  }
+  &[data-pet-dragging] #companion-guide-launcher { cursor: grabbing; }
+  & .guide-private-expression { display: none; }
+  &[data-idle-play] #companion-guide-launcher :is(.guide-private-poster,.guide-private-canvas) { visibility: hidden; }
+  & .guide-private-idle { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  &[data-pet-face] #companion-guide-launcher :is(.guide-private-poster,.guide-private-canvas) { visibility: hidden; }
+  &[data-pet-face] .guide-private-expression {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  & .guide-private-expression img {
+    display: block;
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    max-width: none;
+    top: 0;
+    left: 0;
+  }
+  &:is([data-pet-face="squeeze"],[data-pet-face="delight"]) .guide-private-expression img { left: -100%; }
+  &:is([data-pet-face="wry"],[data-pet-face="delight"]) .guide-private-expression img { top: -100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-pet-face="wry"][data-wry-glints] .guide-private-expression::after {
+      content: ""; position:absolute; inset:0; opacity:0; pointer-events:none;
+      background:url("/art/companion/wry-glints.png") center / 100% 100% no-repeat;
+      animation: wry-glint 920ms ease-in-out 1;
+    }
+  }
+
+  &[data-free-position] {
+    left: var(--stage-x);
+    top: var(--stage-y);
+    right: auto;
+    bottom: auto;
+    width: var(--actor-width);
+    justify-items: start;
+  }
+  &[data-free-position] #companion-guide-panel:not([hidden]) {
+    position: relative;
+    margin-left: var(--stage-controls);
+    justify-self: start;
+  }
+  &[data-free-position] .guide-scroll {
+    position: fixed;
+    inset: auto auto var(--stage-bubble-bottom) var(--stage-bubble-x);
+    width: var(--stage-bubble-width);
+    max-height: var(--stage-bubble-height);
+  }
+}

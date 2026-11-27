@@ -1,0 +1,69 @@
+.jukebox { margin-top: 20px; }
+.jukebox-intro { line-height: 1.65; margin: 0 0 16px; }
+.jukebox-performances { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; margin: 14px 0 10px; }
+.jukebox-performances button { display: flex; align-items: center; gap: 14px; padding: 16px; text-align: start; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: #fff; }
+.jukebox-performances button[aria-pressed=true] { border-color: #5189d6; box-shadow: inset 0 0 0 1px #5189d6; color: #264f89; background: #eef5ff; }
+.jukebox-performances button:hover { border-color: #5189d6; }
+.jukebox-performances strong, .jukebox-performances small { display: block; }
+.jukebox-performances strong { font-size: 1.1rem; }
+.jukebox-performances small { margin-top: 4px; color: #50667f; }
+#jukebox-playback { width: min(100%, 32rem); }
+.jukebox details { padding: 11px 0; border-block: 1px solid var(--line); }
+.jukebox details summary { cursor: pointer; color: #385e8a; font-weight: 600; }
+.jukebox fieldset { min-width: 0; padding: 12px 0 0; border: 0; }
+.jukebox .field { min-width: 0; margin: 0; }
+.jukebox .field input { width: 100%; box-sizing: border-box; }
+.jukebox-check { display: flex; align-items: start; gap: 8px; margin: 12px 0; }
+.jukebox-check input { margin-top: 4px; }
+.jukebox-check small { display: block; color: #50667f; margin-top: 2px; }
+.jukebox-find, .jukebox-range { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 14px 0 8px; }
+.jukebox-find .field { flex: 1 1 180px; }
+.jukebox-range .field { max-width: 160px; flex: 1 1 110px; }
+.jukebox ul { padding: 0; list-style: none; margin: 8px 0; }
+.jukebox .jukebox-group { margin-block: 22px 8px; }
+.jukebox .jukebox-group-title { display: flex; align-items: baseline; gap: 8px; font-size: 15px; margin: 0 0 10px; }
+.jukebox-group-count { font-size: 12px; font-weight: 400; color: #617791; font-variant-numeric: tabular-nums; }
+.jukebox .jukebox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 292px), 1fr)); gap: 10px; }
+.jukebox-card {
+  --art-tint: #dfeaf7;
+  --art-ink: #7088a8;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 12px;
+  padding: 13px;
+  background: #fff;
+  border: 1px solid #dfE8f2;
+  border-radius: 12px;
+}
+.jukebox-card-qq { --art-tint: #dfefe7; --art-ink: #63907b; }
+.jukebox-card-netease { --art-tint: #f3e2e4; --art-ink: #b1828a; }
+.jukebox-card-apple { --art-tint: #e8e5f1; --art-ink: #9084a8; }
+.jukebox-card-bilibili { --art-tint: #dfeef5; --art-ink: #789aaa; grid-template-columns: 96px minmax(0, 1fr); }
+.jukebox-art { width: 100%; aspect-ratio: 1; position: relative; display: grid; place-items: center; overflow: hidden; isolation: isolate; border-radius: 7px; background: var(--art-tint); }
+.jukebox-art::before { content: ""; width: 58%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--art-tint) 12%, var(--art-ink) 14% 36%, transparent 38% 40%, var(--art-ink) 42% 49%, transparent 51% 53%, var(--art-ink) 55%); opacity: .8; }
+.jukebox-card-bilibili .jukebox-art { aspect-ratio: 16 / 10; }
+.jukebox-card-bilibili .jukebox-art::before { width: 19%; border-radius: 0; background: var(--art-ink); clip-path: polygon(12% 0, 92% 50%, 12% 100%); }
+.jukebox-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--art-tint); }
+.jukebox-card-info { min-width: 0; overflow-wrap: anywhere; }
+.jukebox-card-title, .jukebox-card-credit, .jukebox-card-meta { display: block; }
+.jukebox-card-title { font-size: 15px; line-height: 1.4; }
+.jukebox-card-credit { font-size: 13px; line-height: 1.5; color: #455b74; margin-top: 3px; }
+.jukebox-card-meta { font-size: 12px; line-height: 1.45; color: #60738b; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.jukebox .recording-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 9px; border-top: 1px solid #edf2f8; }
+.jukebox .recording-actions .button { min-height: 32px; margin: 0; }
+.jukebox .recording-actions .button:disabled { opacity: 1; background: #f3f5f7; color: #64758a; }
+.jukebox .recording-actions a { margin-left: auto; font-size: 12px; color: #42658b; text-underline-offset: 3px; padding: 4px 2px; }
+.jukebox .recording-actions a:hover { text-decoration: underline; }
+.jukebox .jukebox-version { padding: 12px 16px; background: #f3f8fc; border-radius: 10px; }
+.jukebox .jukebox-version h3 { margin: 0; font-size: 1em; }
+.jukebox .jukebox-version p { margin: 6px 0; }
+.jukebox .jukebox-version .button { margin-top: 8px; }
+.jukebox [hidden] { display: none !important; }
+.jukebox p[role=status]:empty { display: none; }
+.jukebox p[role=status] { margin: 8px 0 0; }
+.jukebox .source-status { display: flex; flex-wrap: wrap; gap: 6px 16px; color: #50667f; font-size: .88em; }
+.jukebox .source-status li { display: block; padding: 4px 0; border: 0; }
+.jukebox .source-help { margin-top: 8px; font-size: .9em; }
+.jukebox .source-help p { line-height: 1.65; }
