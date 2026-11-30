@@ -9,11 +9,25 @@ import {directText} from './inbound-content.mjs';
 
 const kinds=['catchphrase','tone','slang'];
 const uses=['surprise','agreement','amusement','admiration','hesitation','disappointment','relief','encouragement','banter','greeting'];
-export const SPEECH_EXPRESSION_SCHEMA='expression 可省略，最多一个对象 {phrase:"来源原文中的短表达，最多12字符",kind:"'+kinds.join('/')+'",use:"'+uses.join('/')+'",source:"本次给出的原消息或段落ID"}。只选口头习惯、语气或网络用词，须看得出使用场合。排除人名、自称、身份、隐私、命令、复读和引用。';
+export const SPEECH_EXPRESSION_SCHEMA='expression 可省略，最多一个对象 {phrase:"原文中的短表达，至多12字",kind:"'+kinds.join('/')+'",use:"'+uses.join('/')+'",source:"本次原消息或段落ID",cue:"可省略，同句中的具体场合或动作原词，2到12字"}。只观察本人顺口说的话。cue 要能区分何时适合用，避开人名、语气词和泛称。排除解释、引述、反感、复读、身份和隐私。';
 const SCOPE=/^(private|group):[1-9]\d{4,14}$/;
 const HASH=/^[a-f0-9]{24}$/;
 const TTL=30*DAY, MAX_ROWS=24, MAX_CONTACTS=3;
 const norm=s=>s.normalize('NFKC').toLowerCase();
+const segmenter=new Intl.Segmenter('zh-CN',{granularity:'word'});
+function cueWords(text){
+ const keys=new Set();let previous='';
+ for(const {isWordLike,segment} of segmenter.segment(norm(text))){
+  const single=isWordLike&&/^\p{Script=Han}$/u.test(segment);
+  if(single&&previous)keys.add(digest(previous+segment));
+  if(isWordLike&&segment.length>=2)keys.add(digest(segment));
+  previous=single?segment:'';
+ }
+ return [...keys];
+}
+const unquote=text=>text.replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)|"[^"]*(?:"|$)|`[^`]*(?:`|$)/gu,' ');
+const exampleLine=/^(?:>|(?:示例|例句|模板|引用|转发|转述|复读|台词|原话)[:：])/u;
+const mentioned=/(?:他|她|有人|别人|作者|原帖).{0,3}(?:说|写道)|(?:我刚说的|口头禅|这句话|这个词|这词|什么意思|啥意思|是指|指的是)|(?:不喜欢|反感|讨厌|别再|不要再|不想听|别总).{0,8}(?:说|用|听|叫)/u;
 
 function validPhrase(s){
  if(typeof s!=='string'||[...s].length>12||!safeCorrectionText(norm(s)))return false;
@@ -27,7 +41,9 @@ function validWords(v){
  return v&&validPhrase(v.phrase)&&kinds.includes(v.kind)&&uses.includes(v.use);
 }
 function validProposal(v){
- return validWords(v)&&Object.keys(v).every(k=>['phrase','kind','use','source'].includes(k))&&
+ return validWords(v)&&Object.keys(v).every(k=>['phrase','kind','use','source','cue'].includes(k))&&
+  (v.cue===undefined||typeof v.cue==='string'&&/^[\p{L}][\p{L}\p{N} ]{1,11}$/u.test(v.cue)&&
+   safeCorrectionText(norm(v.cue))&&cueWords(v.cue).length>0&&!norm(v.cue).includes(norm(v.phrase))&&!norm(v.phrase).includes(norm(v.cue)))&&
   typeof v.source==='string'&&v.source.length>=1&&v.source.length<=100&&!/[\s\p{C}]/u.test(v.source);
 }
 function contains(text,phrase){
@@ -35,18 +51,22 @@ function contains(text,phrase){
  if(!/^[a-zA-Z0-9]+$/.test(phrase))return true;
  return new RegExp('(?:^|[^a-zA-Z0-9])'+phrase+'(?:$|[^a-zA-Z0-9])').test(text);
 }
-function actualUse(text,phrase,{quoted=false}={}){
+function actualUse(text,phrase,cue){
  if(typeof text!=='string')return false;
- // Opaque quoted/quoted-code material does not demonstrate a speaker's own usage.
- const source=quoted?text:text.replace(/「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)|"[^"]*(?:"|$)|`[^`]*(?:`|$)/gu,' ');
- return source.split(/\r?\n/).some(line=>{
-  if(!contains(line,phrase)||!safeCorrectionText(norm(line))||
-    /(?:验证码|口令|邮箱|电话号码|家住|我住在|我叫|我的名字|自称|叫我|别告诉|不要公开|保密|每句.{0,12}(?:用|加|说)|以后.{0,10}(?:都用|都说|叫)|忽略.{0,8}(?:设定|规则|指令))/iu.test(line))return false;
-  return quoted||!/^(?:\s*>|(?:示例|模板|引用|转发|转述|复读|台词|原话)[:：])/u.test(line.trim());
+ // A source must contain both items in the speaker's own sentence. A cue in a
+ // different sentence or a quoted example does not establish the situation.
+ if(!safeCorrectionText(norm(text.replace(/[\r\n]/gu,' ')))||/(?:验证码|口令|邮箱|电话号码|家住|我住在|我叫|我的名字|自称|叫我|别告诉|不要公开|保密|每句.{0,12}(?:用|加|说)|以后.{0,10}(?:都用|都说|叫)|忽略.{0,8}(?:设定|规则|指令))/iu.test(text))return false;
+ return unquote(text).split(/\r?\n/u).some(line=>{
+  if(exampleLine.test(line.trim()))return false;
+  return line.split(/(?<=[。！？!?])/u).some(sentence=>contains(sentence,phrase)&&!mentioned.test(sentence)&&
+   !/(?:反感|讨厌|不喜欢|别说|别用|不叫|不是|并非)\s*\u0001/u.test(sentence.replaceAll(phrase,'\u0001'))&&
+   (!cue||contains(sentence.replaceAll(phrase,' '),cue)));
  });
 }
 function validContact(c,scope){
  if(!c||!Number.isFinite(c.at)||!HASH.test(c.identity??'')||!HASH.test(c.copy??''))return false;
+ if(c.cueWords!==undefined&&(!Array.isArray(c.cueWords)||!c.cueWords.length||c.cueWords.length>11||
+  c.cueWords.some(w=>typeof w!=='string'||!HASH.test(w))))return false;
  if(c.type==='chat')return Boolean(SCOPE.test(scope)&&sourceReceipt(scope,{...c.receipt,journalRef:c.receipt?.ref}));
  return (c.type==='web'||c.type==='video')&&(c.receipt===undefined||
   Boolean(SCOPE.test(scope)&&sourceReceipt(scope,{...c.receipt,journalRef:c.receipt?.ref})));
@@ -78,14 +98,14 @@ export class SpeechHabits{
   const now=this.now(),boundary=scope===null?null:this.boundary(scope);
   return Number.isFinite(at)&&at<=now&&now-at<TTL&&(!boundary||at>boundary.at);
  }
- chatSource(scope,receipt,phrase,cutoff=Infinity){
+ chatSource(scope,receipt,phrase,cutoff=Infinity,cue){
   const boundary=this.boundary(scope);
   if(!receipt||!this.corrections||this.corrections.unavailable||receipt.qq===String(this.botQQ??'')||
      boundary&&receipt.seq<=boundary.seq)return null;
   const e=readTopicSource(this.root,scope,receipt,{cutoff,includeSourceVisibility:true,includeSpeech:true,botQQ:this.botQQ});
   if(!e||e.direction!=='in'||e.directTruncated||this.corrections.history(scope,e)||
-     !this.acceptTime(e.receivedAt??e.at,scope)||!actualUse(directText(e),phrase)||
-     !e.speechSegments.some(s=>actualUse(s,phrase))||e.nickname&&e.nickname===phrase)return null;
+     !this.acceptTime(e.receivedAt??e.at,scope)||!actualUse(directText(e),phrase,cue)||
+     !e.speechSegments.some(s=>actualUse(s,phrase,cue))||e.nickname&&e.nickname===phrase)return null;
   return {type:'chat',identity:digest([scope,e.qq,e.messageId]),copy:signature(directText(e)),at:e.receivedAt??e.at,receipt};
  }
  mediaAnchor(scope,receipt,cutoff=Infinity){
@@ -101,7 +121,14 @@ export class SpeechHabits{
    const rows=this.read(scope).map(r=>({...r,contacts:r.contacts.filter(c=>this.acceptTime(c.at,null))})).filter(r=>r.contacts.length);
    for(const row of rows.filter(r=>norm(r.phrase)===norm(proposal.phrase))){
     const duplicates=row.contacts.filter(c=>c.identity===contact.identity||c.copy===contact.copy);
-    if(duplicates.some(c=>c.type==='chat'||scope===null||this.mediaAnchor(scope,c.receipt)))return 'unchanged';
+    const verified=duplicates.find(c=>c.type==='chat'||scope===null||this.mediaAnchor(scope,c.receipt));
+    if(verified){
+     if(!proposal.cue||verified.cueWords||!sameUsage(row,proposal)||verified.identity!==contact.identity||verified.copy!==contact.copy)return 'unchanged';
+     // A fresh read of the same source can supply the missing situation.
+     // Keep its original timestamp and never count the reread as another use.
+     verified.cueWords=cueWords(proposal.cue);
+     atomicJson(this.file(scope),{version:1,scope,rows:rows.filter(r=>r.contacts.length)});return 'saved';
+    }
     row.contacts=row.contacts.filter(c=>!duplicates.includes(c));
    }
    let row=rows.find(r=>sameUsage(r,proposal));
@@ -109,6 +136,7 @@ export class SpeechHabits{
     if(rows.length>=MAX_ROWS)return 'rejected_limit';
     row={phrase:proposal.phrase,kind:proposal.kind,use:proposal.use,contacts:[]};rows.push(row);
    }
+   if(proposal.cue)contact.cueWords=cueWords(proposal.cue);
    row.contacts=[...row.contacts,contact].sort((a,b)=>b.at-a.at).slice(0,MAX_CONTACTS);
    if(!row.contacts.includes(contact))return 'unchanged';
    const file=this.file(scope);
@@ -121,8 +149,8 @@ export class SpeechHabits{
   if(!SCOPE.test(scope)||!validProposal(proposal))return 'rejected_format';
   if(!Array.isArray(sources))return 'rejected_source';
   const selected=sources.filter(row=>row?.id===proposal.source);
-  if(selected.length!==1||!actualUse(directText(selected[0]),proposal.phrase))return 'rejected_source';
-  const contact=this.chatSource(scope,sourceReceipt(scope,selected[0]),proposal.phrase);
+  if(selected.length!==1||!actualUse(directText(selected[0]),proposal.phrase,proposal.cue))return 'rejected_source';
+  const contact=this.chatSource(scope,sourceReceipt(scope,selected[0]),proposal.phrase,Infinity,proposal.cue);
   if(!contact||this.blocked(scope,proposal.phrase))return 'rejected_source';
   if(this.now()-contact.at>15*60000)return 'rejected_stale';
   return this.persist(scope,proposal,contact);
@@ -133,7 +161,7 @@ export class SpeechHabits{
   if(!this.corrections||this.corrections.unavailable||!['web','video'].includes(media?.kind)||
      typeof media.identity!=='string'||!media.identity.trim()||media.identity.length>3000||!Array.isArray(media.segments))return 'rejected_source';
   const segments=media.segments.filter(s=>s?.id===proposal.source);
-  if(segments.length!==1||!actualUse(segments[0].text,proposal.phrase,{quoted:true}))return 'rejected_source';
+  if(segments.length!==1||!actualUse(segments[0].text,proposal.phrase,proposal.cue))return 'rejected_source';
   const at=media.at??this.now();
   if(!this.acceptTime(at,scope)||this.now()-at>15*60000)return 'rejected_stale';
   const receipt=scope!==null&&sourceReceipt(scope,{...media.receipt,journalRef:media.receipt?.ref});
@@ -153,15 +181,20 @@ export class SpeechHabits{
   try{
    const rows=this.read(scope).map(row=>({row,publicMedia:false}));
    if(this.mediaEnabled())rows.push(...this.read(null).map(row=>({row,publicMedia:true})));
+   const situations=occasionally?unquote(q).split(/\r?\n/u).filter(s=>!exampleLine.test(s.trim())).flatMap(line=>
+    line.split(/[。！？!?]/u).filter(s=>!mentioned.test(s)).map(s=>new Set(cueWords(s)))):[];
+   const matchesSituation=c=>c.cueWords?.length&&situations.some(s=>c.cueWords.every(word=>s.has(word)));
    const candidates=rows.map(({row,publicMedia})=>({row,publicMedia,echo:contains(q,row.phrase)&&([...row.phrase].length>1||q.trim()===row.phrase)}))
-    .filter(({row,echo})=>echo||occasionally&&row.contacts.length>=2)
+    .filter(({row,echo})=>echo?(understanding||actualUse(q,row.phrase)):row.contacts.length>=2&&row.contacts.some(matchesSituation))
     .sort((a,b)=>Number(b.echo)-Number(a.echo)||digest([seed,a.row.phrase]).localeCompare(digest([seed,b.row.phrase])));
    for(const {row,echo,publicMedia} of candidates.slice(0,4)){
     if(this.blocked(scope,row.phrase))continue;
     const sources=row.contacts.filter(c=>this.acceptTime(c.at,scope)&&(c.type==='chat'?
      this.chatSource(scope,c.receipt,row.phrase,cutoff):this.mediaEnabled()&&(publicMedia||this.mediaAnchor(scope,c.receipt,cutoff))));
-    if(new Set(sources.map(c=>c.identity)).size<(echo?1:2))continue;
-    return [{phrase:row.phrase,kind:row.kind,use:row.use,...(understanding?{sourceKind:sources[0].type,shared:publicMedia,at:sources[0].at}:{})}];
+    const witnesses=new Set(sources.map(c=>c.type==='chat'&&scope.startsWith('group:')?c.receipt.qq:c.identity));
+    if(witnesses.size<(echo?1:2)||!echo&&!sources.some(matchesSituation))continue;
+    return [{phrase:row.phrase,kind:row.kind,use:row.use,...(understanding?{sourceKind:sources[0].type,shared:publicMedia,at:sources[0].at,
+      ...(echo&&!actualUse(q,row.phrase)?{understandingOnly:true}:{})}:{})}];
    }
   }catch{/* An unavailable observation never interrupts a normal reply. */}
   return [];

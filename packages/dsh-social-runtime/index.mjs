@@ -433,7 +433,7 @@ export class SocialRuntime {
     this.inboundContent=new InboundContent({conn:bridge.opts.conn,selfId:cfg.botQQ});this.forwardMedia=new WeakMap();
     this.actions=new SocialActions({adminRoot:cfg.adminRoot,botQQ:cfg.botQQ,ownerQQ:cfg.ownerQQ,life:this.life,psyche:this.psyche,conn:bridge.opts.conn,config:cfg.socialActions??{}});
     this.extractions = new Map(); this.extractionTimers = new Map(); this.extractionAttempts = new Map(); this.closed = false;
-    this.health = { version: '1.70.15', startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
+    this.health = { version: '1.70.16', startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
       turns: 0, memoryUpdates: 0, memoryFailures: 0, memoryOmissions: 0, memoryExtractionRequests: 0, memoryExtractionFailures: 0, blockedImages: 0, lastError: null, verifiedTools: [] };
     this.expansion=cfg.expansion?.enabled?new SocialExpansion(this):null;
     this.memeLibrary=new MemeLibrary(this);this.memes.library=this.memeLibrary;

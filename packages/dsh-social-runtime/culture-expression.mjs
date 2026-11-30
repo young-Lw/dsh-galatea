@@ -19,6 +19,18 @@ const playful=r=>r.stance==='use'&&r.tone==='playful'&&['self','group','peer'].i
   ['observed','tentative'].includes(r.status)&&!personalAttack.test(r.meaning+r.scene);
 const topicIn=(text,topic)=>typeof topic==='string'&&topic.length>=2&&norm(text).includes(norm(topic));
 const definition=/^(?:[「『“]([\p{L}][\p{L}\p{N}·_-]{1,15})[」』”]|([\p{L}][\p{L}\p{N}·_-]{1,11}))(?:是指|指的是|指|是)(.{2,64})$/u;
+function forumDefinition(sentence,topic){
+  if(/[?？]/u.test(sentence))return null;
+  const clauses=sentence.trim().replace(/[。！？!；;]+$/u,'').split(/[，,]/u).map(s=>s.trim());
+  // A bare definition or a topical preface ("拼图花园里，…") stands on
+  // its own. A report, hypothetical or trailing qualification does not.
+  if(clauses.length===2){
+    const place=clauses.shift().replace(/^在/u,'').replace(/(?:里面|之中|里|中)$/u,'');
+    if(norm(place)!==norm(topic))return null;
+  }
+  if(clauses.length!==1||/据说|听说|误以为|并非|不是|不代表|有人说|引用|转述/u.test(clauses[0]))return null;
+  return definition.exec(clauses[0]);
+}
 
 // Only an explicit definition in a retained body can become an attributed
 // public clue. Search titles, assignments and snippets cannot supply meanings.
@@ -31,8 +43,8 @@ function forumDefinitions(rt,query,actor,now){
     for(const page of row.pages){
       for(const block of page.paragraphs){
         if(!/^b\d{1,5}$/u.test(block.id)||block.text.length>360||!usable(block.text))continue;
-        for(const part of block.text.split(/[，,。！；;!?？\n]+/u)){
-          const match=definition.exec(part.trim());
+        for(const part of block.text.split(/(?<=[。！；;!?？])|\n/u)){
+          const match=forumDefinition(part,row.topic);
           if(!match)continue;
           const term=match[1]??match[2],meaning=match[3];
           if(!mentions(query,term)&&!(topicIn(query,row.topic)&&topicIn(block.text,row.topic)))continue;
