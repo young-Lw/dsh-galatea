@@ -1,39 +1,79 @@
-# Galatea · 伽拉忒亚
+![Galatea · 伽拉忒亚，QQ 聊天伙伴](screenshots/galatea-cover.png)
 
-**一个运行在 DeepSeek Harness 上的 QQ 角色插件，附本机管理控制台。** 你可以给角色设定性格、允许她参与哪些会话、一起积累哪些经历，也可以让她管理提醒，或用你选的声音聊天。
+# Galatea · 你的 QQ 伙伴
 
-![演示控制台中，悬浮向导回答如何创建提醒](screenshots/console.png)
+白天你说「排练时，那四小节间奏我又弹错了」。晚上回到私聊，一句「总算弹顺了」，你们就有前情可以接。轮到你问「那你今天呢？」，她也有机会聊起自己折腾了两天的雨天歌单。
 
-## Windows 预览版
+Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-本版为 **1.70.15**。在发布页选择对应版本，从 **Assets** 下载 `Galatea-Windows-preview.zip` 和 `SHA256SUMS.txt`。安装包里有校验清单、初始化器、控制台、示例配置、动态向导，以及 Chrome / Edge 网页陪读扩展和 Windows 本机桥。[GitHub Releases](https://github.com/young-Lw/dsh-galatea/releases)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.15-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.15-preview.1/SHA256SUMS.txt)　·　[1.70.15 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.15-preview.1)
 
-1. 安装 Windows 版 Node.js。此预览针对 Node.js 22 和 DSH 0.2.1-rc.2。[Node.js 22.20.0 官方发行页](https://github.com/nodejs/node/releases/tag/v22.20.0)
-2. 按手册核对 ZIP 校验值并解压。在独立目录初始化角色、安装宿主依赖，再启动 DSH 和本机控制台。[安装、启动、升级与回退](docs/USER_GUIDE.md)
-3. 想接入 QQ 时，先准备好自己的 OneBot 11 正向 WebSocket 服务，再在「服务与诊断」核对账号并启用。只体验控制台和操作向导，可以把这步留到以后。[各功能的依赖与官方地址](docs/DEPENDENCIES.md)
-4. 想陪读网页时，按手册注册随包本机桥、加载浏览器扩展，并在控制台开启选页共享。[陪读扩展安装与使用](docs/BROWSER_SHARE.md)
+**[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**
 
-## 可以从这些地方开始
+## 我需要装什么？
 
-| 想做什么 | 打开哪里 |
+| 玩法 | 需要准备 |
 | --- | --- |
-| 设置角色怎么称呼你、聊天时是否用自己的经历 | 「角色与称呼」。在「话题与记忆」查看共同话题、群内用法和已有依据。 |
-| 调整谁能和角色聊天、她主动找谁 | 「服务与诊断」管理连接，「主动与群聊」调整交流机会。在向导输入“让她更常主动找我”可以定位原控件。 |
-| 设置提醒或持续关注 | 「手账」。在周历选时间，安排一次、每日、工作日或每周重复，也可关注指定的公开订阅源。 |
-| 使用自己的聊天声音 | 「声音实验室」。分别接入 GPT-SoVITS 或 CosyVoice 3，先试听，再保存 QQ 聊天默认声音。 |
-| 问控制台如何操作 | 点击角落的悬浮向导，例如问“调节语音在哪？”；跟着答案跳到控件，仍由你修改和保存。也可直接读[本地向导手册](docs/CONSOLE_GUIDE_KNOWLEDGE.md)。 |
-| 设置悬浮向导外观 | 随包的蓝发鲸鱼娘会眨眼、招手，并随互动切换姿势。也可在「全局设置 → 控制台外观 → 向导外观」换成书签伙伴或静态书签。形象在浏览器内绘制，无需安装 Cubism。[角色外观与素材说明](docs/COMPANION_APPEARANCE.md) |
-| 与角色一起看网页 | 在「全局设置 → 联网查证」开启选页共享，在 Chrome 或 Edge 的扩展里预览并开始。可以直接在扩展面板、网页伙伴或自己的 QQ 私聊提问。[陪读手册](docs/BROWSER_SHARE.md) |
+| **逛控制台** | Windows、Node.js 22（含 npm）、浏览器。初始化时填本人和角色两个不同的 QQ 号，就能在本机逛界面、问向导。免登录 QQ，免配模型。 |
+| **QQ 文字** | 在上面基础上，按手册安装 DeepSeek Harness（DSH，配套版本 0.2.1-rc.2），授权自己的模型服务。用 NapCatQQ 等支持 OneBot 11 正向 WebSocket 的工具登录角色号。 |
+| **聊天语音** | 在文字聊天基础上任选 **GPT-SoVITS 或 CosyVoice 3**，备好对应的运行环境、模型权重和有权使用的参考录音。QQ 连接工具需支持发送语音。 |
+| **角色翻唱** | 歌声另用 **Seed-VC V1**、配套 Python 和歌声权重，需要导唱与音色参考。想直接拿成品歌曲点唱，还要 FFmpeg、FFprobe 和 GPT-SoVITS 的人声分离环境与模型。 |
 
-首次启动关闭 QQ 和可选的联网、音频功能。独立安装将控制台与 DSH、QQ 协议端及声音工具接在一起。配置好相应的外部依赖后，可从控制台唤醒本机服务、使用音乐账号、配置在线曲库和试听歌声。[依赖与功能范围](docs/DEPENDENCIES.md)
+只打算打字，装到第二行就可以开聊。想找各工具的下载地址，或让角色也能听懂你发来的语音，按需查这里。[依赖、录音和模型说明](docs/DEPENDENCIES.md)
 
-## 设计、实现与参考
+## 她有自己的一天
 
-维护者 **young-Lw** 提出产品需求、确定使用场景与权限边界，并参与实际体验验收。**OpenAI Codex** 承担主要技术设计、代码实现与测试。DSH 提供模型和宿主服务，Galatea 自己管理角色、关系、记忆和日程，内置 OneBot 客户端连接使用者选择的 QQ 协议端。
+**从一张没排完的歌单说起。** 角色可以在自己的虚构日程里听歌、休息、做点感兴趣的小事。今天给歌单挑了个开头，还在犹豫下一首。下次有空，她就有机会接着排。打开 **「生活与心情」**，能看到她此刻在做什么、最近的感受，以及小项目上回做到哪儿。电脑关着错过的活动不会计入完成记录。
 
-- 内置 OneBot 客户端改编了 **dsh-napcat** 的会话标识、消息分段、表情与 DSH 接入。首次安装无需再安装这个适配插件。[dsh-napcat](https://github.com/wzwei1990/dsh-napcat) · [OneBot 11 协议](https://11.onebot.dev/)
-- B 站读取采用了 **dsh-bilibili** 的签名与请求格式；视频缩略图拼版参考 **dsh-bili-watch** 的思路。[dsh-bilibili](https://github.com/CZX2244/dsh-bilibili) · [dsh-bili-watch](https://github.com/Sacredbluedragon/dsh-bili-watch)
-- 社交系统的设计调研参考 **WaveMemory** 如何组织关系经历、**MaiBot** 如何学习不同群的表达，以及 **MoFox** 如何选择参与话题的时机。这些能力在 Galatea 的本地记忆和日程里实现。[WaveMemory](https://github.com/vivy1024/astrbot_plugin_wave_memory) · [MaiBot](https://github.com/Mai-with-u/MaiBot) · [MoFox](https://github.com/MoFox-Studio/MoFox_Bot)
-- 音乐平台接口、官网登录思路和可选声音引擎各有所据。随包声明列出改编位置、原作者、许可及参考项目。[第三方声明](docs/THIRD_PARTY_NOTICES.md) · [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+![独立演示控制台中的生活小项目，歌单留下了上回的感受和下次想做的事](screenshots/inner-life.png)
 
-Galatea 自有代码采用 MIT 许可。随包蓝发鲸鱼娘源于社区角色，女仆造型由 ZipZipPipe 基于上善无形的原角色二次设计。项目新增的分层、网格、动作和表情供控制台向导使用。美术的分发条款见外观说明。[代码许可证](LICENSE) · [ZipZipPipe 的作品说明](https://www.bilibili.com/video/BV14R4X68EFZ/) · [外观素材说明](docs/COMPANION_APPEARANCE.md)
+想让这段日常**真的有机会聊进 QQ**，接通角色后到两个地方各保存一次：
+
+1. 在 **「生活与心情」** 打开 **「模型补全生活细节」**，让她在已有作息里安排具体的小事。这里的 **「让日常接着上次的小事继续」** 可以让下次日程用上上回的小目标。生活细化会使用你的后台模型额度。
+2. 在 **「角色与称呼」** 打开 **「聊天时结合自己的经历与看法」**。等她有了相关经历，在 QQ 里聊到同一个话题时，试着把话递给她。
+
+> **你**　你那张雨天歌单，把有鼓点的那首放第一了吗？  
+> **角色**　我想放第二首。先让钢琴响一会儿，像刚听见窗台上有雨。  
+>
+> 这是一段玩法示例。她当时有哪些记录、你给她写了怎样的性格，都会影响她怎么接这句话。
+
+**熟起来以后，你可以直接告诉她怎么陪你。** 比如「今天就想吐槽，先别急着给我出主意」。在 **「关系与画像」** 选中自己，能看她记下了哪些相处偏好。口味或分寸变了，也可以亲口更正。她按 QQ 号认人，私聊原话留在原会话。
+
+**你可以问她「那你喜欢哪种？」** 在 **「兴趣与好奇」** 能看到她最近在意什么、为什么喜欢、还有哪件事没弄明白。等她对一部作品积累了自己的看法，即使你的选择不同，也有东西可以聊。想让她偶尔在空闲日程里读点东西，可以在同一页打开「空闲时阅读公开论坛」，保存后给她一个想了解的公开话题。
+
+**偶尔也让她先找你。** 初装时主动发言关闭。想收到她的近况，在 **「全局设置」** 打开 **「允许主动交流」** 并保存，再到 **「主动与群聊」** 打开并保存 **「按时段主动分享」**。选中你的私聊，勾选允许主动开口，点 **「保存这个对象」**。一件刚做完的小事可以给她一个分享的理由，心情和精力也会影响她愿不愿开口。你可以给她设静默时段，也可以单独调某个群的开口机会。
+
+## 先逛控制台
+
+1. 安装 Node.js。本版实测 22.20.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v22.20.0/node-v22.20.0-x64.msi) · [其他机型](https://nodejs.org/dist/v22.20.0/)
+2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)
+3. 留在刚才的 PowerShell 窗口，复制下面两行。保持窗口开着，在浏览器打开本机控制台。[打开本机控制台](http://127.0.0.1:3210/)
+
+```powershell
+$env:SOCIAL_CONSOLE_DEPLOYMENT = ($result | ConvertFrom-Json).deployment
+node .\console\server.mjs
+```
+
+先点右下角向导，问她 **「能让她有点自己的看法吗？」**，跟着按钮去看「角色与称呼」里的原开关。也可以先改个名字，点「保存身份与称呼」，看看控制台怎样称呼你的伙伴。[向导还能回答什么](docs/CONSOLE_GUIDE_KNOWLEDGE.md)
+
+## 接入我的 QQ
+
+1. **先把角色跑起来。** 完成[控制台路线](#先逛控制台)的前两步。如果正在逛控制台，在原窗口按 Ctrl+C 停下它。按手册第 3 节安装并启动 DSH，授权自己的模型服务，再用第二个窗口打开控制台。[启动角色和控制台](docs/USER_GUIDE.md#3-启动-dsh-与控制台)
+2. **让两个 QQ 号见面。** 在 NapCatQQ 等连接工具登录角色号，打开 OneBot 11 正向 WebSocket，记下地址与访问令牌。在控制台 **「服务与诊断」** 填入同一地址和令牌，启用并点 **「保存连接」**。[NapCatQQ](https://github.com/NapNeko/NapCatQQ) · [QQ 接入步骤](docs/USER_GUIDE.md#4-让角色接入-qq)
+3. **打声招呼。** 看到 **「已连接并确认 QQ 身份」**，核对下面的号码是角色号，就用自己的 QQ 发一句「以后叫我小满吧」。初装只放行你自己的私聊。想换一种相处方式，可以编辑安装时数据目录里的 `persona/ROLE_CARD.md`，写进你喜欢的人设。[角色卡的位置](docs/USER_GUIDE.md#2-初始化自己的角色)
+
+## 熟了以后，还能一起做什么？
+
+- **一起看一页网页。** 装好随包的 Chrome / Edge 扩展和本机桥，在控制台打开选页共享。把演出时间表滚到眼前，点「开始连续陪读」，就能回自己的 QQ 问「周六最后一场几点开始？」她能用到这一页当前可见的文字，画面由你另选。[开启网页陪读](docs/BROWSER_SHARE.md)
+- **把顺口一提的事记下来。** 在 QQ 说「每周五晚上七点提醒我带谱子」。去「手账」能看到同一份安排，可以改期、暂停或取消。也能持续关注一个 B 站 UP 主或 RSS / Atom 订阅源，发现更新再来告诉你。到点投递需要电脑、DSH 和 QQ 连接在线。[手账与持续关注](docs/USER_GUIDE.md#5-使用控制台)
+- **听到她的声音。** 在「声音实验室」输入一句「明天见」，先用自己的参考音试听，喜欢再点「设为默认聊天语音」并开启 QQ 语音回复。想听她唱歌，去「音乐工作台」选曲，配置好歌声引擎后可以试听角色翻唱。[配置聊天语音](docs/DEPENDENCIES.md#聊天语音) · [音乐工作台与歌声](docs/DEPENDENCIES.md#音乐工作台音乐账号与歌声)
+
+已有角色要换版本，可以跟着手册保留角色卡、设置和记忆。[升级与回退](docs/USER_GUIDE.md#6-升级或回退)
+
+## 制作与鸣谢
+
+**young-Lw** 提出需求、确定场景与权限边界，并参与体验验收。**OpenAI Codex** 承担主要技术设计、代码实现与测试。Galatea 自有代码采用 MIT 许可。[代码许可证](LICENSE)
+
+随包向导取自 DeepSeek 社区的鲸鱼娘二创。原角色设定署名 **上善无形**，女仆造型由 **ZipZipPipe** 二次设计。Galatea 制作了分层、网格、动作与表情，并用随包立绘重新编排了本页封面。角色美术、含角色的封面与截图沿用 **CC BY-NC-SA 4.0**。生活界面的演示数据为本页另建。[作者作品](https://www.bilibili.com/video/BV14R4X68EFZ/) · [逐项素材说明](docs/COMPANION_APPEARANCE.md)
+
+感谢 **DeepSeek Harness** 提供运行环境。QQ 客户端改编了 **dsh-napcat** 的部分实现，B 站读取采用 **dsh-bilibili** 的签名与请求格式，视频拼图参考 **dsh-bili-watch**。**WaveMemory、MaiBot、MoFox** 分别启发了关系记忆、群聊表达学习与参与话题的设计。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [第三方作者、来源与许可](docs/THIRD_PARTY_NOTICES.md)

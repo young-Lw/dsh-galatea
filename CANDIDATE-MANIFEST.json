@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "2c685cac71ef3a395dfd48a629724bb94b0fe091f4f87bd04ea5d9961cdc9fc5",
-      "bytes": 5341
+      "sha256": "57d03281a266cd05f7c20799193bd769fa798f1db7e1af2d6e8963c82143e96d",
+      "bytes": 9614
     },
     {
       "path": "config/asr.example.json",
@@ -591,8 +591,8 @@
     },
     {
       "path": "docs/COMPANION_APPEARANCE.md",
-      "sha256": "72385fec1fe41afec19476ff20a520abfa8c9700cbab3dbd8f2e0c0cf289b612",
-      "bytes": 3590
+      "sha256": "4044333c883a8e9942c245d43a8ea50f4acc0a1628f662e8b8b301b9056bd9f5",
+      "bytes": 3816
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
@@ -611,8 +611,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "7c81b3a8ee1279999aaf6ef0825b6c0d6b56c7ef9cb9ca46ddf659bd9e8e554b",
-      "bytes": 11622
+      "sha256": "fe7a5e3811a23742b63bd08597bef1131ccf5b62dfad1ca8a391d1d37d9b74c0",
+      "bytes": 11852
     },
     {
       "path": "integrations/browser-share/extension/background.mjs",
@@ -1538,6 +1538,16 @@
       "path": "screenshots/console.png",
       "sha256": "b6ba6176c1c10937127d8a211ceff55c372809ed818b118bb7fd550827b530b6",
       "bytes": 354873
+    },
+    {
+      "path": "screenshots/galatea-cover.png",
+      "sha256": "45c05f905b5aad37f57fc4161241213434ce89871e517e1a80a98bea8c3fcd6f",
+      "bytes": 503595
+    },
+    {
+      "path": "screenshots/inner-life.png",
+      "sha256": "21fc9a225367ed02ccb02a486dab124c5a70cb7079bd3bcffc636056cdcdf328",
+      "bytes": 41932
     },
     {
       "path": "scripts/check-preview.mjs",

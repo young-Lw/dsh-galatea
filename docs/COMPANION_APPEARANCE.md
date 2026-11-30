@@ -22,7 +22,9 @@ Windows 公开预览附带蓝发、鲸鱼主题的控制台向导。首次用新
 
 ## 素材署名与许可
 
-维护者选定了角色参考图、动作和表情。OpenAI Codex 制作分层、姿势采样、表情、钢盆等道具与前端绘制。随包资产为上表九件导出物，适用相同条件的展示图位于 `screenshots/console.png`。控制台依靠项目自身的 WebGL 绘制器运行，发行物无需 Cubism 编辑工程、核心二进制或 SDK。
+维护者选定了角色参考图、动作和表情。OpenAI Codex 制作分层、姿势采样、表情、钢盆等道具与前端绘制。随包资产为上表九件导出物。控制台依靠项目自身的 WebGL 绘制器运行，发行物无需 Cubism 编辑工程、核心二进制或 SDK。
+
+角色版的首页封面以 `neutral.png` 重新编排了标题、蓝白底色和星轨，含角色的封面与向导截图适用相同美术许可。书签版在相同位置展示书签形象。[首页封面](../screenshots/galatea-cover.png) · [向导截图](../screenshots/console.png)
 
 原角色设定署名上善无形，DeepSeek 女仆造型署名 ZipZipPipe。ZipZipPipe 标注其创作基于上善无形的原角色，并声明形象采用 CC BY-NC-SA 4.0。三视图另据维护者确认是允许公开使用的 AI 生成参考图，仍欢迎补充这一具体图版的首发链接与作者声明。[作者作品《AI娘结算画面》](https://www.bilibili.com/video/BV14R4X68EFZ/) · [作者关于形象使用的说明](https://www.bilibili.com/opus/1247156596114456581)
 
