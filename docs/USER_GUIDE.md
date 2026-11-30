@@ -40,7 +40,9 @@ $result | ConvertFrom-Json | Format-List
 
 ## 3. 启动 DSH 与控制台
 
-在同一个 PowerShell 窗口，使用随包的锁文件安装独立宿主及运行依赖。第一次需要访问 npm 注册表。锁文件放在独立的 `$dshHome` 根目录，插件位于它下面的 `profiles` 子目录。以下步骤用于首次初始化的独立环境。
+在第 2 节的 PowerShell 窗口继续。如果上次只逛了控制台，今天才接 QQ，请在解压目录重新打开 PowerShell，先复制第 2 节从 `$base` 到 `$profileName` 的五行，用上次的安装位置和名称恢复这些变量。已初始化的角色可以直接接着用。
+
+下面的命令使用随包的锁文件安装独立宿主及运行依赖。第一次需要访问 npm 注册表。锁文件放在独立的 `$dshHome` 根目录，插件位于它下面的 `profiles` 子目录。
 
 ```powershell
 Copy-Item .\config\release\windows-host\package*.json -Destination $dshHome
