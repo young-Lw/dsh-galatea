@@ -1,7 +1,7 @@
 import{planInterestVideo,opinionSearchTerms,watchedEvidence}from'./interest-selection.mjs';
 import{continuityOn}from'./continuity-controls.mjs';
 import{applyCuriosityReview,commitCuriosity,curiosityProjection,prepareCuriosity}from'./interest-curiosity.mjs';
-import{topicTerms}from'./topic-sources.mjs';
+import{topicMatcher}from'./topic-sources.mjs';
 import{VIDEO_ACTIVITIES}from'./life-projects.mjs';
 import{VIDEO_SLOT_ENDED}from'./video-slot-summary.mjs';
 import fs from'node:fs';import crypto from'node:crypto';import{safePath,atomicJson}from'./store.mjs';import{directText}from'./inbound-content.mjs';
@@ -176,11 +176,9 @@ export class SelfMemory{
   return this.curiosityEnabled()?curiosityProjection(this.data.curiosity,this.curiosityOptions({scope,...options})):[];
  }
  relevantCuriosity(scope,query,videoState){
-  const text=String(query??'').normalize('NFKC').toLowerCase(),terms=new Set(topicTerms(text));
-  return this.curiosityCards(scope,{videoState}).filter(c=>{
-   const title=c.topic.normalize('NFKC').toLowerCase(),overlap=topicTerms(title).filter(term=>terms.has(term));
-   return c.status!=='paused'&&(text.includes(title)||overlap.length>=2);
-  }).sort((a,b)=>Number(a.status==='answered')-Number(b.status==='answered')).slice(0,1).map(({id,revision,pauseRevision,topic,why,question,status,answer,remaining,view,relation})=>({id,revision,pauseRevision,topic,why,question,status,...(answer?{answer}:{}),...(remaining?{remaining}:{}),...(view?{view,relation}:{})}));
+  const mentioned=topicMatcher(query);
+  return this.curiosityCards(scope,{videoState}).filter(c=>c.status!=='paused'&&mentioned(c.topic))
+   .sort((a,b)=>Number(a.status==='answered')-Number(b.status==='answered')).slice(0,1).map(({id,revision,pauseRevision,topic,why,question,status,answer,remaining,view,relation})=>({id,revision,pauseRevision,topic,why,question,status,...(answer?{answer}:{}),...(remaining?{remaining}:{}),...(view?{view,relation}:{})}));
  }
  currentCuriosity(scope,binding,videoState){
   return this.curiosityCards(scope,{videoState,external:scope==='self'}).find(c=>c.id===binding?.id&&c.revision===binding.revision&&c.pauseRevision===binding.pauseRevision&&['open','material'].includes(c.status));
@@ -246,10 +244,15 @@ export class SelfMemory{
  }
  rank(){return rankInterests(this.data,this.now());}
  summaries(){return interestSummaries(this.data,this.now());}
- compact(boundary,onContext,{includeOpinion=true,opinionInTurn=false}={}){
+ compact(boundary,onContext,{includeOpinion=true,opinionInTurn=false,query,videoState}={}){
   const style=appliedStyle(this.data.style,boundary),ranked=this.rank();
-  const learned=ranked.filter(v=>v.events>0),recentRows=learned.filter(v=>this.now()-v.at<14*DAY).sort((a,b)=>b.at-a.at).slice(0,2),stableRows=ranked.slice(0,3);
-  const opinions=Object.entries(continuityOn(this.continuityControls?.(),'interestOpinionsEnabled')?this.data.opinions??{}:{}).sort((a,b)=>b[1].at-a[1].at),opinion=includeOpinion?opinions[0]:undefined;
+  const mentioned=topicMatcher(query);
+  const general=query===undefined||/你(?:自己|本人)?(?:最近|平时|现在)?(?:有(?:什么|哪些|啥)(?:新)?(?:兴趣|爱好)|的(?:兴趣|爱好)(?:是|有))|你(?:最近|平时)?(?:最|比较)?(?:喜欢|爱玩|爱听|在看|在读|在玩|在追)(?:什么|啥)(?:呢|呀|啊|吗)?[?？。！!\s]*$/u.test(query);
+  const relevant=general?ranked:ranked.filter(row=>mentioned(row.topic));
+  const learned=ranked.filter(v=>v.events>0),recentRows=relevant.filter(v=>v.events>0&&this.now()-v.at<14*DAY).sort((a,b)=>b.at-a.at).slice(0,2),stableRows=relevant.slice(0,3);
+  const opinions=Object.entries(continuityOn(this.continuityControls?.(),'interestOpinionsEnabled')?this.data.opinions??{}:{}).sort((a,b)=>b[1].at-a[1].at);
+  const witnessed=query!==undefined&&includeOpinion&&opinions.length?new Set(this.chatVideoOpinions(videoState).map(o=>o.topic)):null;
+  const opinion=includeOpinion&&opinions.find(([topic])=>query===undefined||witnessed?.has(topic)&&mentioned(topic));
   if(onContext){
    const selected=new Set([...stableRows,...recentRows]);
    const attached=[],notSelected=[];
@@ -261,7 +264,7 @@ export class SelfMemory{
    onContext({attached,notSelected});
   }
   const recent=recentRows.map(v=>v.topic+(v.lastReaction==='less'?'热度下降':'')),stable=stableRows.map(v=>v.topic);
-  return compileStyle(style)+'\n兴趣：'+stable.join('、')+(recent.length?'；最近接触：'+recent.join('、'):'')+'。好奇不等于看过。'+(opinion?' 最近的具体看法：'+opinion[0]+'—'+opinion[1].view:'');
+  return compileStyle(style)+(stable.length||recent.length?'\n兴趣：'+stable.join('、')+(recent.length?'；最近接触：'+recent.join('、'):'')+'。好奇不等于看过。':'')+(opinion?' 最近的具体看法：'+opinion[0]+'—'+opinion[1].view:'');
  }
  activityWeights(){const map={animation:'动画',games:'游戏',science:'科普',music:'音乐',food:'食谱',outdoor:'散步',art:'画',reading:'读',technology:'科普',history:'纪录片',daily:'休息',self:'视频'},out={};for(const v of this.rank())out[map[v.kind]]=(out[map[v.kind]]??0)+v.weight;return out;}
  videoQuery(event,seed,{state={},publicOpinions=[],controls=this.continuityControls?.()??{}}={}){return planInterestVideo({memory:this.data,publicOpinions,state,controls,event,seed,now:this.now(),imageSearchTerms:this.imageSearchTerms}).selection;}

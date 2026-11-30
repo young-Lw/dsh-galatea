@@ -9,6 +9,36 @@ import {mentionsCultureTerm} from './culture-readings.mjs';
 import {unavailableQQSources} from './user-collections.mjs';
 export function learningContextFields(v){const out=[];for(const[field,key]of Object.entries({focus:'topics',concern:'concerns',habit:'habits',feeling:'feelings',opinion:'opinions',experience:'experiences',patterns:'recentExpression'})){const val=v?.[key];if(Array.isArray(val)?val.length:val&&Object.values(val).some(x=>x!==undefined&&x!==null))out.push(field);}if(v?.topics?.some(t=>t.discussion?.length))out.push('discussion');if(v?.recentDelivery?.length&&!out.includes('patterns'))out.push('patterns');return out;}
 const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,20);
+// The end often contains the actual correction, attribution or question.
+// Mark the gap explicitly so the two excerpts never read like one sentence.
+function historyExcerpt(text,limit){
+  if(text.length<=limit)return text;
+  const gap='〔中段省略〕',left=Math.ceil((limit-gap.length)/2);
+  const right=text.length-(limit-gap.length-left);
+  // An astral code point just before a cut extends one unit across it.
+  const headEnd=text.codePointAt(left-1)>0xffff?left-1:left;
+  const tailStart=text.codePointAt(right-1)>0xffff?right+1:right;
+  return text.slice(0,headEnd)+gap+text.slice(tailStart);
+}
+// For local opinion recall, an explicit continuation can name its subjects
+// through nearby human messages. Bot replies only connect those turns.
+function localMaterialQuery(query,source,targets,tail,automatic){
+  if(!source||source.private||source.confidential||isForwarded(source))return '';
+  const own=e=>e.channel==='qq'&&e.direction==='in'&&e.qq===source.qq&&!e.private&&!e.confidential&&!isForwarded(e);
+  const subjects=targets.filter(e=>own(e)&&automatic(e)).map(directText);
+  if(!subjects.length&&query.length<=32&&/(?:继续|接着|接上|聊回|说回).{0,5}(?:刚才|前面|之前|这些|那些|这个|那个|这件|那件)/u.test(query)){
+    const adjacent=tail.filter(e=>e.seq<source.seq).slice(-8).reverse();
+    for(const e of adjacent){
+      const age=(source.receivedAt??source.at)-(e.receivedAt??e.at);
+      if(!automatic(e)||e.channel!=='qq'||e.private||e.confidential||isForwarded(e)||age<0||age>180000)break;
+      if(e.direction==='out')continue;
+      if(!own(e))break;
+      subjects.push(directText(e));
+      if(subjects.length===3)break;
+    }
+  }
+  return [query,...subjects].join('\n');
+}
 export function loadDelivery(store,key,sessionId){
   const file=store.file(key,'context-delivery.json');
   const value=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null;
@@ -34,6 +64,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     return target&&keepHistory(target)?target:null;
   };
   const targets=currentSources.map(targetFor).filter(Boolean),target=targetFor(source),cutoff=Math.max(0,...currentSources.map(e=>e.seq??0));
+  const targetIds=new Set(targets.map(e=>e.id));
   // Only locally captured messages in this group can nominate a person. Neither a
   // rendered nickname nor the author claimed inside a forward identifies one.
   const mentioned=new Map(),referencedQQ=new Set();
@@ -61,7 +92,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   const incremental=Boolean(checkpoint?.sessionId&&checkpoint.memoryHash&&checkpoint.seq>0&&!refresh);
   const bridgeIds=new Set(allRows.slice(-6).map(e=>e.id));
   const rows=incremental?allRows.filter(e=>e.seq>checkpoint.seq||bridgeIds.has(e.id)):allRows;
-  const makeRow=(e,i)=>({id:e.id,qq:e.qq,nickname:e.nickname??(e.qq===store.botQQ?store.botName??'':''),time:new Date(e.at).toLocaleTimeString('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'}),text:e.text.slice(0,i>=rows.length-8?450:180),
+  const makeRow=(e,i)=>({id:e.id,qq:e.qq,nickname:e.nickname??(e.qq===store.botQQ?store.botName??'':''),time:new Date(e.at).toLocaleTimeString('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'}),text:historyExcerpt(e.text,targetIds.has(e.id)||i>=rows.length-8?450:180),
     ...(e.mentions?.length?{mentions:e.mentions}:{}),
     ...(e.channel==='browser'?{channel:'browser'}:{}),
     ...(e.replyToMessageId&&byMessageId.has(e.replyToMessageId)?{replyTo:byMessageId.get(e.replyToMessageId).id}:{})});
@@ -70,7 +101,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   const restored=continuity?.recoverSources(key,[...focusIds].filter(id=>!recent.some(e=>e.id===id)),{cutoff:topicOptions.cutoff,botQQ:store.botQQ})??[];
   const focused=[...tail,...restored].filter(e=>automatic(e)&&focusIds.has(e.id)&&!currentIds.has(e.id)&&!rows.some(r=>r.id===e.id)).slice(-4);
   const automaticQuotes=[...focused,...eventSources.filter(automatic)];
-  const candidates=boundary?[...automaticQuotes,...targets]:[...targets,...automaticQuotes];
+  const candidates=[...automaticQuotes,...targets];
   const quoted=[...new Map(candidates.filter(t=>!rows.some(e=>e.id===t.id)&&!currentIds.has(t.id)).map(t=>[t.id,t])).values()].slice(-4);
   const oldExplicit=quoted.filter(t=>boundary&&(!automatic(t)||!Number.isSafeInteger(t.seq))).map(t=>t.id);
   const notSelected=new Set();
@@ -87,12 +118,14 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   }).map(({term,kind,meaning,scene,status})=>({
     term,kind,meaning,scene,status:status==='confirmed'?'同群多位成员有此用法':'暂定，不能当作已知含义'
   })):[];
+  const directQuery=currentSources.filter(e=>e&&e.qq!==store.botQQ&&!isForwarded(e)).map(directText).join('\n');
+  const materialQuery=ordinaryReply&&includeSelfMaterials?localMaterialQuery(directQuery,source,targets,tail,e=>
+    automatic(e)&&!store.corrections?.unavailable&&!store.corrections?.history?.(key,e)):undefined;
   const visible={scope:key,self:store.botQQ,current:source?{id:source.id,qq:source.qq,nickname:source.nickname,...(mentioned.size?{mentionsByMessage:Object.fromEntries(mentioned)}:{}),...(currentSources.length>1?{ids:[...currentIds],...(targets.length?{replyToByMessage:Object.fromEntries(currentSources.filter(e=>targetFor(e)).map(e=>[e.id,targetFor(e).id]))}:{})}:{}),...(target?{replyTo:target.id}:{})}:null,
     ...(refresh?memory:{memoryUnchanged:true,...(memory.corrections?.length?{corrections:memory.corrections}:{}),...(memory.correctionStatus?{correctionStatus:memory.correctionStatus}:{})}),
-    quoted:quoted.map(t=>makeRow(t,rows.length)),...(oldExplicit.length?{用户本轮所引旧原话:oldExplicit}:{}),recent:rows.map(makeRow),...(continuity?.enabled()!==false&&continuity?{social:continuity.view(key,source?.qq,{...topicOptions,includeSelfMaterials,agreements:ordinaryReply,onUnselected:field=>notSelected.add(field)})}:{}),...(sharedExperiences.length?{sharedExperiences}:{}),...(relationshipImpressions.length?{relationshipImpressions}:{})};
+    quoted:quoted.map(t=>makeRow(t,rows.length)),...(oldExplicit.length?{用户本轮所引旧原话:oldExplicit}:{}),recent:rows.map(makeRow),...(continuity?.enabled()!==false&&continuity?{social:continuity.view(key,source?.qq,{...topicOptions,includeSelfMaterials,materialQuery,agreements:ordinaryReply,onUnselected:field=>notSelected.add(field)})}:{}),...(sharedExperiences.length?{sharedExperiences}:{}),...(relationshipImpressions.length?{relationshipImpressions}:{})};
   if(ordinaryReply&&curiosity.length)visible.curiosity=curiosity.slice(0,1);
   if(groupCulture.length)visible.groupCulture=groupCulture;
-  const directQuery=currentSources.filter(e=>e&&e.qq!==store.botQQ&&!isForwarded(e)).map(directText).join('\n');
   const [wording]=ordinaryReply&&speechHabits?speechHabits.select(key,{query:directQuery,cutoff,turnId:source.id,understanding:cultureUnderstanding}):[];
   let cultureHint='',permitWording=Boolean(wording&&!wording.understandingOnly);
   if(ordinaryReply&&cultureUnderstanding){
@@ -117,6 +150,10 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   };
   const attachedFields=()=>[...learningContextFields(visible.social),...(visible.sharedExperiences?.length?['episode']:[]),...(visible.relationshipImpressions?.length?['relationship']:[]),...(visible.curiosity?.length?['curiosity']:[]),...(visible.groupCulture?.length?['group_culture']:[])];
   const learningBefore=attachedFields();let value=encode(),socialReduced=false;
+  const dropBridgeRow=()=>{
+    const index=visible.recent.findIndex(e=>!targetIds.has(e.id));
+    visible.recent.splice(index<0?0:index,1);
+  };
   // The host may cite the routing JSON as memory during compaction. Keep
   // temporary wording outside that line and charge its entire hint to this turn.
   let wordingHint=visible.optionalWording?'\n[本轮可选说法] '+JSON.stringify(visible.optionalWording)
@@ -129,17 +166,17 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     // This reduction can still leave a long, valid topic above 1100 chars.
     // Apply it once, then continue the original stronger budget reductions.
     if(!socialReduced&&visible.social&&JSON.stringify(visible.social).length>1100){socialReduced=true;visible.social.experiences=[];visible.social.opinions=[];visible.social.topics=visible.social.topics.slice(0,1).map(t=>({...t,...(t.discussion?{discussion:trimDiscussion(t.discussion)}:{})}));visible.social.concerns=visible.social.concerns.slice(0,1);visible.social.recentExpression=[];if(JSON.stringify(visible.social).length>1100)visible.social={topics:visible.social.topics,habits:visible.social.habits};}
-    else if(visible.recent.length>16)visible.recent.shift();
+    else if(visible.recent.length>16)dropBridgeRow();
     else if(visible.facts?.length>1)visible.facts.pop();
     else if(visible.people?.length>2)visible.people.pop();
     else if(visible.people?.some(p=>p.global.length>1)){const p=[...visible.people].reverse().find(p=>p.global.length>1);p.global.pop();}
     else if(visible.summary?.length>200)visible.summary=recentSummary(visible.summary,200);
-    else if(visible.recent.some(e=>e.text.length>140)){const e=visible.recent.find(e=>e.text.length>140);e.text=e.text.slice(0,140);}
+    else if(visible.recent.some(e=>e.text.length>140)){const e=visible.recent.find(e=>e.text.length>140);e.text=historyExcerpt(e.text,140);}
     else if(visible.people?.some(p=>p.claims.length)){visible.people.find(p=>p.claims.length).claims.pop();}
     else if(visible.relationshipImpressions?.length>1)visible.relationshipImpressions.pop();
     else if(visible.sharedExperiences?.length>1)visible.sharedExperiences.pop();
     else if(visible.groupCulture?.length>1)visible.groupCulture.pop();
-    else if(visible.recent.length>6)visible.recent.shift();
+    else if(visible.recent.length>6)dropBridgeRow();
     else if(visible.groupCulture)delete visible.groupCulture;
     else if(visible.curiosity)delete visible.curiosity;
     else if(visible.relationshipImpressions)delete visible.relationshipImpressions;
@@ -147,10 +184,11 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     else if(visible.facts?.length)visible.facts.pop();
     else if(visible.people?.length>1)visible.people.pop();
     else if(visible.summary)visible.summary='';
-    else if(visible.recent.length)visible.recent.shift();
+    else if(visible.recent.some(e=>!targetIds.has(e.id)))dropBridgeRow();
     else if(visible.sharedExperiences)delete visible.sharedExperiences;
-    else if(visible.quoted.some(e=>e.text.length>140)){const e=visible.quoted.find(e=>e.text.length>140);e.text=e.text.slice(0,140);}
+    else if(visible.quoted.some(e=>e.text.length>140)){const e=visible.quoted.find(e=>e.text.length>140);e.text=historyExcerpt(e.text,140);}
     else if(visible.social)delete visible.social;
+    else if(visible.recent.length)dropBridgeRow();
     else break;
     value=encode();
   }

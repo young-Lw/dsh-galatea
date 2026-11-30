@@ -1,6 +1,6 @@
 {
   "name": "galatea-preview-host",
-  "version": "1.70.16",
+  "version": "1.70.17",
   "private": true,
   "dependencies": {
     "@deepseek-ai/dsh": "0.2.1-rc.2",
