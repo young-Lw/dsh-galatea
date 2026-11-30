@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.15-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.15-preview.1/SHA256SUMS.txt)　·　[1.70.15 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.15-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.16-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.16-preview.1/SHA256SUMS.txt)　·　[1.70.16 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.16-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**
 
@@ -40,6 +40,8 @@ Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识�
 **熟起来以后，你可以直接告诉她怎么陪你。** 比如「今天就想吐槽，先别急着给我出主意」。在 **「关系与画像」** 选中自己，能看她记下了哪些相处偏好。口味或分寸变了，也可以亲口更正。她按 QQ 号认人，私聊原话留在原会话。
 
 **你可以问她「那你喜欢哪种？」** 在 **「兴趣与好奇」** 能看到她最近在意什么、为什么喜欢、还有哪件事没弄明白。等她对一部作品积累了自己的看法，即使你的选择不同，也有东西可以聊。想让她偶尔在空闲日程里读点东西，可以在同一页打开「空闲时阅读公开论坛」，保存后给她一个想了解的公开话题。
+
+**群里偶尔有只有自己人才懂的梗。** 你可以让她先听懂，等有人开玩笑时再接一句。她也能从朋友说过的话、亲自读到的公开内容里学一点口气。[让她学会接梗](docs/CHAT_STYLE_LEARNING.md)
 
 **偶尔也让她先找你。** 初装时主动发言关闭。想收到她的近况，在 **「全局设置」** 打开 **「允许主动交流」** 并保存，再到 **「主动与群聊」** 打开并保存 **「按时段主动分享」**。选中你的私聊，勾选允许主动开口，点 **「保存这个对象」**。一件刚做完的小事可以给她一个分享的理由，心情和精力也会影响她愿不愿开口。你可以给她设静默时段，也可以单独调某个群的开口机会。
 

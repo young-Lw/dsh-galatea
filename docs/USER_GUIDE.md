@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.15**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.16**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -12,8 +12,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.15
-Set-Location .\Galatea-1.70.15
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.16
+Set-Location .\Galatea-1.70.16
 ```
 
 ## 2. 初始化自己的角色
@@ -78,6 +78,8 @@ node .\console\server.mjs
 4. 私聊和群聊的常用画像、偏好和关系可按授权与同一 QQ 对应；私聊原文保留在原会话。可在「话题与记忆」检查依据，在「主动与群聊」调整主动交流。语音、群文件和空间动态等额外能力取决于协议端实现。
 
 ## 5. 使用控制台
+
+想让角色学朋友说话，又担心她在不合适的时候玩梗，可以从「角色与称呼 → 说话的小习惯」开始。[群内用语、公开阅读和口头习惯的设置](CHAT_STYLE_LEARNING.md)
 
 | 场景 | 操作与结果 |
 | --- | --- |

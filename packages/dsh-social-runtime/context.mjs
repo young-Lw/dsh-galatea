@@ -94,7 +94,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   if(groupCulture.length)visible.groupCulture=groupCulture;
   const directQuery=currentSources.filter(e=>e&&e.qq!==store.botQQ&&!isForwarded(e)).map(directText).join('\n');
   const [wording]=ordinaryReply&&speechHabits?speechHabits.select(key,{query:directQuery,cutoff,turnId:source.id,understanding:cultureUnderstanding}):[];
-  let cultureHint='',permitWording=Boolean(wording);
+  let cultureHint='',permitWording=Boolean(wording&&!wording.understandingOnly);
   if(ordinaryReply&&cultureUnderstanding){
     const localRows=new Map(tail.map(e=>[e.id,e]));
     const direct=currentSources.every(e=>e.qq===source.qq&&localRows.get(e.id)?.qq===e.qq&&e.channel==='qq'&&!isForwarded(e)&&!e.private&&!e.confidential&&automatic(e));
@@ -120,7 +120,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   // The host may cite the routing JSON as memory during compaction. Keep
   // temporary wording outside that line and charge its entire hint to this turn.
   let wordingHint=visible.optionalWording?'\n[本轮可选说法] '+JSON.stringify(visible.optionalWording)
-    +'\noptionalWording 是可选说法。仅在贴合角色卡、已保存的说话偏好、本轮感受和场合时自然借用；自称、称呼和正式任务按原设定。':'';
+    +'\noptionalWording 是可选说法。use 是原话在那个场合的用意。贴合角色卡、已保存的说话偏好和眼前的事时，可以用自己的话接，也可以顺口借用。自称、称呼和正式任务按原设定。':'';
   if(wordingHint && value.length+wordingHint.length>maxChars){
     delete visible.optionalWording;
     wordingHint='';
