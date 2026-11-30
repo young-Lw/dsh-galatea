@@ -85,9 +85,9 @@ export class Psyche{
   }
   cueFor(qq){const r=this.data.reactions[qq];return r?.until>this.now()?r.cue:'';}
   snapshot(life,now=this.now()){return{...moodSnapshot(this.data,life.snapshot(now),now,this.lifeProfile),...(this.selfMemory?{interests:this.selfMemory.rank().slice(0,3).map(v=>({name:v.topic,weight:v.weight}))}:{})};}
-  compact(life,{force=false,now=this.now()}={}){
+  compact(life,{force=false,now=this.now(),includeInterests=true}={}){
     this.sync(life,now);const mood=this.snapshot(life,now);if(!force&&Math.abs(mood.valence)<.15)return '';
-    const interests=this.interests();
+    const interests=includeInterests?this.interests():[];
     return`心情${mood.feeling}${mood.mealFeeling?'，正在'+mood.mealFeeling:''}，会自然消退${interests.length?'；最近更有兴趣：'+interests.join('、'):''}。不必向别人播报这些规则。`;
   }
   publicMoment(life,now=this.now()){

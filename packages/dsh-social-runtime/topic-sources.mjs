@@ -35,6 +35,13 @@ export function readTopicSource(root,key,receipt,{cutoff=Infinity,includeSourceV
  }catch{return null;}finally{if(fd!==undefined)fs.closeSync(fd);}
 }
 export function topicTerms(text){const words=String(text??'').toLowerCase().match(/[a-z0-9_]{2,}|[\u4e00-\u9fff]{2,}/g)??[];return [...new Set(words.flatMap(w=>/[\u4e00-\u9fff]/.test(w)?Array.from({length:w.length-1},(_,i)=>w.slice(i,i+2)):[w]))].slice(0,60);}
+export function topicMatcher(query){
+ const text=String(query??'').normalize('NFKC').toLowerCase(),terms=new Set(topicTerms(text));
+ return topic=>{
+  const title=String(topic??'').trim().normalize('NFKC').toLowerCase();
+  return title.length>=2&&(text.includes(title)||topicTerms(title).filter(term=>terms.has(term)).length>=2);
+ };
+}
 export function rankTopics(topics,{query='',qq,replyToId,now=Date.now(),retentionDays=7,cutoff=Infinity}={}){
  const words=topicTerms(query),score=t=>{const text=t.topic+' '+(t.question??'');return(replyToId&&t.anchors.includes(replyToId)?100:0)+words.reduce((n,w)=>n+(text.toLowerCase().includes(w)?8:0),0)+((t.participants??[t.qq]).includes(qq)?2:0)+(t.question?1:0)+Math.max(0,1-(now-t.at)/86400000);};
  return topics.filter(t=>!['resolved','dropped'].includes(t.status)||replyToId&&t.anchors.includes(replyToId)||words.some(w=>(t.topic+' '+(t.result??'')).toLowerCase().includes(w))).filter(t=>now>=t.at&&now-t.at<retentionDays*86400000&&(t.through??0)<=cutoff).map(t=>({t,score:score(t)})).sort((a,b)=>b.score-a.score||b.t.at-a.t.at).slice(0,2).map(x=>x.t);

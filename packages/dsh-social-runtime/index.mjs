@@ -433,7 +433,7 @@ export class SocialRuntime {
     this.inboundContent=new InboundContent({conn:bridge.opts.conn,selfId:cfg.botQQ});this.forwardMedia=new WeakMap();
     this.actions=new SocialActions({adminRoot:cfg.adminRoot,botQQ:cfg.botQQ,ownerQQ:cfg.ownerQQ,life:this.life,psyche:this.psyche,conn:bridge.opts.conn,config:cfg.socialActions??{}});
     this.extractions = new Map(); this.extractionTimers = new Map(); this.extractionAttempts = new Map(); this.closed = false;
-    this.health = { version: '1.70.16', startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
+    this.health = { version: '1.70.17', startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
       turns: 0, memoryUpdates: 0, memoryFailures: 0, memoryOmissions: 0, memoryExtractionRequests: 0, memoryExtractionFailures: 0, blockedImages: 0, lastError: null, verifiedTools: [] };
     this.expansion=cfg.expansion?.enabled?new SocialExpansion(this):null;
     this.memeLibrary=new MemeLibrary(this);this.memes.library=this.memeLibrary;
@@ -1233,12 +1233,13 @@ export class SocialRuntime {
         if (activity) void this.finishTurn(job.chat,{data:{reason:{kind:'done'}}},{pending,text:frozenReply});
         else { job.chat.buffer=[frozenReply];void this.finishTurn(job.chat,{data:{reason:{kind:'done'}}}); }return;
       }
-      const emotionalHint=job.timing?.urgent?'':job.emotion.enabled?emotionHint(job.emotion):this.psyche.compact(this.life,{force:job.proactive||this.psyche.interested(job.source?.text??'')});
+      const emotionalHint=job.timing?.urgent?'':job.emotion.enabled?emotionHint(job.emotion):this.psyche.compact(this.life,{force:job.proactive||this.psyche.interested(job.source?.text??''),includeInterests:!ordinary});
       const responseHint=timingHint(job.timing);
       const bundle=job.packets?turnBundle(job):null;
       const askedLife=asksLife(job.source?.text,[...botAliases,...lifeAliases],this.life.profile.destinations);
       let selfContext;
-      const selfHint=this.selfMemory?.compact(boundary,projection=>{selfContext=projection;},{includeOpinion:!ownView,opinionInTurn:assembled.perspective?.field==='interest_opinion'});
+      const selfHint=this.selfMemory?.compact(boundary,projection=>{selfContext=projection;},{includeOpinion:!ownView,opinionInTurn:assembled.perspective?.field==='interest_opinion',
+        query:ordinary?sourcesForActions.filter(e=>e&&!isForwarded(e)).map(directText).join('\n'):undefined,videoState:this.video?.data});
       const maintenanceHint=effectToken&&this.continuity?.enabled()
         ? '有明确的本人更正或相处要求才提交对应更新。'
           +(pending.visibleTopics.length?'推进或结束已展示的话题时沿用其ID。':'')

@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import {safePath,atomicJson} from './store.mjs';
 import {directText,isForwarded} from './inbound-content.mjs';
 import{continuityConfig,continuityOn}from'./continuity-controls.mjs';
-import{sourceReceipt,readTopicSource,rankTopics}from'./topic-sources.mjs';
+import{sourceReceipt,readTopicSource,rankTopics,topicMatcher}from'./topic-sources.mjs';
 import{proposeTopic,commitTopic}from'./topic-threads.mjs';
 import{proposeEpisode,commitEpisode,selectEpisodes,episodeOverview}from'./experiences.mjs';
 import{proposeRelationship,commitRelationship,selectRelationshipImpressions,relationshipImpressionOverview}from'./relationship-impressions.mjs';
@@ -283,9 +283,12 @@ export class Continuity{
   const experiences=options.includeSelfMaterials!==false&&this.enabled('lifeExperienceEnabled')
     ? this.data.experiences.filter(e=>now-e.at<7*DAY)
     : [];
-  if(opinions.length>2)options.onUnselected?.('opinion');
-  if(experiences.length>2)options.onUnselected?.('experience');
-  return{topics:topics.filter(t=>this.corrections.rowAllowed(key,{...t,text:t.topic+' '+(t.question??'')+' '+(t.result??'')},t.participants??(qq?[qq]:[]))).map(({id,revision,at,topic,question,status,result,anchors,participants,discussion})=>({id,revision,at,topic,question,status:status??'active',...(result?{result}:{}),anchors,participants,...(discussion?{discussion:discussionProjection(discussion,{root:this.root,key,corrections:this.corrections,cutoff:options.cutoff??Infinity})}:{})})),feedbackPosts:this.feedbackPosts(key,options),concerns,habits:{...habit,at:undefined},feelings:this.enabled('feelingMemoryEnabled')?s.feelings.filter(f=>now-f.at<Math.min(24,3*config.feelingHalfLifeHours)*HOUR).slice(-2).map(f=>({state:labels[f.label],reason:f.reason,strength:+Math.pow(.5,(now-f.at)/(config.feelingHalfLifeHours*HOUR)).toFixed(2)})):[],opinions:opinions.slice(0,2),favoriteMemes:Object.keys(s.favorites??{}).slice(0,2),recentDelivery:this.enabled('styleContinuityEnabled')?this.deliveryView(key,options.boundary).recent:[],recentExpression:this.enabled('styleContinuityEnabled')?expressionStats(options.boundary?s.patterns.filter(r=>r.at>options.boundary.at):s.patterns,qq,{now,hours:config.styleWindowHours}).model:[],experiences:experiences.slice(-2)};
+  const mentioned=typeof options.materialQuery==='string'?topicMatcher(options.materialQuery):null;
+  const relatedOpinions=mentioned?opinions.filter(o=>mentioned(o.topic)):opinions;
+  const relatedExperiences=mentioned?experiences.filter(e=>mentioned(e.title)||mentioned(e.activity)):experiences;
+  if(opinions.length>Math.min(2,relatedOpinions.length))options.onUnselected?.('opinion');
+  if(experiences.length>Math.min(2,relatedExperiences.length))options.onUnselected?.('experience');
+  return{topics:topics.filter(t=>this.corrections.rowAllowed(key,{...t,text:t.topic+' '+(t.question??'')+' '+(t.result??'')},t.participants??(qq?[qq]:[]))).map(({id,revision,at,topic,question,status,result,anchors,participants,discussion})=>({id,revision,at,topic,question,status:status??'active',...(result?{result}:{}),anchors,participants,...(discussion?{discussion:discussionProjection(discussion,{root:this.root,key,corrections:this.corrections,cutoff:options.cutoff??Infinity})}:{})})),feedbackPosts:this.feedbackPosts(key,options),concerns,habits:{...habit,at:undefined},feelings:this.enabled('feelingMemoryEnabled')?s.feelings.filter(f=>now-f.at<Math.min(24,3*config.feelingHalfLifeHours)*HOUR).slice(-2).map(f=>({state:labels[f.label],reason:f.reason,strength:+Math.pow(.5,(now-f.at)/(config.feelingHalfLifeHours*HOUR)).toFixed(2)})):[],opinions:relatedOpinions.slice(0,2),favoriteMemes:Object.keys(s.favorites??{}).slice(0,2),recentDelivery:this.enabled('styleContinuityEnabled')?this.deliveryView(key,options.boundary).recent:[],recentExpression:this.enabled('styleContinuityEnabled')?expressionStats(options.boundary?s.patterns.filter(r=>r.at>options.boundary.at):s.patterns,qq,{now,hours:config.styleWindowHours}).model:[],experiences:relatedExperiences.slice(-2)};
  }
  agreementOverview(key,{qq,boundary,cutoff,query,replyToId}={}){
   if(!this.enabled('followupEnabled'))return [];
