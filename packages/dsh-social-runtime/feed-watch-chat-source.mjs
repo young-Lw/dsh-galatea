@@ -65,19 +65,23 @@ export function watchCreateSource(rt,key,authority,args,readSource,permitsCreate
   const supplied=args.url;
   const {words,request}=authority, local=evidence(words,request);
   let chosen=local, instruction=words, at=authority.src.at, authorized=permitsCreate(words);
-  if (authorized && !local.spaces.size && !local.hasOther && earlier.test(words)) {
+  const pageReference=/(?:网页|页面|报名|预登记)/u.test(words);
+  if (authorized && !local.spaces.size && !local.hasOther && (earlier.test(words)||pageReference)) {
     const prior=previousSource(rt,key,authority,readSource);
     const old=evidence(prior?.words??'',request);
-    if(old.spaces.size && (!old.uidOnly || local.isBili || old.isBili)){
+    if(old.sourceOnly && old.links.length===1 && old.links[0]&&!old.spaces.size){
+      chosen=old;
+    }else if(old.spaces.size && (!old.uidOnly || local.isBili || old.isBili)){
       // An earlier source can identify the author. Do not drop an earlier
       // restriction when the later speaker only changes the time.
       if(/只[看报要收]|仅|截止|截至|为止|等我问/u.test(prior.words))return {status:'selection_needed'};
       chosen=old;
     }
-  } else if (!authorized && local.sourceOnly && local.spaces.size) {
+  } else if (!authorized && local.sourceOnly && (local.spaces.size || local.links.length===1)) {
     const prior=previousSource(rt,key,authority,readSource);
     const old=evidence(prior?.words??'',request);
-    if (old.isBili && !old.spaces.size && prior?.words?.length<=3000 && permitsCreate(prior.words)) {
+    if (!old.spaces.size && !old.links.length && prior?.words?.length<=3000 && permitsCreate(prior.words) &&
+        (local.spaces.size?old.isBili:!old.isBili)) {
       authorized=true;
       instruction=prior.words;
       at=prior.src.at;
@@ -95,7 +99,7 @@ export function watchCreateSource(rt,key,authority,args,readSource,permitsCreate
   }
   if (local.isBili && (local.hasOther && !local.links.every(url=>url && !bilibiliLink(url)) || !local.links.length))
     return {status:'bili_source_needed'};
-  const url=canonicalFeedUrl(supplied);
-  if (!url || !local.links.includes(url) || new Set(local.links).size!==1)return {status:'invalid_url'};
+  const url=supplied===undefined?chosen.links[0]:canonicalFeedUrl(supplied);
+  if (!url || !chosen.links.includes(url) || new Set(chosen.links).size!==1 || /[“「『"][^”」』"]*https?:\/\//iu.test(instruction))return {status:'invalid_url'};
   return {url,words:instruction,at};
 }

@@ -1,4 +1,5 @@
 import {ReminderStore} from '../packages/dsh-social-runtime/reminder-store.mjs';
+import {watchErrorReason} from '../packages/dsh-social-runtime/page-watch.mjs';
 import {FeedWatchStore} from '../packages/dsh-social-runtime/feed-watch-store.mjs';
 import {publicFeedEntryLink} from '../packages/dsh-social-runtime/feed-reader.mjs';
 import {quiet} from '../packages/dsh-social-runtime/proactive.mjs';
@@ -45,7 +46,7 @@ function visibleTask(task, quietHours) {
 function visibleWatch(task) {
   const {id,scope,url,sourceKind,status,revision,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,createdAt,origin,
     nextCheckAt,nextDigestAt,lastCheckAt,lastSuccessAt,lastResult,lastError,endAt,changes,lastDelivery,pendingReviewCount,reviewTitles}=task;
-  return {kind:'watch',id,scope,url,sourceKind,status,revision,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,createdAt,origin,
+  return {kind:'watch',id,scope,url,sourceKind,condition:task.condition,pageState:task.pageState,pageEvidence:task.pageEvidence,failureReason:watchErrorReason(task.lastError),status,revision,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,createdAt,origin,
     nextCheckAt,nextDigestAt,lastCheckAt,lastSuccessAt,lastResult,lastError,endAt,pendingReviewCount,reviewTitles,
     changes:changes.map(item=>{
       const link=publicFeedEntryLink(item.link);
@@ -82,7 +83,7 @@ function checkDestination(root,owner,scope,planner) {
 
 function createTask(root,identity,input,quietHours,planner) {
   const isWatch=input.kind==='watch';
-  const fields=isWatch?['url','mode','intervalMinutes','checkSchedule','schedule','filter','titleContains','endAt']:['text','schedule','deliveryMode','catchUpMinutes'];
+  const fields=isWatch?['url','condition','mode','intervalMinutes','checkSchedule','schedule','filter','titleContains','endAt']:['text','schedule','deliveryMode','catchUpMinutes'];
   if ((!isWatch && input.kind!=='reminder') || !objectWithKeys(input,['action','kind','requestId','scope','wording',...fields]) ||
       typeof input.requestId!=='string' || !requestId.test(input.requestId) ||
       input.wording!==undefined && !validWording(input.wording) ||
@@ -98,8 +99,8 @@ function createTask(root,identity,input,quietHours,planner) {
       if(typeof input.url!=='string')return fail('invalid_input');
       const uid=/^(?:UID\s*[:：]?\s*)?([1-9]\d{0,18})$/iu.exec(input.url.trim());
       const url=uid?'https://space.bilibili.com/'+uid[1]:input.url.trim();
-      const {mode,intervalMinutes=60,checkSchedule,schedule,filter,titleContains,endAt,wording}=input;
-      receipt=new FeedWatchStore(root).create(actor,{url,mode,intervalMinutes,checkSchedule,schedule,filter,titleContains,endAt,wording},source);
+      const {condition,mode,intervalMinutes=60,checkSchedule,schedule,filter,titleContains,endAt,wording}=input;
+      receipt=new FeedWatchStore(root).create(actor,{url,condition,mode,intervalMinutes,checkSchedule,schedule,filter,titleContains,endAt,wording},source);
     }else{
       const {text,schedule,deliveryMode,catchUpMinutes,wording}=input;
       receipt=new ReminderStore(root).create(actor,{text,schedule,deliveryMode,catchUpMinutes,wording},source);

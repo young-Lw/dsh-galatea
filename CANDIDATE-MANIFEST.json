@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.20",
+  "packageVersion": "1.70.21",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "97c3a60994e3c017585e71a67bd9697415411ae72d84b84d0e92488951819235",
-      "bytes": 9937
+      "sha256": "24fc9b3dd2ecce84d9bd11906fe473d144b9a5554bd24e122e495a79fd93072e",
+      "bytes": 10012
     },
     {
       "path": "config/asr.example.json",
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "a76c5fde388bfa3fc52d854ccff012a00198f500875f8d005a2cc01f9f51c58e",
+      "sha256": "152c2365f2c9f97cdd2a804325baa37acc479e2e244d2c905c13db3cb8cb04b3",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "68f304b08d7d5e9e29f9efae432c9fa4668af71f6954d09cf352cc29d525bebc",
+      "sha256": "98249c0fb0dcbe59967ab53a713993ec84ec69a55191548d13c2aed9211b1057",
       "bytes": 162
     },
     {
@@ -296,8 +296,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "4400b4ce9bc5a6574346664fd1225da060c4fe55f31fd5e132964d1d45c13f40",
-      "bytes": 72316
+      "sha256": "19b625a0bde4b328e02b932105f3502b1a82323dc26a25b9dbca00abe988767c",
+      "bytes": 72571
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -381,8 +381,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "a03ad2e36b4736d5771a65b243fc0b4ae6100a6b647fa769caba1ef8357147c7",
-      "bytes": 88574
+      "sha256": "f4a91daf7f42f0418c2793dd52d1a49dfe9f75fabc520e7913fbf8d7b7ce45c6",
+      "bytes": 89056
     },
     {
       "path": "console/public/jukebox.css",
@@ -441,8 +441,8 @@
     },
     {
       "path": "console/public/planner.js",
-      "sha256": "79a6757a5a6290deca2c05dab2de9bd714784dae45326b03c6bdc12f439f0e37",
-      "bytes": 24940
+      "sha256": "79ecc31473a61639dc67995348ffb5bcbdfc1d17fa94b0d340ee4e3ccba8f019",
+      "bytes": 25271
     },
     {
       "path": "console/public/qzone.js",
@@ -451,8 +451,8 @@
     },
     {
       "path": "console/public/reminders.js",
-      "sha256": "65d3dad2df30e5940c5fbd447c5b5240bdc427013a4baf6442d57e3f9d4704d0",
-      "bytes": 20287
+      "sha256": "b0cce42b329d9297b90b171c59d91f8de21ffbe8db34bb39269c26ef7661fa54",
+      "bytes": 20903
     },
     {
       "path": "console/public/song-audio.js",
@@ -521,8 +521,8 @@
     },
     {
       "path": "console/reminders.mjs",
-      "sha256": "0c16b11ff15803c94376d95bcb53603677e488d422c36f12ebc1737e5c4033b9",
-      "bytes": 10316
+      "sha256": "5aa45ff1b41abe1b08822c29c20cf9363208643a91d0a9ac23cc1472f9917eb0",
+      "bytes": 10556
     },
     {
       "path": "console/seed-readiness.mjs",
@@ -601,8 +601,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "5bcb07546469901fc9c55d7c123a22d752c8c7915b3d455f03bf8da78b23c113",
-      "bytes": 95688
+      "sha256": "ec3c895628f46a5586a516bb0e68430c46ee9fd62481f5c6ae0c52f0032426c2",
+      "bytes": 95817
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -616,8 +616,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "5784ec6070d6c7948603e9cf2beb70e8b152018c915d99261c9e4c078c6febc8",
-      "bytes": 13033
+      "sha256": "9f9c1662f29dceef1a3e51dd984cbe9d6e13e1175a4d5faa5d61e420e35750a7",
+      "bytes": 13611
     },
     {
       "path": "integrations/browser-share/extension/background.mjs",
@@ -981,28 +981,28 @@
     },
     {
       "path": "packages/dsh-social-runtime/feed-reader.mjs",
-      "sha256": "05e55c954250a478653587edfde54881d58c370f9a64daf77c0ab363130f7608",
-      "bytes": 9526
+      "sha256": "37711b7806c40ecb075898a8ca9ef274360fabdbfb39e6b264a598f7764621dc",
+      "bytes": 10189
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-chat-source.mjs",
-      "sha256": "5245674229642baf27e58500f7426bc380a8749426539107b7516f00b861fdd4",
-      "bytes": 6247
+      "sha256": "dfb7599816cf913a1b56278486026a36b1274404bb98c3c64144d7669e804e39",
+      "bytes": 6634
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-store.mjs",
-      "sha256": "ec90218dfafb5902952269befd42f964791ddd1ac73d6e3cd9844568fcdc9b17",
-      "bytes": 29067
+      "sha256": "1ffbff4d028b4b8db254b1093f8e9f362c15c6fa17ef6f7b7f294f50de3d9a8d",
+      "bytes": 31613
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-tool.mjs",
-      "sha256": "f3a0527643feee4c28e64c016c8e374d901eba3756b202b97faf8fdf90b762f4",
-      "bytes": 20630
+      "sha256": "7fce0684ea77de6731a101c18de3aa964c12fc9fc516769b55fdb7a40c3dc4e6",
+      "bytes": 24627
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-worker.mjs",
-      "sha256": "34fab3ed1b7663d980e2903f52ad671c08686b708a3936c4400917aa2641c8dc",
-      "bytes": 2593
+      "sha256": "7071d813838f2de9ed2891620f5d541973017b4755b80b28702cce228fdab906",
+      "bytes": 2624
     },
     {
       "path": "packages/dsh-social-runtime/feed-xml.mjs",
@@ -1041,8 +1041,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/history-recall.mjs",
-      "sha256": "2be72f686f4828be92a741d6133001792524737dd2f6bbcb8e929f9e1da14e72",
-      "bytes": 15088
+      "sha256": "a0331fd4c83dcd493c516699b9d1b7da0c6bbc5630b0987195fff177b89c8c39",
+      "bytes": 15147
     },
     {
       "path": "packages/dsh-social-runtime/identity.mjs",
@@ -1246,8 +1246,13 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "789a1d38eb007fd0f14fe2e4ab91d99e1c318d4d93d5d95334c68736afee9858",
-      "bytes": 4753
+      "sha256": "0e24481d9d2c58de9a092c2b68c9171d4291cad7d50c2d91d43bb9a60fba2b35",
+      "bytes": 4775
+    },
+    {
+      "path": "packages/dsh-social-runtime/page-watch.mjs",
+      "sha256": "9f536b0d23b66f368f0eebc132dc4d5bfb49c0efbdb8fccbf93c19e56e2eca90",
+      "bytes": 4736
     },
     {
       "path": "packages/dsh-social-runtime/planner-voice.mjs",
@@ -1271,8 +1276,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/prompts.mjs",
-      "sha256": "df9844be34c58db74928e7f8bd0c125254c11316a7ad4f3cb716f098571133f9",
-      "bytes": 8952
+      "sha256": "0e7df23dd2ce95becd1a8dfff9b6cda41c968b0d000293205c420ebd3ba7fecd",
+      "bytes": 9630
     },
     {
       "path": "packages/dsh-social-runtime/psyche.mjs",
@@ -1331,8 +1336,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/reminder-delivery.mjs",
-      "sha256": "de79cdb8d584b70bbefc8858d4ed4a5ded587fe97db30b6f6565f5d29e69ea94",
-      "bytes": 9823
+      "sha256": "a1f18a0081d65a6765e386d9fdb16c618cb841f1e210851050a3b70bc63b9e5b",
+      "bytes": 9859
     },
     {
       "path": "packages/dsh-social-runtime/reminder-schedule.mjs",
@@ -1531,8 +1536,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/web-content.mjs",
-      "sha256": "cd79ed14416f7617f31af75e263a80b41e1fa6ff078db8c0a1f3979590bb34ba",
-      "bytes": 29151
+      "sha256": "c240e03c1d06598f3f3232566ed52e41b719f179ef37066e7e634facc6386938",
+      "bytes": 29485
     },
     {
       "path": "packages/dsh-social-runtime/web.mjs",

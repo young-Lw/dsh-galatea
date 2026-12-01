@@ -52,7 +52,7 @@ export class FeedWatchWorker {
       let result;
       try {
         result=await this.reader.read(task.url,{scope:task.scope,turnId:'feed-'+claim.token,
-          notBefore:claim.readAfter??task.notBefore,signal:this.controller.signal,isCurrent:current});
+          notBefore:claim.readAfter??task.notBefore,condition:task.condition??null,signal:this.controller.signal,isCurrent:current});
       } catch (error) {
         result={error:error?.code || 'unavailable'};
       } finally { this.controller=null; }

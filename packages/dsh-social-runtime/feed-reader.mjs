@@ -3,6 +3,7 @@ import {canonicalReadingUrl,officialFetch} from './web.mjs';
 import {WEB_RESPONSE_BYTES} from './web-content.mjs';
 import {feedXml,elements,nodeText} from './feed-xml.mjs';
 import {biliUploadRequest,canonicalBiliSpace,parseBiliUploads} from './bili-upload-reader.mjs';
+import {observePage,validPageCondition} from './page-watch.mjs';
 
 const ATOM='http://www.w3.org/2005/Atom';
 const CONTENT='http://purl.org/rss/1.0/modules/content/';
@@ -111,16 +112,18 @@ export class FeedReader {
     this.web=web;this.now=now;this.fetchPage=fetchPage;
     this.cache=new Map();this.pending=new Map();
   }
-  async read(raw,{scope,turnId,notBefore=0,signal,isCurrent=()=>true}={}) {
+  async read(raw,{scope,turnId,notBefore=0,signal,isCurrent=()=>true,condition=null}={}) {
     current(signal,isCurrent);
     const url=canonicalFeedUrl(raw);
     if(!url || !/^(?:private|group):[1-9]\d{4,14}$/u.test(scope) || !turnId || !Number.isFinite(notBefore))fail('invalid_source');
-    const now=this.now(),cached=this.cache.get(url);
+    if(condition!==null && (!validPageCondition(condition)||canonicalBiliSpace(url)))fail('invalid_source');
+    const key=condition?JSON.stringify([url,condition.kind,condition.text??'']):url;
+    const now=this.now(),cached=this.cache.get(key);
     if(cached && cached.fetchedAt>=notBefore && now>=cached.fetchedAt && now-cached.fetchedAt<5*MINUTE){
       this.web.stats.cacheHits++;
       return {...structuredClone(cached),cached:true};
     }
-    const active=this.pending.get(url);
+    const active=this.pending.get(key);
     if(active && active.at>=notBefore && active.at<=now) {
       const result=await active.promise;
       current(signal,isCurrent);
@@ -133,30 +136,33 @@ export class FeedReader {
     try{this.web.take(scope,turnId,'fetch');}catch{fail('budget');}
     this.web.stats.fetchRequests++;
     const job={at:now};
-    job.promise=this.download(url,now,signal,isCurrent);
-    this.pending.set(url,job);
+    job.promise=this.download(url,now,signal,isCurrent,condition);
+    this.pending.set(key,job);
     try{
       const result=await job.promise;
       current(signal,isCurrent);
-      if((this.cache.get(url)?.fetchedAt??-Infinity)<=now) {
-        this.cache.delete(url);this.cache.set(url,result);
+      if((this.cache.get(key)?.fetchedAt??-Infinity)<=now) {
+        this.cache.delete(key);this.cache.set(key,result);
         while(this.cache.size>16)this.cache.delete(this.cache.keys().next().value);
       }
       return {...structuredClone(result),cached:false};
-    }finally{if(this.pending.get(url)===job)this.pending.delete(url);}
+    }finally{if(this.pending.get(key)===job)this.pending.delete(key);}
   }
-  async download(url,fetchedAt,signal,isCurrent) {
+  async download(url,fetchedAt,signal,isCurrent,condition) {
     const controller=new AbortController();this.web.controllers.add(controller);
     try{
       const bounded=AbortSignal.any([controller.signal,AbortSignal.timeout(15000),...(signal?[signal]:[])]);
       const space=canonicalBiliSpace(url);
       const page=await this.fetchPage(space?biliUploadRequest(space):url,bounded);
       current(signal,isCurrent);
-      const result=space?parseBiliUploads(page,space):parseFeed(page,url);
+      if(condition && (!canonicalFeedUrl(page?.url)||new URL(page.url).origin!==new URL(url).origin))fail('invalid_source');
+      const result=condition?{sourceUrl:url,format:'page',condition,observation:observePage(page,condition)}:
+        space?parseBiliUploads(page,space):parseFeed(page,url);
       this.web.stats.fetchSuccess++;
       return {...result,fetchedAt};
     }catch(error){
       this.web.stats.failures++;
+      if(condition && (/^http_[45]\d\d$/u.test(error?.code)||['condition_unknown','condition_conflict'].includes(error?.code)))fail(error.code);
       if(['http','too_large','unreadable','source_conflict','access_revoked','invalid_source','proxy_route','platform_restricted'].includes(error?.code))fail(error.code);
       if(['WEB_REDIRECT_BLOCKED','WEB_BLOCKED_URL','WEB_TARGET_BLOCKED','WEB_INVALID_URL'].includes(error.code))fail('invalid_source');
       if(error.code==='WEB_FETCH_TOO_LARGE')fail('too_large');

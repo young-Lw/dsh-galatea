@@ -3,6 +3,7 @@ import {ReminderStore} from './reminder-store.mjs';
 import {normalizeReminderSchedule,reminderOccurrence} from './reminder-schedule.mjs';
 import {canonicalFeedUrl,publicFeedEntryLink} from './feed-reader.mjs';
 import {canonicalBiliSpace} from './bili-upload-reader.mjs';
+import {pageConditionLabel,validPageCondition} from './page-watch.mjs';
 
 const MIN=60_000, DAY=1440*MIN, LEASE=2*MIN, UNKNOWN_AFTER=5*MIN;
 const QQ=/^[1-9]\d{4,14}$/, ID=/^fw_[0-9a-f]{20}$/;
@@ -43,10 +44,11 @@ const schemaReady=db=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='tabl
 const changeFields='kind,title,link,decision,at';
 function view(db,account,row,now) {
   if(!row)return null;
-  const {checkToken,sourceId,claimedAt,dormant,baseline,...task}=row;
+  const {checkToken,sourceId,claimedAt,dormant,baseline,conditionSpec,...task}=row;
   task.account=account;
   task.origin=sourceId.startsWith('planner:')?'planner':'conversation';
-  task.sourceKind=canonicalBiliSpace(row.url)?'bili_uploads':'feed';
+  task.condition=conditionSpec?JSON.parse(conditionSpec):null;
+  task.sourceKind=task.condition?'page':canonicalBiliSpace(row.url)?'bili_uploads':'feed';
   task.schedule=row.schedule?JSON.parse(row.schedule):null;
   task.checkSchedule=row.checkSchedule?JSON.parse(row.checkSchedule):null;
   if(task.endAt!==null && task.endAt<=now && ['active','paused'].includes(task.status)){
@@ -70,7 +72,10 @@ function spec(input,now) {
   let url;
   try{url=canonicalBiliSpace(input.url) || canonicalFeedUrl(input.url);}catch{return null;}
   if(!url)return null;
-  return {url,mode:input.mode,filter:input.filter??'all',titleContains:(input.titleContains??'').trim(),
+  const condition=input.condition??null;
+  if(condition!==null && (!validPageCondition(condition)||canonicalBiliSpace(url)||input.filter==='stable'||input.titleContains))return null;
+  const conditionSpec=condition?JSON.stringify(condition.kind==='text'?{kind:'text',text:condition.text}:{kind:'registration'}):null;
+  return {url,conditionSpec,mode:input.mode,filter:input.filter??'all',titleContains:(input.titleContains??'').trim(),
     intervalMinutes:input.intervalMinutes,schedule:schedule||null,checkSchedule,endAt:input.endAt??null,wording:(input.wording??'').trim()};
 }
 function nextCheck(row,now,intervalMs) {
@@ -139,6 +144,8 @@ export class FeedWatchStore {
     db.exec(schema);
     if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='checkSchedule'").get())
       db.exec('ALTER TABLE fw_tasks ADD COLUMN checkSchedule TEXT');
+    if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='conditionSpec'").get())
+      db.exec('ALTER TABLE fw_tasks ADD COLUMN conditionSpec TEXT; ALTER TABLE fw_tasks ADD COLUMN pageState TEXT; ALTER TABLE fw_tasks ADD COLUMN pageEvidence TEXT');
     return fn(db);
   });}
   list(actor) {
@@ -160,21 +167,24 @@ export class FeedWatchStore {
       if(prior)return {status:'existing',task:view(db,actor.account,prior,now)};
       if(s.checkSchedule && reminderOccurrence(s.checkSchedule,now)===null)return {status:'past_due'};
       sweep(db,now);
-      if(canonicalBiliSpace(s.url)){
+      if(s.conditionSpec){
+        const same=db.prepare("SELECT * FROM fw_tasks WHERE owner=? AND scope=? AND status='active' AND url=? AND conditionSpec=? ORDER BY createdAt,id LIMIT 1").get(actor.owner,actor.scope,s.url,s.conditionSpec);
+        if(same)return {status:'existing',task:view(db,actor.account,same,now)};
+      }else if(canonicalBiliSpace(s.url)){
         // A second request in the same conversation should not announce one
         // upload twice. Different filters, recipients or schedules stay independent.
         const same=db.prepare(`SELECT * FROM fw_tasks WHERE owner=? AND scope=? AND status='active'
-          AND url=? AND mode=? AND filter=? AND titleContains=? AND intervalMinutes=? AND endAt IS ? AND schedule IS ? AND checkSchedule IS ?
+          AND url=? AND mode=? AND filter=? AND titleContains=? AND intervalMinutes=? AND endAt IS ? AND schedule IS ? AND checkSchedule IS ? AND conditionSpec IS ?
           ORDER BY createdAt,id LIMIT 1`).get(actor.owner,actor.scope,s.url,s.mode,s.filter,s.titleContains,s.intervalMinutes,
-            s.endAt,s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null);
+            s.endAt,s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null,s.conditionSpec);
         if(same)return {status:'existing',task:view(db,actor.account,same,now)};
       }
       const limits=db.prepare("SELECT COUNT(*) total,COUNT(CASE WHEN owner=? THEN 1 END) mine FROM fw_tasks WHERE status IN ('active','paused')").get(actor.owner);
       if(limits.total>=128 || limits.mine>=16)return {status:'limit'};
       const id='fw_'+nonce();
-      db.prepare(`INSERT INTO fw_tasks(id,owner,scope,sourceId,createdAt,url,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,wording,endAt,nextCheckAt,nextDigestAt,notBefore)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,actor.owner,actor.scope,sourceId,now,s.url,s.mode,s.filter,s.titleContains,
-        s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null,s.intervalMinutes,s.wording,s.endAt,now,s.schedule?reminderOccurrence(s.schedule,now):null,now);
+      db.prepare(`INSERT INTO fw_tasks(id,owner,scope,sourceId,createdAt,url,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,wording,endAt,nextCheckAt,nextDigestAt,notBefore,conditionSpec)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,actor.owner,actor.scope,sourceId,now,s.url,s.mode,s.filter,s.titleContains,
+        s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null,s.intervalMinutes,s.wording,s.endAt,now,s.schedule?reminderOccurrence(s.schedule,now):null,now,s.conditionSpec);
       return {status:'saved',task:view(db,actor.account,selectRow(db,id),now)};
     });}catch{return {status:'storage_unavailable'};}
   }
@@ -189,7 +199,7 @@ export class FeedWatchStore {
       if(patch.filter==='stable' && canonicalBiliSpace(row.url))return {status:'invalid_input'};
       if(row.revision!==revision)return {status:'stale_revision'};
       if(!['active','paused'].includes(row.status)||action==='resume' && row.status!=='paused'||action==='pause' && row.status!=='active')return {status:'invalid_state'};
-      const merged={...row,schedule:row.schedule?JSON.parse(row.schedule):null,checkSchedule:row.checkSchedule?JSON.parse(row.checkSchedule):null,...patch};
+      const merged={...row,condition:row.conditionSpec?JSON.parse(row.conditionSpec):null,schedule:row.schedule?JSON.parse(row.schedule):null,checkSchedule:row.checkSchedule?JSON.parse(row.checkSchedule):null,...patch};
       if(merged.mode!=='digest' && patch.schedule===undefined)merged.schedule=null;
       const s=spec(merged,now);
       if(!s)return {status:'invalid_input'};
@@ -274,8 +284,21 @@ export class FeedWatchStore {
           !Number.isSafeInteger(result.fetchedAt) || result.fetchedAt<row.notBefore))error='invalid_feed';
       if(result?.cached && (!Number.isFinite(result.fetchedAt) || result.fetchedAt<Math.max(row.notBefore,c.readAfter??0)))error='stale_cache';
       let entries;
+      const condition=row.conditionSpec && JSON.parse(row.conditionSpec), observed=result?.observation;
+      if(!error && condition){
+        if(result?.sourceUrl!==row.url || result?.format!=='page' || condition.kind!==result.condition?.kind ||
+           condition.text!==result.condition?.text || !Number.isFinite(result.fetchedAt) || result.fetchedAt<row.notBefore ||
+           !['waiting','met'].includes(observed?.state) || !clean(observed?.evidence,180)||!observed.evidence)error='invalid_feed';
+        else{
+          // One stable occurrence per commission, independent of wording, URL
+          // decorations or a later oscillation of the website's status.
+          const transition=row.baseline && row.pageState==='waiting' && observed.state==='met';
+          const recorded=db.prepare("SELECT 1 FROM fw_entries WHERE taskId=? LIMIT 1").get(row.id);
+          entries=normalizeEntries(transition&&!recorded?[{id:'condition-met',fingerprint:'met',title:pageConditionLabel(condition)+' · '+observed.evidence,link:row.url}]:[],false);
+        }
+      }
       if(!error){
-        try{entries=normalizeEntries(result?.entries,space);}catch{/* Invalid source metadata is a failed check. */}
+        try{entries??=normalizeEntries(result?.entries,space);}catch{/* Invalid source metadata is a failed check. */}
         if(!entries)error='invalid_feed';
       }
       const insert=[], heads=[], review=[];
@@ -304,7 +327,7 @@ export class FeedWatchStore {
       if(error){
         // Only a fixed short adapter code may enter the user's record.
         const known=['permission','invalid_source','proxy_route','platform_restricted','access_revoked','budget','network','http','unreadable','too_large','source_conflict','invalid_feed','stale_cache','history_limit','unavailable'];
-        const code=known.includes(error)?error:'check_failed';
+        const code=known.includes(error)||condition && (/^http_[45]\d\d$/u.test(error)||['condition_unknown','condition_conflict'].includes(error))?error:'check_failed';
         const failures=Math.min(10,row.failures+1);
         const wait=Math.max(row.intervalMinutes*MIN,Math.min(DAY,row.intervalMinutes*MIN*(2**(failures-1))));
         const revoked=['permission','access_revoked'].includes(code);
@@ -328,6 +351,7 @@ export class FeedWatchStore {
       for(const e of review)saveReview.run(row.id,e.id,e.title);
       const state=!row.baseline?'baseline':added&&revised?'mixed':added?'added':revised?'revised':review.length?'review':'unchanged';
       const notBefore=space && !row.baseline?result.fetchedAt:row.notBefore;
+      if(condition)db.prepare('UPDATE fw_tasks SET pageState=?,pageEvidence=? WHERE id=?').run(observed.state,observed.evidence,row.id);
       db.prepare(`UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL,baseline=1,notBefore=?,checks=checks+1,failures=0,lastCheckAt=?,lastSuccessAt=?,lastError=NULL,lastResult=?,nextCheckAt=? WHERE id=?`)
         .run(notBefore,now,now,state,nextCheck(row,now,row.intervalMinutes*MIN),row.id);
       finishLastCheck(db,row.id);

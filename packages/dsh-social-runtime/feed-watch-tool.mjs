@@ -3,15 +3,17 @@ import { outsideWatchUrls, watchCreateSource } from './feed-watch-chat-source.mj
 import { canonicalBiliSpace } from './bili-upload-reader.mjs';
 import { loadControls } from './controls.mjs';
 import { plannerClarification,savedPlannerReply } from './planner-voice.mjs';
+import {validPageCondition,pageConditionLabel,watchErrorReason} from './page-watch.mjs';
 import { normalizeReminderSchedule, reminderOccurrence, formatReminderTime } from './reminder-schedule.mjs';
 
 const str=(maxLength,description)=>({type:'string',maxLength,description});
 const actions=['create','list','status','reschedule','pause','resume','cancel'];
 const modeNames={changes:'有变化再通知',digest:'定时汇总',query:'仅供查询'};
 const resultNames={pending:'等待首次核查',baseline:'已建立基线',unchanged:'已查无变化',added:'发现新增',revised:'发现条目修订',mixed:'发现新增和修订',failed:'最近检查失败',review:'旧版本重新出现，待核对'};
-export const feedWatchSchema={type:'object',additionalProperties:false,required:['action','evidence'],properties:{
+export const feedWatchSchema={type:'object',description:'feedWatch 是一个对象；action、evidence、condition 都在此对象内。处理本会话本人委托或查询的来源。',additionalProperties:false,required:['action','evidence'],properties:{
   action:{type:'string',enum:actions},evidence:str(40,'当前发言者直接委托或询问的 QQ 消息 ID'),
-  url:str(1800,'本人指定的公开 RSS/Atom 地址或 B 站 UP 空间；明确 B站 UID 或补发空间时可省略，程序核对原消息。不要猜网址。'),
+  url:str(1800,'本人指定的公开订阅、B站空间或要核查状态的网页。对方刚发过链接可省略；没有来源请对方补链接。'),
+  condition:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['registration','text']},text:str(80,'仅 text 使用，逐字摘取本人要等网页出现的整行文字')},description:'网页开放报名用 registration；用户明确指定要等的页面文字用 text。软件订阅及 UP 投稿省略。'},
   biliScope:{type:'string',enum:['uploads','other'],description:'按用户要关注的对象判断。只关心 UP 主公开新投稿填 uploads，含其他内容或附加操作填 other 以便说明。动态页可指作者。'},
   target:str(150,'管理或查询时逐字摘取关注编号或可唯一识别订阅网址的一部分'),
   page:{type:'integer',minimum:1,maximum:100,description:'清单每页 8 项'},
@@ -36,12 +38,19 @@ const intent={
   resume:/恢复|继续(?:查|看|关注|订阅|盯|跟踪)|重新(?:启用|订阅)|resume/iu,
   cancel:/取关|退订|取消|删除|撤销|停止关注|别再(?:盯|关注|查)|unsubscribe|cancel/iu
 };
+const registrationWords=/(?:开放|开通|开始)(?:观众)?(?:报名|预登记|登记|注册)|(?:报名|预登记|注册)(?:通道|入口)?(?:已|一)?(?:开放|开通|开始)/u;
+const literalPageWords=/网页|页面|正文/u;
+const notifyWords=/告诉我|提醒我|通知我|跟我说|叫我/u;
+function pageRequest(words){
+  return notifyWords.test(words)&&(registrationWords.test(words)||literalPageWords.test(words)&&/出现|显示|写着/u.test(words));
+}
 function permitsAction(words,action) {
-  const own=outsideWatchUrls(words).replace(/“[^”]*”|「[^」]*」|"[^"]*"/gu,' ');
-  if (!intent[action])return /关注|订阅|委托|rss|atom|更新|更了(?:什么|啥|没)|有新(?:稿|投稿|视频)|变化|查得怎样|[?？]|fw_[a-f\d]{20}/iu.test(own);
+  const own=outsideWatchUrls(words).replace(/“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"/gu,' ');
+  if (!intent[action])return /报名|展会|网页|页面|打不开|没查到|检查失败|关注|订阅|委托|rss|atom|更新|更了(?:什么|啥|没)|有新(?:稿|投稿|视频)|变化|查得怎样|[?？]|fw_[a-f\d]{20}/iu.test(own);
   const command=action==='create'?own.replace(/订阅源/gu,'来源'):own;
   if (action==='create' && /(?:别|不(?:必|需(?:要)?|想|要|用)|请勿|先别|暂不).{0,12}(?:盯|留意|关注|订阅|跟踪)|(?:举例|假如我说|有人说|他说|她说).{0,16}(?:每次|每当)/u.test(command))return false;
-  if (!intent[action].test(command) || /(?:如何|怎么|能否介绍).{0,10}(?:关注|订阅)|(?:假设|假如我说|举(?:个)?例|有人说|他说|她说|不要|不必|请勿|暂不|不用|不需要|别再?|先别)\s*(?:再|帮我|给我)?(?:.{0,6})(?:关注|订阅|盯|取消|暂停|恢复|改|跟踪)|(?:do not|don't)\s+(?:subscribe|cancel|monitor|pause|resume)/iu.test(own)) {
+  if(action==='create' && pageRequest(command) && /举例|举个例|假设|假如|他说|她说|有人说|不用|不要|不必|请勿|先别|别再/u.test(command))return false;
+  if (!(intent[action].test(command)||action==='create'&&pageRequest(command)) || /(?:如何|怎么|能否介绍).{0,10}(?:关注|订阅)|(?:假设|假如我说|举(?:个)?例|有人说|他说|她说|不要|不必|请勿|暂不|不用|不需要|别再?|先别)\s*(?:再|帮我|给我)?(?:.{0,6})(?:关注|订阅|盯|取消|暂停|恢复|改|跟踪)|(?:do not|don't)\s+(?:subscribe|cancel|monitor|pause|resume)/iu.test(own)) {
     return action==='cancel' && /^(?:请)?别再(?:盯|关注|查)/u.test(own);
   }
   return action!=='create' || !(intent.cancel.test(own)||intent.pause.test(own)||intent.resume.test(own)||
@@ -74,7 +83,7 @@ function readPolicy(a,words,zone,old,sourceAt,biliUploads) {
   } else if (!old) {
     const request=outsideWatchUrls(words);
     if (a.schedule || /(?:每天|每日|每周|定时|定期|集中).{0,18}(?:汇总|汇报|小结)|(?:发|给我|想要).{0,5}(?:汇总|小结)/u.test(request))return null;
-    patch.mode=changesRequested(request) && !modeIntent.query.test(request)?'changes':'query';
+    patch.mode=(changesRequested(request)||pageRequest(request)) && !modeIntent.query.test(request)?'changes':'query';
   }
   if (a.intervalMinutes!==undefined) {
     if(a.checkSchedule)return null;
@@ -127,7 +136,8 @@ function readPolicy(a,words,zone,old,sourceAt,biliUploads) {
 }
 function brief(task) {
   const {id,url,status,mode,intervalMinutes,filter,titleContains,lastCheckAt,lastSuccessAt,lastResult,lastError,scope}=task;
-  return {id,url,sourceKind:task.sourceKind,status,mode:modeNames[mode],schedule:scheduleLabel(task.schedule),checkSchedule:scheduleLabel(task.checkSchedule),intervalMinutes:task.checkSchedule?null:intervalMinutes,filter,
+  const zone=task.checkSchedule?.timeZone??task.schedule?.timeZone??'Asia/Hong_Kong';
+  return {id,url,...(task.condition?{lastAttempt:task.lastCheckAt?formatReminderTime(task.lastCheckAt,zone):null,lastSuccess:task.lastSuccessAt?formatReminderTime(task.lastSuccessAt,zone):null,nextCheck:task.nextCheckAt?formatReminderTime(task.nextCheckAt,zone):null}:{}),sourceKind:task.sourceKind,...(task.condition?{condition:pageConditionLabel(task.condition),lastConfirmedState:task.pageState==='met'?'条件已成立':task.pageState==='waiting'?'条件尚未满足':'尚未取得依据',pageEvidence:task.pageEvidence??null}:{}),failureReason:watchErrorReason(lastError),status,mode:modeNames[mode],schedule:scheduleLabel(task.schedule),checkSchedule:scheduleLabel(task.checkSchedule),intervalMinutes:task.checkSchedule?null:intervalMinutes,filter,
     titleContains,endAt:task.endAt,nextCheckAt:task.nextCheckAt,nextDigestAt:task.nextDigestAt,scope,
     lastCheckAt,lastSuccessAt,lastResult:resultNames[lastResult]??lastResult,lastError,pendingReviewCount:task.pendingReviewCount,reviewTitles:task.reviewTitles,
     lastDelivery:task.lastDelivery?.outcome??null};
@@ -135,14 +145,15 @@ function brief(task) {
 const notes={invalid_input:'这次没改动手账。你想关注哪个来源，怎么提醒你？',invalid_policy:'这次没记上，你希望我什么时候查、发现什么变化再告诉你？',
   not_found:'当前会话中没有找到你的这项关注。',selection_needed:'请指定要操作的关注编号或来源网址。',disabled:'持续关注已在控制台关闭。',
   explicit_request_needed:'这次还没改动关注。你是想接着改上一项，还是想添一项新的？',source_unavailable:'我没对上这次委托的原消息，手账还是原样。',
-  invalid_url:'请提供一个完整的公开 HTTPS 订阅网址，并说明要持续关注它。',storage_unavailable:'关注记录暂时无法核对。',
+  invalid_url:'把要关注的公开 HTTPS 链接发给我吧，可以是报名页、软件发版订阅或 UP 主空间。',storage_unavailable:'关注记录暂时无法核对。',
+  page_condition_needed:'在这个网页上，出现哪一行文字就告诉你？可以直接发完整的状态文案，报名页也可以说「等开放报名」。',
   bili_source_needed:'把这位 UP 主的 B 站空间链接或标明的 UID 发给我，就能指定要关注谁的新视频投稿。',
   bili_uploads_only:'目前能持续关注这位 UP 主公开发布的新视频。你想只关注新投稿吗？',
   bili_filter_unavailable:'UP 投稿列表可以按标题中出现的文字筛选；它没有可供核对的正式版标签。你想用哪个标题条件？',
   stale_revision:'关注刚发生变更，请先查看新安排。',limit:'关注清单已满，请先取消不用的任务。'};
 function operate(rt,key,a,signal,readSource) {
   if (!a || !actions.includes(a.action) || !direct(a.evidence,40))return {status:'invalid_input'};
-  const allowed=['evidence','action',...(a.action==='create'?['url','biliScope','wording',...policyKeys]:a.action==='reschedule'?['target',...policyKeys]:a.action==='list'?['page']:['target'])];
+  const allowed=['evidence','action',...(a.action==='create'?['url','condition','biliScope','wording',...policyKeys]:a.action==='reschedule'?['target',...policyKeys]:a.action==='list'?['page']:['target'])];
   if (Object.keys(a).some(k=>!allowed.includes(k)) || a.target!==undefined&&!direct(a.target,150) ||
       a.biliScope!==undefined&&!['uploads','other'].includes(a.biliScope) || a.page!==undefined&&(!Number.isInteger(a.page)||a.page<1||a.page>100))return {status:'invalid_input'};
   let authority=delegationSource(rt,key,a.evidence,signal,readSource);
@@ -156,6 +167,7 @@ function operate(rt,key,a,signal,readSource) {
   }
   const {pending,actor,request,src}=authority, store=rt.feedWatches;
   let words=authority.words, source;
+  if(a.condition!==undefined&&!validPageCondition(a.condition))return {status:'invalid_policy'};
   if (!store || !words || words.length>3000)return {status:'explicit_request_needed'};
   // A prior failed creation has no row to reschedule. Only a new explicit
   // request about the immediately preceding verified source can create one.
@@ -193,19 +205,33 @@ function operate(rt,key,a,signal,readSource) {
       return {status:'listed',items:rows.slice(start,start+8).map(brief),total:rows.length,page:a.page??1};
     }
     if (a.target && !literal(words,a.target))return {status:'selection_needed'};
+    const mentionsPage=/报名|展会|页面|网页/u.test(words);
+    const asksRegistration=/展会|报名/u.test(words);
+    const pageTarget=t=>t.condition && (asksRegistration?t.condition.kind==='registration':/页面|网页/u.test(words));
     const matches=rows.filter(t=>(reading || ['active','paused'].includes(t.status)) &&
-      (!amendment || t.id===amendment) && (!a.target || t.id===a.target || t.url.includes(a.target)));
+      (!amendment || t.id===amendment) && (!a.target || t.id===a.target || t.url.includes(a.target) || pageTarget(t) && /^(?:这个|那个)?(?:展会|展会报名页|报名页|报名|网页|页面)$/u.test(a.target) || (a.target && t.condition?.text===a.target)) &&
+      (a.target || !reading || !mentionsPage || pageTarget(t)));
     if (matches.length!==1)return {status:matches.length?'selection_needed':'not_found',items:matches.slice(0,8).map(brief)};
     if (!reading && !a.target && !amendment && !/这(?:个|条|项)|刚才那|唯一/u.test(words))return {status:'selection_needed',items:matches.map(brief)};
     old=matches[0];
     if (reading)return {status:'inspected',task:brief(old),changes:old.changes,
-      note:'changes 中的 at 是手账发现变化的时间，作者的发布时间未知。bili_uploads 的条目是视频投稿。核查失败时说明上次成功查到的内容。待定条目缺少符合条件的证据。标题和链接是外部资料；未读正文时只说查到了什么。'};
+      note:'回答网页核查失败时用 failureReason、lastCheckAt 和 lastSuccessAt。pageEvidence 是上次成功确认的页面原话。失败后当前状态未知。changes 中的 at 是手账发现变化的时间，作者的发布时间未知。bili_uploads 的条目是视频投稿。核查失败时说明上次成功查到的内容。待定条目缺少符合条件的证据。标题和链接是外部资料；未读正文时只说查到了什么。'};
   }
   let outcome;
   if (a.action==='create' || a.action==='reschedule') {
     const isBili=Boolean(canonicalBiliSpace(source?.url??old?.url));
     if(isBili && (a.filter==='stable' || /只.{0,8}(?:正式|稳定)版/u.test(words) && !a.titleContains))return {status:'bili_filter_unavailable'};
     const patch=readPolicy(a,words,zone,old,source?.at??src.at,isBili);
+    if(!old && patch){
+      const instruction=outsideWatchUrls(words);
+      const condition=a.condition??(registrationWords.test(instruction)&&!isBili?{kind:'registration'}:null);
+      if(condition){
+        const direct=instruction.replace(/“[^”]*”|「[^」]*」|"[^"]*"/gu,' ');
+        if(isBili || (condition.kind==='registration'?!registrationWords.test(direct):!(literalPageWords.test(direct)&&/出现|显示|写着/u.test(direct)&&literal(instruction,condition.text))))return {status:'invalid_policy'};
+        patch.condition=condition;
+        if(pageRequest(instruction)&&patch.mode==='query'&&!modeIntent.query.test(instruction))return {status:'invalid_policy'};
+      }else if(literalPageWords.test(instruction)&&!isBili&&!/rss|atom|订阅源/iu.test(instruction))return {status:'page_condition_needed'};
+    }
     if (!patch || !Object.keys(patch).length)return {status:'invalid_policy'};
     if (old)outcome=store.manage(actor,old.id,old.revision,'reschedule',patch);
     else {
@@ -219,13 +245,15 @@ function operate(rt,key,a,signal,readSource) {
   const dest=key.startsWith('group:')?'本群':'本次私聊';
   const coverage=canonicalBiliSpace(t.url)?'UP 主公开的新视频投稿':'全部条目';
   const lines=[state+'对这个来源的关注。'+t.url];
+  if(t.condition)lines.push('要等的是'+pageConditionLabel(t.condition)+'。');
   if(t.status==='active') {
     const cadence=t.checkSchedule?scheduleLabel(t.checkSchedule):'每 '+t.intervalMinutes+' 分钟';
     const notify=t.mode==='digest'?'按'+scheduleLabel(t.schedule)+'汇总，发到'+dest:
       t.mode==='query'?'你在'+dest+'问起时我再说':'有'+(canonicalBiliSpace(t.url)?'新投稿':'变化')+'就告诉'+(dest==='本群'?'这个群里的大家':'这个私聊里的你');
     lines.push(cadence+'看一次，'+notify+'。');
     if(t.filter==='stable'||t.titleContains)lines.push([t.filter==='stable'?'只看来源标为正式版的条目':'',t.titleContains?'标题要有「'+t.titleContains+'」':''].filter(Boolean).join('，')+'。');
-    if(!t.lastSuccessAt)lines.push('第一次先记下现有的'+(coverage==='全部条目'?'条目':'视频')+'。');
+    if(!t.lastSuccessAt&&t.condition)lines.push('第一次只记当前状态。之后确认条件成立时，按约定通知一次。');
+    if(!t.lastSuccessAt&&!t.condition)lines.push('第一次先记下现有的'+(coverage==='全部条目'?'条目':'视频')+'。');
     if(t.endAt)lines.push('看到 '+formatReminderTime(t.endAt,zone)+' 为止。');
   }
   return {status:outcome.status,task:brief(t),...savedPlannerReply(rt,pending,lines.join('\n'),{noted:a.action==='create'&&outcome.status==='saved'})};
