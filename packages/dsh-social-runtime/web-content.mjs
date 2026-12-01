@@ -174,7 +174,7 @@ function splitParagraphs(blocks) {
   }).filter(block => block.text);
 }
 
-export function parseWebPage(page, { forum = false } = {}) {
+export function parseWebPage(page, { forum = false, watch = false } = {}) {
   const body = String(page.body?.content ?? '');
   const html = body.slice(0, WEB_RESPONSE_BYTES);
   const truncated = !!page.truncated || body.length > html.length;
@@ -313,7 +313,10 @@ export function parseWebPage(page, { forum = false } = {}) {
     }
     const hidden = a.hidden !== undefined || a['aria-hidden'] === 'true' ||
       /display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style ?? '');
-    const skip = parent.skip || SKIP.has(name) || name === 'head' || hidden;
+    const watchExcluded=watch && (['header','blockquote','q','code','pre','dialog'].includes(name) ||
+      ['navigation','banner','complementary','dialog'].includes(a.role) ||
+      RECOMMENDATION_CONTAINER.test((a.id??'')+' '+(a.class??'')) || a['aria-disabled']==='true' || a.disabled!==undefined);
+    const skip = parent.skip || SKIP.has(name) || name === 'head' || hidden || watchExcluded;
     const main = !skip && (name === 'main' || name === 'article' || a.role === 'main' ||
       /(?:^|\s)(?:mw-content-text|content|article-body|entry-content|post-content)(?:\s|$)/i.test((a.id ?? '') + ' ' + (a.class ?? '')));
     const next = {

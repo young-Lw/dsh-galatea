@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.20",
+  "version": "1.70.21",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -102,6 +102,7 @@
     "onebot.mjs",
     "ordinary-motives.mjs",
     "package.json",
+    "page-watch.mjs",
     "planner-voice.mjs",
     "proactive-feedback.mjs",
     "proactive.mjs",

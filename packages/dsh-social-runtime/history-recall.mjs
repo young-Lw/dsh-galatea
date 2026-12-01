@@ -152,7 +152,7 @@ export function registerRecallTool(ctx, locate) {
   const service = rt => { if (!services.has(rt)) services.set(rt, new HistoryRecall(rt)); return services.get(rt); };
   ctx.tools.register({
     name: 'social_recall',
-    description: '查询当前会话历史和相关QQ共享画像。收藏用collection，截图找番用animeFrame，识曲用musicRecognition，到点提醒用reminder，持续关注 RSS/Atom 或 B站 UP 主新视频用feedWatch。',
+    description: '查询当前会话历史和相关QQ共享画像。收藏用collection，截图找番用animeFrame，识曲用musicRecognition，到点提醒用reminder，持续关注软件订阅、网页报名条件或 B站 UP 主新视频，以及查询上次失败原因，用feedWatch。',
     parameters: { type: 'object', additionalProperties: false, properties: {
       collection: collectionSchema,
       animeFrame: animeFrameSchema,

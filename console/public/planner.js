@@ -406,6 +406,8 @@ function configure() {
   const watch=$id('kind').value==='watch', interval=$id('check').value==='interval';
   const digest=watch && $id('mode').value==='digest';
   showField('delivery-field',!watch);showField('text-field',!watch);showField('watch-fields',watch);
+  showField('condition-text-field',watch && $id('condition').value==='text');
+  showField('contains-field',watch && !$id('condition').value);
   showField('interval-field',watch && interval);
   showField('times',!watch || !interval);showField('digest-fields',digest);
   showField('wording-field',watch?$id('mode').value!=='query':$id('delivery').value==='required');
@@ -439,7 +441,7 @@ function open(at,items,kind='reminder'){
   $id('note').textContent=canCreate()?'':unavailable();dialog.showModal();
   if(canCreate())$id(kind==='watch'?'source':'text').focus();
 }
-for(const id of ['kind','check','mode','delivery','repeat','digest-repeat','date','digest-date'])$id(id).addEventListener('change',configure);
+for(const id of ['kind','check','mode','condition','delivery','repeat','digest-repeat','date','digest-date'])$id(id).addEventListener('change',configure);
 for(const id of ['close','dismiss'])$id(id).addEventListener('click',()=>{if(!submitting)dialog.close();});
 dialog.addEventListener('cancel',event=>{if(submitting)event.preventDefault();});
 function schedule(prefix='') {
@@ -458,7 +460,9 @@ function payload() {
   const uid=source.match(/^(?:UID\s*[:：]?\s*)?([1-9]\d{0,18})$/iu);
   data.url=uid?'https://space.bilibili.com/'+uid[1]:source;
   data.mode=$id('mode').value;
-  if($id('contains').value.trim())data.titleContains=$id('contains').value.trim();
+  const condition=$id('condition').value;
+  if(condition)data.condition=condition==='text'?{kind:'text',text:$id('condition-text').value.trim()}:{kind:condition};
+  if(!condition && $id('contains').value.trim())data.titleContains=$id('contains').value.trim();
   if($id('check').value==='calendar')data.checkSchedule=schedule();else data.intervalMinutes=Number($id('interval').value);
   if(data.mode==='digest')data.schedule=schedule('digest-');
   return data;

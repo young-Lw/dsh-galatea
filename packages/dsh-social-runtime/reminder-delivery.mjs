@@ -11,7 +11,7 @@ function watchNotice(rt,claim) {
   const total = count ?? changes.length;
   let linkSpace=600;
   const lines = changes.slice(0,5).map(item => {
-    const label=(item.kind==='revised'?'修订 · ':'新增 · ')+item.title;
+    const label=task.sourceKind==='page'?item.title:(item.kind==='revised'?'修订 · ':'新增 · ')+item.title;
     if (!item.link || item.link===task.url || item.link.length>linkSpace) return label;
     linkSpace-=item.link.length;
     return label+'\n'+item.link;

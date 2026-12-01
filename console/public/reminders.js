@@ -147,8 +147,9 @@
     const filter=select(uploads?{all:'公开视频投稿'}:{all:'全部条目',stable:'来源标注的正式版'},uploads?'all':t.filter);
     const contains=input('text',t.titleContains??'');contains.maxLength=80;
     fields.append(field('核查间隔（分钟）',freq));
-    if(!uploads)fields.append(field('筛选条目',filter));
-    fields.append(field('标题须包含（可留空）',contains),field('通知方式',mode));
+    if(!uploads && !t.condition)fields.append(field('筛选条目',filter));
+    if(!t.condition)fields.append(field('标题须包含（可留空）',contains));
+    fields.append(field('通知方式',mode));
     const calendar=node('div'), rule=select({daily:'每天',weekdays:'工作日',weekly:'每周'},t.schedule?.kind??'weekly');
     const day=select(Object.fromEntries(days.slice(1).map((s,i)=>[i+1,s])),String(t.schedule?.weekday??5));
     const clock=input('time',t.schedule?.time??'18:00'),zone=input('text',t.schedule?.timeZone??'Asia/Hong_Kong');
@@ -193,10 +194,15 @@
     row.id='planner-task-'+t.id;row.dataset.scope=t.scope;
     const zone=t.schedule?.timeZone??'Asia/Hong_Kong', dest=t.scope.split(':');
     const uploads=t.sourceKind==='bili_uploads';
-    header.append(node('strong',uploads?'B 站 UP 主 · UID '+new URL(t.url).pathname.split('/')[1]:t.url),node('small',states[t.status]??'已结束','mini-tag'));
+    const goal=t.condition?.kind==='registration'?'等报名开放':t.condition?'等网页出现「'+t.condition.text+'」':'';
+    header.append(node('strong',goal || (uploads?'B 站 UP 主 · UID '+new URL(t.url).pathname.split('/')[1]:t.url)),node('small',states[t.status]??'已结束','mini-tag'));
     row.append(header,node('p',[dest[0]==='private'?'私聊 '+dest[1]:'群聊 '+dest[1],
-      t.checkSchedule?'核查 '+scheduleText(t.checkSchedule)+'（'+t.checkSchedule.timeZone+'）':'每 '+t.intervalMinutes+' 分钟核查',modes[t.mode],uploads?'只报新投稿':t.filter==='stable'?'只看正式版':'全部条目',
+      t.checkSchedule?'核查 '+scheduleText(t.checkSchedule)+'（'+t.checkSchedule.timeZone+'）':'每 '+t.intervalMinutes+' 分钟核查',modes[t.mode],goal?'':(uploads?'只报新投稿':t.filter==='stable'?'只看正式版':'全部条目'),
       t.titleContains?'标题含「'+t.titleContains+'」':''].filter(Boolean).join(' · '),'muted'));
+    if(t.condition){
+      const link=node('a',t.url);
+      link.href=t.url;link.target='_blank';link.rel='noopener noreferrer';row.append(link);
+    }
     if (uploads) {
       const url=new URL(t.url);
       const source=node('a','查看 UP 主空间（'+url.pathname.split('/')[1]+'）');
@@ -204,11 +210,12 @@
     }
     if (t.nextDigestAt)row.append(node('p','下次汇总　'+moment(t.nextDigestAt,zone)+'（'+zone+'）'));
     if (t.endAt)row.append(node('p','关注截止　'+moment(t.endAt,zone)+'（'+zone+'）'));
-    row.append(node('p','上次结果　'+(checked[t.lastResult]??'等待核对')));
+    row.append(node('p','上次结果　'+(t.condition&&t.lastResult==='failed'?'未能确认当前状态':checked[t.lastResult]??'等待核对')));
+    if(t.lastResult==='failed')row.append(node('p',(t.condition?t.failureReason:null)??checkReasons[t.lastError]??t.failureReason??checkReasons.check_failed,t.condition?'planner-watch-latest':'muted'));
+    if(t.condition&&t.pageEvidence)row.append(node('p','上次成功看到　'+t.pageEvidence));
     const latest=t.changes?.find(c=>c.decision==='match');
-    if(latest)row.append(node('p',(latest.kind==='added'?'最近新增　':'最近修订　')+latest.title,'planner-watch-latest'));
+    if(latest&&!t.condition)row.append(node('p',(latest.kind==='added'?'最近新增　':'最近修订　')+latest.title,'planner-watch-latest'));
     if(t.nextCheckAt)row.append(node('p','下次核查　'+moment(t.nextCheckAt,zone)+'（'+zone+'）','muted'));
-    if(t.lastResult==='failed')row.append(node('p',checkReasons[t.lastError]??checkReasons.check_failed,'muted'));
     const history=node('details',undefined,'reminder-receipt');history.append(node('summary','核查记录与条目'));
     if (uploads)history.append(node('p','每次查看最近 20 条公开视频。改名会记入核查记录；离线较久时可能漏过已移出清单的投稿。','muted'));
     if (t.lastCheckAt)history.append(node('p','最近尝试　'+moment(t.lastCheckAt,zone)+'（'+zone+'）'));
