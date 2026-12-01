@@ -122,16 +122,46 @@ function showView(name){
   render();
 }
 for(const name of ['agenda','calendar'])$id('show-'+name).addEventListener('click',()=>showView(name));
-for(const filter of [agendaScope,agendaType])filter.addEventListener('change',()=>renderAgenda(localDate(Date.now())));
+for(const filter of [agendaScope,agendaType])filter.addEventListener('change',render);
+const tracking=$id('tracking'), trackingScope=$id('tracking-scope');
+$id('show-tracking').addEventListener('click',()=>tracking.showModal());
+$id('tracking-close').addEventListener('click',()=>tracking.close());
+trackingScope.addEventListener('change',renderTracking);
 
-function agendaNames(){
+function agendaNames(tasks){
   const names=new Map(records.destinations.map(({scope,label})=>[scope,label]));
   const used=new Map();
-  for(const {scope} of [...records.tasks,...records.watches]){
+  for(const {scope} of tasks){
     if(used.has(scope))continue;
     used.set(scope,names.get(scope)??(scope.startsWith('group:')?'QQ群 '+scope.slice(6):'我的 QQ 私聊'));
   }
   return used;
+}
+function scopeOptions(select,names){
+  const key=JSON.stringify([...names]);
+  if(select.dataset.options===key)return;
+  const old=select.value,options=[dom('option','全部会话')];
+  options[0].value='';
+  for(const [value,label] of names){
+    const option=dom('option',label);
+    option.value=value;options.push(option);
+  }
+  select.replaceChildren(...options);
+  select.value=names.has(old)?old:'';
+  select.dataset.options=key;
+}
+function renderTracking(){
+  scopeOptions(trackingScope,agendaNames(records.watches));
+  let visible=0;
+  for(const task of records.watches){
+    const match=!trackingScope.value || task.scope===trackingScope.value;
+    const row=document.getElementById('planner-task-'+task.id);
+    if(row)row.hidden=!match;
+    if(match)visible++;
+  }
+  $id('new-watch').disabled=!canCreate();
+  $id('tracking-count').textContent=!ready?(loadFailed?'暂时读不到关注，请刷新手账。':'正在读取关注…'):
+    visible?visible+' 项关注':trackingScope.value?'这个会话还没有关注。':'还没有关注。可以在 QQ 发来 UP 主空间链接，也可以点「新建关注」。';
 }
 function agendaRow(item,names){
   const {at,kind,task}=item;
@@ -158,20 +188,9 @@ function renderAgenda(today){
     days.replaceChildren();
     return;
   }
-  const names=agendaNames(), scope=agendaScope.value, type=agendaType.value;
-  const filterKey=JSON.stringify([...names]);
-  if(agendaScope.dataset.options!==filterKey){
-    const options=[dom('option','全部会话')];
-    options[0].value='';
-    for(const [value,label] of names){
-      const option=dom('option',label);
-      option.value=value;
-      options.push(option);
-    }
-    agendaScope.replaceChildren(...options);
-    agendaScope.value=names.has(scope)?scope:'';
-    agendaScope.dataset.options=filterKey;
-  }
+  const type=agendaType.value||'reminder';
+  const names=agendaNames(type==='reminder'?records.tasks:records.watches);
+  scopeOptions(agendaScope,names);
   const activeScope=agendaScope.value;
   const items=[...cells.values()].flat().filter(({kind,task})=>
     (!activeScope||activeScope===task.scope)&&(!type||type===kind)).sort((a,b)=>a.at-b.at);
@@ -201,7 +220,7 @@ function renderAgenda(today){
       list.append(...dayItems.map(item=>agendaRow(item,names)));
       section.append(list);
     }else{
-      const label=date<today?'已过去':(activeScope||type?'没有符合筛选的安排':'暂无安排');
+      const label=date<today?'已过去':(activeScope||type!=='reminder'?'没有符合筛选的安排':'暂无安排');
       section.append(dom('p',label,'planner-agenda-empty'));
     }
     fragment.append(section);
@@ -232,7 +251,9 @@ function render() {
   $id('week').textContent=start.replaceAll('-','.')+' — '+(start.slice(0,-6)===end.slice(0,-6)?end.slice(-5):end).replaceAll('-','.');
   $id('prev').disabled=monday<=firstDay;
   $id('next').disabled=monday+7*DAY>lastDay;
-  cells=weekEvents(records,monday,now);
+  const showChecks=!agenda.hidden && ['check','digest'].includes(agendaType.value);
+  cells=weekEvents(showChecks?{tasks:[],watches:records.watches}:{tasks:records.tasks,watches:[]},monday,now);
+  renderTracking();
   $id('new').disabled=!canCreate();
   if(!agenda.hidden)renderAgenda(today);
   if($id('calendar-view').hidden)return;
@@ -369,11 +390,13 @@ days.addEventListener('keydown',event=>{
   if(event.key==='PageUp' || event.key==='PageDown'){event.preventDefault();moveMonth(event.key==='PageUp'?-1:1,true);}
 });
 $id('today').addEventListener('click',()=>{selectDay(midnight(localDate(Date.now())));picker.close();});
-$id('new').addEventListener('click',()=>{
+function newEntry(kind){
   const now=Date.now(),nextHour=(Math.floor(now/HOUR)+1)*HOUR;
   const at=selectedDay>midnight(localDate(now))?selectedDay+9*HOUR:nextHour;
-  open(at,[]);
-});
+  open(at,[],kind);
+}
+$id('new').addEventListener('click',()=>newEntry('reminder'));
+$id('new-watch').addEventListener('click',()=>newEntry('watch'));
 function showField(id,visible) {
   const field=$id(id);field.hidden=!visible;
   if(field.tagName==='FIELDSET')field.disabled=!visible;
@@ -397,12 +420,14 @@ function unavailable() {
   if(!ready)return '正在核对可用会话，请刷新手账后重试。';
   return records.enabled?'当前没有允许接收通知的会话。':'委托功能已关闭，可在手账底部打开并保存。';
 }
-function open(at,items){
+function open(at,items,kind='reminder'){
   form.reset();attempt=null;
+  $id('kind').value=kind;
   const options=records.destinations.map(d=>{const opt=dom('option',d.label);opt.value=d.scope;return opt;});
   const choose=dom('option','选择接收会话');choose.value='';choose.disabled=true;
   $id('scope').replaceChildren(choose,...options);
   $id('scope').value=records.destinations.find(d=>d.scope.startsWith('private:'))?.scope??'';
+  if(kind==='watch' && trackingScope.value && records.destinations.some(d=>d.scope===trackingScope.value))$id('scope').value=trackingScope.value;
   $id('date').value=$id('digest-date').value=localDate(at);
   $id('time').value=$id('digest-time').value=clock(at);
   $id('slot-label').textContent=localDate(at)+'　周'+weekdays[weekday(localDate(at))-1]+'　'+clock(at)+'（UTC+8）';
@@ -412,7 +437,7 @@ function open(at,items){
   }));
   configure();$id('fields').disabled=!canCreate();$id('submit').disabled=!canCreate();
   $id('note').textContent=canCreate()?'':unavailable();dialog.showModal();
-  if(canCreate())$id('text').focus();
+  if(canCreate())$id(kind==='watch'?'source':'text').focus();
 }
 for(const id of ['kind','check','mode','repeat','digest-repeat','date','digest-date'])$id(id).addEventListener('change',configure);
 for(const id of ['close','dismiss'])$id(id).addEventListener('click',()=>{if(!submitting)dialog.close();});
@@ -451,6 +476,10 @@ form.addEventListener('submit',async event=>{
   finally{submitting=false;$id('fields').disabled=!canCreate();$id('submit').disabled=!canCreate();}
 });
 window.plannerHandbook={
+  showWatch(task){
+    if(trackingScope.value && trackingScope.value!==task.scope){trackingScope.value='';renderTracking();}
+    if(!tracking.open)tracking.showModal();
+  },
   activate(){render();return window.myReminderPanel.activate();},
   sync(data){records=data;hues=taskHues(data);ready=true;loadFailed=false;render();},
   failed(){ready=false;loadFailed=true;records={tasks:[],watches:[],destinations:[],enabled:false};render();},

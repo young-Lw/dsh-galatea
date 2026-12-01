@@ -198,9 +198,18 @@
       aliases:['打开周议程','手账能按群筛选吗','怎么看群里的提醒','在哪按时间看本周的委托','看本周安排列表','怎么只看核查和汇总'],
       searchTerms:['周议程','周安排','列表','按时间','按会话','按类型','筛选','原委托'],
       controls:{agenda:id('planner-show-agenda','周议程'),scope:id('planner-agenda-scope','会话'),kind:id('planner-agenda-type','类型')},landing:'agenda',
-      explanation:'周议程把选中一周接下来的提醒、来源核查和变化汇总按天排好。按间隔运行的监测显示下一次核查。点一项可以回到它的原委托，过去的投递在「我的全部委托」。',
+      explanation:'周议程默认按天列出个人提醒。想核对后台排期，可以切换类型查看来源核查或变化汇总。日程的投递记录在「我的日程委托」。',
       steps:['打开{agenda}。用{scope}只看本人私聊或某个群，再用{kind}挑到点提醒、来源核查或变化汇总。','点任意一行打开原委托。切周和筛选直接显示，无需保存。'],
       note:'QQ 里托付的提醒也会出现在手账。需要按时发送时，电脑、DSH 和 QQ 连接须在线。',
+    }),
+    card({
+      id:'planner-tracking', question:'怎么改 UP 主追更时间？', title:'打开追踪与监测', page:'planner', pageTitle:'手账', scope:'本人的来源关注',
+      aliases:['追踪与监测在哪里','去哪里改追更时间','我让她盯的 UP 主在哪里','查看后台查稿结果','怎么看关注的订阅'],
+      searchTerms:['追踪与监测','追更','UP 主','查稿','关注来源','检查时间'],
+      controls:{open:id('planner-show-tracking','追踪与监测'),scope:id('planner-tracking-scope','接收会话'),add:id('planner-new-watch','新建关注')}, landing:'open',
+      explanation:'打开{open}，选好{scope}，在对应来源点「修改关注」。核查时间和汇总时间可以分别设置。',
+      steps:['在手账点{open}。已有的 QQ 委托会列在这里，也可以点{add}。','改完点「保存关注设置」。回到原 QQ 会话，带上 UP 主 UID 问最近更了什么。'],
+      note:'第一次成功核查先记下旧稿。检查失败时，可查看上次成功时间。',
     }),
     card({
       id:'planner-day', question:'手机手账怎么切到另一天？', title:'在手账选择要看的一天', page:'planner', pageTitle:'手账', scope:'当前打开的手账',
@@ -592,5 +601,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:37, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:38, entries, settings, get, search, rank});
 })();
