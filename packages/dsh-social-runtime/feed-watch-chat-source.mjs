@@ -100,7 +100,10 @@ export function watchCreateSource(rt,key,authority,args,readSource,permitsCreate
   if (local.isBili && (local.hasOther && !local.links.every(url=>url && !bilibiliLink(url)) || !local.links.length))
     return {status:'bili_source_needed'};
   const url=supplied===undefined?chosen.links[0]:canonicalFeedUrl(supplied);
-  if(args.condition?.kind==='fact' && new Set(chosen.links).size===2 && chosen.links.every(Boolean) && chosen.links.includes(url) && !/[“「『"][^”」』"]*https?:\/\//iu.test(instruction)){
+  // QQ supplies the authoritative pair. Some models echo both links in the single URL field.
+  const echoedPair=typeof supplied==='string' && supplied.trim().split(/\s+/u).length===2 &&
+    supplied.trim().split(/\s+/u).every(link=>chosen.links.includes(canonicalFeedUrl(link)));
+  if(args.condition?.kind==='fact' && new Set(chosen.links).size===2 && chosen.links.every(Boolean) && (chosen.links.includes(url)||echoedPair) && !/[“「『"][^”」』"]*https?:\/\//iu.test(instruction)){
     const links=[...new Set(chosen.links)];
     return {url:links[0],also:links[1],words:instruction,at};
   }

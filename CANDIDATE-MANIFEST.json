@@ -991,8 +991,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-chat-source.mjs",
-      "sha256": "d81a8bbb6fe2731e132fa59e1b303a92bd6cdfe13598640415cd5ad45241a7c5",
-      "bytes": 7042
+      "sha256": "fb71d5a2b1b9917b5185dbe5994e966019869b4da54d00816f54d1b67fc64e65",
+      "bytes": 7337
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-discovery.mjs",
@@ -1006,8 +1006,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-tool.mjs",
-      "sha256": "2b5804658817e7a37327f5845843173dc5108bb121d66e878b1dbb9e5db4f703",
-      "bytes": 32111
+      "sha256": "f0b80d5af3fa2963ed08f417d52f7b4eac52ac79bf459ed2017a668a037636a3",
+      "bytes": 32912
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-worker.mjs",

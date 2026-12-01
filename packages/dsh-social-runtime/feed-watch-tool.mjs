@@ -13,7 +13,7 @@ const modeNames={changes:'有变化再通知',digest:'定时汇总',query:'仅�
 const resultNames={pending:'等待首次核查',baseline:'已建立基线',unchanged:'已查无变化',added:'发现新增',revised:'发现条目修订',mixed:'发现新增和修订',failed:'最近检查失败',review:'旧版本重新出现，待核对'};
 export const feedWatchSchema={type:'object',description:'feedWatch 是一个对象；action、evidence、condition 都在此对象内。处理本会话本人委托或查询的来源。',additionalProperties:false,required:['action','evidence'],properties:{
   action:{type:'string',enum:actions},evidence:str(40,'当前发言者直接委托或询问的 QQ 消息 ID'),
-  url:str(1800,'本人指定的公开订阅、B站空间或要核查状态的网页。对方刚发过链接可省略；只有名称时用 discover 搜候选。'),
+  url:str(1800,'本人指定的公开订阅、B站空间或要核查状态的网页。本人给了两个网页时省略 url，由程序从本条消息读取。刚发过链接也可省略；只有名称时用 discover 搜候选。'),
   locations:{type:'array',maxItems:2,items:str(24,'本人提到的候选城市或地区，逐字摘取')},
   topic:str(72,'discover 专用。只摘取本人说的公开活动、比赛或项目名称，保留用户给的届次或地点，不含私人信息。choose 只传 action 和本条选择的 evidence，程序按本人原话选。'),
   condition:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['registration','text','updates','fact']},text:str(160,'fact 填本人说的完整事实条件（保留对象、范围和门槛）；text 填本人指定的整行文字；updates 可选，仅填本人要求限定的关键词')},description:'网页开放报名用 registration；用户明确指定要等的页面文字用 text。等某个事实成立或发生特定变化用 fact。官网正文有更新用 updates，比赛的「赛程有更新」用 updates 并填 text=赛程。明确要软件订阅条目时省略。'},
@@ -146,7 +146,7 @@ function requestedCondition(a,words,isBili){
   const only=own.match(/(?:只有|只在)([^，。]{1,100}?)才(?:提醒|通知|告诉)/u)?.[1];
   if(!isBili && only && (condition?.kind!=='fact'||!condition.text?.includes(only)))return {status:'page_condition_needed'};
   if(!condition)return (literalPageWords.test(own)||pageRequest(own))&&!isBili&&!/rss|atom|订阅源/iu.test(own)?{status:'page_condition_needed'}:{condition:null};
-  if(condition.kind==='fact'&&(!literal(instruction,condition.text)||condition.also!==undefined))return {status:'invalid_policy'};
+  if(condition.kind==='fact'&&condition.also!==undefined)return {status:'invalid_policy'};
   if(isBili || !validPageCondition(condition))return {status:'invalid_policy'};
   if(condition.kind==='registration'&&!registrationWords.test(own))return {status:'invalid_policy'};
   if(condition.kind==='text'&&!(literalPageWords.test(own)&&/出现|显示|写着/u.test(own)&&literal(instruction,condition.text)))return {status:'invalid_policy'};
@@ -155,6 +155,15 @@ function requestedCondition(a,words,isBili){
     if(!updatesWords.test(own) && !(condition.text && own.includes(condition.text) && /更新|新增|变化/u.test(own)))return {status:'page_condition_needed'};
     const restricted=own.match(/(公告|赛程|成绩|结果|名单)(?:有|一有|发生)?(?:更新|变化|变更)/u)?.[1];
     if(restricted && (!condition.text || !condition.text.includes(restricted)))return {status:'invalid_policy'};
+  }
+  if(condition.kind==='fact'){
+    // The model selects the kind; the speaker's own sentence defines the subject and limits.
+    // Retain wording across clauses, even when the tool paraphrases or drops the subject.
+    const text=instruction.trim().replace(/^(?:(?:请|麻烦)?(?:帮我|替我)?(?:持续)?(?:关注|监测|追踪|跟踪)|(?:帮我|替我)盯着)\s*/u,'')
+      .replace(/^(?:这项安排|这两处公告)[，,]\s*/u,'').replace(/[。！？!？\s]+$/u,'')
+      .replace(/(?:就|才|时|了)?(?:告诉我|提醒我|通知我|跟我说|叫我)$/u,'').trim();
+    if(!validPageCondition({kind:'fact',text}) || !literal(instruction,condition.text) && !pageRequest(own))return {status:'page_condition_needed'};
+    return {condition:{kind:'fact',text}};
   }
   return {condition};
 }
