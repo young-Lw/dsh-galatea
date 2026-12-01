@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.22",
+  "packageVersion": "1.70.23",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "cf26f23f8efe589836fbfa233265a283d32edc4e65cd0bddcfbc095b1b51425c",
+      "sha256": "cfed9d9549aea93ef3d4c11f6efc0c2ed5ec3e0ddcbeb1424387eb7b77e366e0",
       "bytes": 10090
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "c4279df3300e93813277cc0bdcde31d5afa9b28f02a5a007707083e72044e296",
+      "sha256": "27db0828049bac072e11b97a2df05ad153d7c3935dfd47f6f97a0a36da80cd92",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "b246e3d52f3d080518bc11be1056eb802fc15f858d57cd7e0acda0a6be73888e",
+      "sha256": "90a9b5bae6e0ba98aa1bf0905b341541789a750ba561ea733a65ebb7a5673ca6",
       "bytes": 162
     },
     {
@@ -991,8 +991,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-discovery.mjs",
-      "sha256": "13abf8d3319482eb5674236814a7502ff06c8eddfa916baeac286b2da379cf3e",
-      "bytes": 8380
+      "sha256": "bd2989d9a95f20a36c6060d87ae87c182de4294f409b88430b8dd933a869509b",
+      "bytes": 8893
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-store.mjs",
@@ -1251,7 +1251,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "2fced863f5a81a2ba7eecc25f3beab67effe60a990cecb513e3f85d8696bada3",
+      "sha256": "9e99c1b1bc1f3875624ed96f390478459a9777ce59954be2dd10e1e41d4df5c3",
       "bytes": 4807
     },
     {

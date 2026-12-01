@@ -16,15 +16,17 @@ function searchablePages(rows,topic,condition){
     let address;
     try{address=new URL(row.url);}catch{continue;}
     if(!['http:','https:'].includes(address.protocol)||address.username||address.password||address.port)continue;
+    if(/^(?:stage|staging|dev|test|preview)\./iu.test(address.hostname))continue;
     address.protocol='https:';
     for(const key of [...address.searchParams.keys()])if(/^utm_[a-z]+$|^(?:fbclid|gclid)$/iu.test(key))address.searchParams.delete(key);
     const url=canonicalFeedUrl(address.href);
-    if(!url||/\.(?:pdf|jpe?g|png|zip|mp4|exe|docx?)(?:$|[?#])/iu.test(url))continue;
+    if(/\.(?:pdf|jpe?g|png|zip|mp4|exe|docx?)$/iu.test(address.pathname))continue;
     const brand=lookupKey(topic).replace(/[^a-z0-9]/gu,'');
     const addressMatches=brand.length>=4 && address.hostname.replace(/[-.]/gu,'').includes(brand);
-    if(condition?.kind==='updates'&&addressMatches && address.pathname!=='/' && !address.search && !/^stage\.|^test\./iu.test(address.hostname)){
+    if(condition?.kind==='updates' && addressMatches && canonicalFeedUrl(address.origin+'/')){
       scored.push({url:address.origin+'/',title:row.title,snippet:row.snippet,score:3});
     }
+    if(!url || address.searchParams.has('s') || address.searchParams.has('search'))continue;
     let score=addressMatches?1:0;
     if(address.pathname==='/')score++;
     if(/\/\d{4}\/\d{1,2}\/|\/newsrelease\/|^stage\./iu.test(address.hostname+address.pathname))score-=2;
@@ -55,12 +57,18 @@ export async function discoverWatch(rt,key,authority,topic,policy,exec,isCurrent
   if(!isCurrent())return {status:'unavailable_for_turn'};
   const lists=results.flatMap((r,i)=>r.status==='fulfilled'?[{hint:locations[i]??'',sources:r.value.sources}]:[]);
   if(!lists.length)return {status:'search_failed'};
+  if(!locations.length && policy.condition && new Set(lists[0].sources.map(hit=>new URL(hit.url).hostname)).size<2){
+    try{
+      const alternative=await rt.web.search(key,topic+' 各地举办城市 主办方 官方网站 regional editions official sites',opts);
+      lists.push({hint:'',sources:alternative.sources});
+    }catch{/* The first search still has usable results. */}
+  }
   // Give each named place a turn before looking at a second result from either query.
   const hits=Array.from({length:5},(_,i)=>lists.flatMap(list=>list.sources[i]?[{...list.sources[i],hint:list.hint}]:[])).flat();
   const urls=new Set(),options=[];
   for(const hit of hits){
     if(!isCurrent())return {status:'unavailable_for_turn'};
-    if(lists.length>1 && options.some(o=>o.hint===hit.hint))continue;
+    if(locations.length>1 && options.some(o=>o.hint===hit.hint))continue;
     const url=canonicalFeedUrl(hit.url);
     if(!url || canonicalBiliSpace(url)||urls.has(url))continue;
     urls.add(url);
