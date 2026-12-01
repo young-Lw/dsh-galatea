@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS fw_tasks (
  checkToken TEXT, claimedAt INTEGER, lastCheckAt INTEGER, lastSuccessAt INTEGER, failures INTEGER NOT NULL DEFAULT 0,
  lastResult TEXT NOT NULL DEFAULT 'pending', lastError TEXT, checks INTEGER NOT NULL DEFAULT 0,
  UNIQUE(owner,scope,sourceId));
+CREATE TABLE IF NOT EXISTS fw_source_choices (
+ owner TEXT NOT NULL, scope TEXT NOT NULL, sourceId TEXT NOT NULL, sourceSeq INTEGER NOT NULL,
+ expires INTEGER NOT NULL, proposal TEXT NOT NULL, selected INTEGER, taskId TEXT,
+ PRIMARY KEY(owner,scope));
 CREATE INDEX IF NOT EXISTS fw_checks_due ON fw_tasks(status,nextCheckAt);
 CREATE TABLE IF NOT EXISTS fw_entries (
  seq INTEGER PRIMARY KEY, taskId TEXT NOT NULL REFERENCES fw_tasks(id), itemId TEXT NOT NULL, fingerprint TEXT NOT NULL,
@@ -74,7 +78,7 @@ function spec(input,now) {
   if(!url)return null;
   const condition=input.condition??null;
   if(condition!==null && (!validPageCondition(condition)||canonicalBiliSpace(url)||input.filter==='stable'||input.titleContains))return null;
-  const conditionSpec=condition?JSON.stringify(condition.kind==='text'?{kind:'text',text:condition.text}:{kind:'registration'}):null;
+  const conditionSpec=condition?JSON.stringify(condition.kind==='text'?{kind:'text',text:condition.text}:{kind:condition.kind,...(condition.text?{text:condition.text}:{})}):null;
   return {url,conditionSpec,mode:input.mode,filter:input.filter??'all',titleContains:(input.titleContains??'').trim(),
     intervalMinutes:input.intervalMinutes,schedule:schedule||null,checkSchedule,endAt:input.endAt??null,wording:(input.wording??'').trim()};
 }
@@ -146,6 +150,8 @@ export class FeedWatchStore {
       db.exec('ALTER TABLE fw_tasks ADD COLUMN checkSchedule TEXT');
     if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='conditionSpec'").get())
       db.exec('ALTER TABLE fw_tasks ADD COLUMN conditionSpec TEXT; ALTER TABLE fw_tasks ADD COLUMN pageState TEXT; ALTER TABLE fw_tasks ADD COLUMN pageEvidence TEXT');
+    if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='sourceTitle'").get())
+      db.exec('ALTER TABLE fw_tasks ADD COLUMN sourceTitle TEXT; ALTER TABLE fw_tasks ADD COLUMN sourceTopic TEXT');
     return fn(db);
   });}
   list(actor) {
@@ -158,18 +164,63 @@ export class FeedWatchStore {
     return this.read(account,db=>db.prepare('SELECT * FROM fw_tasks WHERE owner=? ORDER BY createdAt DESC,id').all(owner)
       .map(row=>view(db,account,row,this.now())),[]);
   }
-  create(actor,input,sourceId) {
+  sourceChoice(actor) {
+    if(!actorOK(actor))return null;
+    return this.read(actor.account,db=>{
+      if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='fw_source_choices'").get())return null;
+      const row=db.prepare('SELECT * FROM fw_source_choices WHERE owner=? AND scope=? AND expires>?').get(actor.owner,actor.scope,this.now());
+      return row?{...row,proposal:JSON.parse(row.proposal)}:null;
+    });
+  }
+  putSourceChoice(actor,request,proposal,finish=false) {
+    if(!actorOK(actor))return false;
+    const now=this.now();
+    return this.write(actor.account,db=>{
+      db.prepare('DELETE FROM fw_source_choices WHERE expires<=?').run(now);
+      if(finish)return !!db.prepare('UPDATE fw_source_choices SET proposal=? WHERE owner=? AND scope=? AND sourceId=? AND selected IS NULL AND json_array_length(proposal,\'$.options\')=0')
+        .run(JSON.stringify(proposal),actor.owner,actor.scope,request.messageId).changes;
+      return !!db.prepare(`INSERT INTO fw_source_choices(owner,scope,sourceId,sourceSeq,expires,proposal) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(owner,scope) DO UPDATE SET sourceId=excluded.sourceId,sourceSeq=excluded.sourceSeq,expires=excluded.expires,proposal=excluded.proposal,selected=NULL,taskId=NULL
+        WHERE excluded.sourceSeq>fw_source_choices.sourceSeq`).run(actor.owner,actor.scope,request.messageId,request.seq,now+15*MIN,JSON.stringify(proposal)).changes;
+    });
+  }
+  dismissChoice(actor,sourceId) {
+    if(!actorOK(actor))return false;
+    return this.write(actor.account,db=>!!db.prepare('UPDATE fw_source_choices SET selected=-1 WHERE owner=? AND scope=? AND sourceId=? AND selected IS NULL AND expires>?')
+      .run(actor.owner,actor.scope,sourceId,this.now()).changes);
+  }
+  create(actor,input,sourceId,choiceIndex=null) {
     if(!actorOK(actor))return {status:'invalid_actor'};
     const now=this.now(), s=spec(input,now);
     if(!s || canonicalBiliSpace(s.url) && s.filter==='stable' || !clean(sourceId,128)||!sourceId)return {status:'invalid_input'};
     try{return this.write(actor.account,db=>{
+      let chosen;
+      if(choiceIndex!==null){
+        const choice=db.prepare('SELECT * FROM fw_source_choices WHERE owner=? AND scope=? AND sourceId=? AND expires>?').get(actor.owner,actor.scope,sourceId,now);
+        if(!choice || JSON.parse(choice.proposal).options?.[choiceIndex]?.url!==s.url)return {status:'choice_expired'};
+        chosen=JSON.parse(choice.proposal);
+        if(choice.selected!==null){
+          if(choice.selected!==choiceIndex)return {status:'choice_closed'};
+          const saved=selectRow(db,choice.taskId);
+          return saved?{status:'existing',task:view(db,actor.account,saved,now)}:{status:'choice_closed'};
+        }
+      }
+      const receipt=(status,row)=>{
+        if(chosen && !row.sourceTitle){
+          const title=chosen.options[choiceIndex].title;
+          db.prepare('UPDATE fw_tasks SET sourceTitle=?,sourceTopic=? WHERE id=?').run(title,chosen.topic,row.id);
+          row={...row,sourceTitle:title,sourceTopic:chosen.topic};
+        }
+        if(choiceIndex!==null)db.prepare('UPDATE fw_source_choices SET selected=?,taskId=? WHERE owner=? AND scope=? AND sourceId=?').run(choiceIndex,row.id,actor.owner,actor.scope,sourceId);
+        return {status,task:view(db,actor.account,row,now)};
+      };
       const prior=db.prepare('SELECT * FROM fw_tasks WHERE owner=? AND scope=? AND sourceId=?').get(actor.owner,actor.scope,sourceId);
-      if(prior)return {status:'existing',task:view(db,actor.account,prior,now)};
+      if(prior)return receipt('existing',prior);
       if(s.checkSchedule && reminderOccurrence(s.checkSchedule,now)===null)return {status:'past_due'};
       sweep(db,now);
       if(s.conditionSpec){
         const same=db.prepare("SELECT * FROM fw_tasks WHERE owner=? AND scope=? AND status='active' AND url=? AND conditionSpec=? ORDER BY createdAt,id LIMIT 1").get(actor.owner,actor.scope,s.url,s.conditionSpec);
-        if(same)return {status:'existing',task:view(db,actor.account,same,now)};
+        if(same)return receipt('existing',same);
       }else if(canonicalBiliSpace(s.url)){
         // A second request in the same conversation should not announce one
         // upload twice. Different filters, recipients or schedules stay independent.
@@ -177,7 +228,7 @@ export class FeedWatchStore {
           AND url=? AND mode=? AND filter=? AND titleContains=? AND intervalMinutes=? AND endAt IS ? AND schedule IS ? AND checkSchedule IS ? AND conditionSpec IS ?
           ORDER BY createdAt,id LIMIT 1`).get(actor.owner,actor.scope,s.url,s.mode,s.filter,s.titleContains,s.intervalMinutes,
             s.endAt,s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null,s.conditionSpec);
-        if(same)return {status:'existing',task:view(db,actor.account,same,now)};
+        if(same)return receipt('existing',same);
       }
       const limits=db.prepare("SELECT COUNT(*) total,COUNT(CASE WHEN owner=? THEN 1 END) mine FROM fw_tasks WHERE status IN ('active','paused')").get(actor.owner);
       if(limits.total>=128 || limits.mine>=16)return {status:'limit'};
@@ -185,7 +236,7 @@ export class FeedWatchStore {
       db.prepare(`INSERT INTO fw_tasks(id,owner,scope,sourceId,createdAt,url,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,wording,endAt,nextCheckAt,nextDigestAt,notBefore,conditionSpec)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,actor.owner,actor.scope,sourceId,now,s.url,s.mode,s.filter,s.titleContains,
         s.schedule?JSON.stringify(s.schedule):null,s.checkSchedule?JSON.stringify(s.checkSchedule):null,s.intervalMinutes,s.wording,s.endAt,now,s.schedule?reminderOccurrence(s.schedule,now):null,now,s.conditionSpec);
-      return {status:'saved',task:view(db,actor.account,selectRow(db,id),now)};
+      return receipt('saved',selectRow(db,id));
     });}catch{return {status:'storage_unavailable'};}
   }
   manage(actor,id,revision,action,patch={}) {
@@ -288,8 +339,11 @@ export class FeedWatchStore {
       if(!error && condition){
         if(result?.sourceUrl!==row.url || result?.format!=='page' || condition.kind!==result.condition?.kind ||
            condition.text!==result.condition?.text || !Number.isFinite(result.fetchedAt) || result.fetchedAt<row.notBefore ||
-           !['waiting','met'].includes(observed?.state) || !clean(observed?.evidence,180)||!observed.evidence)error='invalid_feed';
-        else{
+           !(condition.kind==='updates'?observed?.state==='reading':['waiting','met'].includes(observed?.state)) || !clean(observed?.evidence,180)||!observed.evidence)error='invalid_feed';
+        else if(condition.kind==='updates'){
+          entries=normalizeEntries(observed.entries,false);
+          if(!entries)error='invalid_feed';
+        }else{
           // One stable occurrence per commission, independent of wording, URL
           // decorations or a later oscillation of the website's status.
           const transition=row.baseline && row.pageState==='waiting' && observed.state==='met';

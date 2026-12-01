@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.21-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.21-preview.1/SHA256SUMS.txt)　·　[1.70.21 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.21-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.22-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.22-preview.1/SHA256SUMS.txt)　·　[1.70.22 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.22-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**
 
@@ -67,7 +67,7 @@ node .\console\server.mjs
 ## 熟了以后，还能一起做什么？
 
 - **一起看一页网页。** 装好随包的 Chrome / Edge 扩展和本机桥，在控制台打开选页共享。把演出时间表滚到眼前，点「开始连续陪读」，就能回自己的 QQ 问「周六最后一场几点开始？」她能用到这一页当前可见的文字，画面由你另选。[开启网页陪读](docs/BROWSER_SHARE.md)
-- **把顺口一提的事记下来。** 在 QQ 说「每周五晚上七点提醒我带谱子」。如果想松快一点，接着说「带谱子这件事改成偶尔聊起吧」。手账里还是同一条安排，你也可以把聊起概率调到零。发来展会官网，说「等开放报名了告诉我」，它会看着那一页，有了明确变化再来找你。也可以关注软件发版订阅或 B 站 UP 主。到点投递需要电脑、DSH 和 QQ 连接在线。[手账与持续关注](docs/USER_GUIDE.md#5-使用控制台)
+- **把顺口一提的事记下来。** 在 QQ 说「每周五晚上七点提醒我带谱子」。如果想松快一点，接着说「带谱子这件事改成偶尔聊起吧」。手账里还是同一条安排，你也可以把聊起概率调到零。想盯一场比赛，直接说「帮我关注这场比赛，赛程有更新告诉我」，带上比赛名就行。遇到同名活动，在原聊天里挑对网址，再去手账改检查时间。也可以关注软件发版订阅或 B 站 UP 主。到点投递需要电脑、DSH 和 QQ 连接在线。[手账与持续关注](docs/USER_GUIDE.md#5-使用控制台)
 - **听到她的声音。** 在「声音实验室」输入一句「明天见」，先用自己的参考音试听，喜欢再点「设为默认聊天语音」并开启 QQ 语音回复。想听她唱歌，去「音乐工作台」选曲，配置好歌声引擎后可以试听角色翻唱。[配置聊天语音](docs/DEPENDENCIES.md#聊天语音) · [音乐工作台与歌声](docs/DEPENDENCIES.md#音乐工作台音乐账号与歌声)
 
 已有角色要换版本，可以跟着手册保留角色卡、设置和记忆。[升级与回退](docs/USER_GUIDE.md#6-升级或回退)

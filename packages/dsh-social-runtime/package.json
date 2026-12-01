@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.21",
+  "version": "1.70.22",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -50,6 +50,7 @@
     "extractor.mjs",
     "feed-reader.mjs",
     "feed-watch-chat-source.mjs",
+    "feed-watch-discovery.mjs",
     "feed-watch-store.mjs",
     "feed-watch-tool.mjs",
     "feed-watch-worker.mjs",

@@ -1,14 +1,17 @@
+import {createHash} from 'node:crypto';
 import {parseWebPage,WEB_RESPONSE_BYTES} from './web-content.mjs';
 
 const fail=code=>{throw Object.assign(new Error(code),{code});};
 export function validPageCondition(c) {
   if(!c || typeof c!=='object' || Array.isArray(c))return false;
+  if(c.kind==='updates' && c.text===undefined)return Object.keys(c).length===1;
   if(c.kind==='registration')return Object.keys(c).length===1;
-  return c.kind==='text' && Object.keys(c).length===2 && typeof c.text==='string' &&
+  return ['text','updates'].includes(c.kind) && Object.keys(c).length===2 && typeof c.text==='string' &&
     c.text===c.text.trim() && c.text.length>=2 && c.text.length<=80 &&
     !/[<>\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(c.text);
 }
 export function pageConditionLabel(c){
+  if(c?.kind==='updates')return c.text?'新增含「'+c.text+'」的正文':'网页新增正文';
   return c?.kind==='registration'?'报名开放':c?.kind==='text'?'页面出现「'+c.text+'」':'';
 }
 const chineseStatus=/^(?:(?:下届|本届|本次|展会|活动|观众|参观|线上|网上|在线|现场|个人|专业|参展|预)\s*)*(?:报名|登记|注册)(?:通道|系统|入口|状态|时间)?\s*[：:]?\s*(.*)$/u;
@@ -39,6 +42,12 @@ export function observePage(page,condition){
   const blocks=parsed.blocks.filter(b=>['paragraph','heading'].includes(b.kind) && !b.quotedCodeOrLink);
   if(!blocks.length || /(?:access denied|just a moment|verify you are human|安全验证|人机验证|请先登录)/iu.test([parsed.title,...blocks.slice(0,2).map(b=>b.text)].join(' ')))fail('condition_unknown');
   const lines=blocks.map(b=>b.text.trim()).filter(Boolean);
+  if(condition.kind==='updates'){
+    const content=[...new Set(lines.filter(line=>line.length>=4 && (!condition.text || line.includes(condition.text))))];
+    if(content.length>512)fail('too_large');
+    return {state:'reading',evidence:content[0]?.slice(0,180)??'可读正文暂无相符段落',
+      entries:content.map(line=>({id:createHash('sha256').update(line).digest('hex'),fingerprint:'seen',title:line.slice(0,300),link:page.url}))};
+  }
   if(condition.kind==='text'){
     const match=lines.find(line=>line===condition.text);
     return {state:match?'met':'waiting',evidence:match??'可读正文中尚未见到约定的整行文字'};

@@ -161,7 +161,7 @@ function renderTracking(){
   }
   $id('new-watch').disabled=!canCreate();
   $id('tracking-count').textContent=!ready?(loadFailed?'暂时读不到关注，请刷新手账。':'正在读取关注…'):
-    visible?visible+' 项关注':trackingScope.value?'这个会话还没有关注。':'还没有关注。可以在 QQ 发公开订阅链接或 UP 主空间，也可以点「新建关注」。';
+    visible?visible+' 项关注':trackingScope.value?'这个会话还没有关注。':'还没有关注。可以在 QQ 说想盯的名称和变化，或点「新建关注」填网址。';
 }
 function agendaRow(item,names){
   const {at,kind,task}=item;
@@ -406,7 +406,8 @@ function configure() {
   const watch=$id('kind').value==='watch', interval=$id('check').value==='interval';
   const digest=watch && $id('mode').value==='digest';
   showField('delivery-field',!watch);showField('text-field',!watch);showField('watch-fields',watch);
-  showField('condition-text-field',watch && $id('condition').value==='text');
+  showField('condition-text-field',watch && ['text','updates'].includes($id('condition').value));
+  $id('condition-text').required=watch && $id('condition').value==='text';
   showField('contains-field',watch && !$id('condition').value);
   showField('interval-field',watch && interval);
   showField('times',!watch || !interval);showField('digest-fields',digest);
@@ -461,7 +462,11 @@ function payload() {
   data.url=uid?'https://space.bilibili.com/'+uid[1]:source;
   data.mode=$id('mode').value;
   const condition=$id('condition').value;
-  if(condition)data.condition=condition==='text'?{kind:'text',text:$id('condition-text').value.trim()}:{kind:condition};
+  if(condition){
+    data.condition={kind:condition};
+    const text=$id('condition-text').value.trim();
+    if(condition==='text'||condition==='updates'&&text)data.condition.text=text;
+  }
   if(!condition && $id('contains').value.trim())data.titleContains=$id('contains').value.trim();
   if($id('check').value==='calendar')data.checkSchedule=schedule();else data.intervalMinutes=Number($id('interval').value);
   if(data.mode==='digest')data.schedule=schedule('digest-');

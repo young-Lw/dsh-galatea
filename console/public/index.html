@@ -404,7 +404,7 @@
   <details class="panel" id="reminder-panel"><summary><strong>我的日程委托</strong></summary><div id="reminder-list"></div></details>
   <dialog id="planner-tracking" aria-labelledby="planner-tracking-title">
     <div class="panel-title"><h2 id="planner-tracking-title">追踪与监测</h2><button type="button" class="close-button" id="planner-tracking-close" aria-label="关闭追踪与监测">×</button></div>
-    <p class="muted">在 QQ 托付的 UP 主和订阅都在这里。改好检查时间，回原会话就能接着问。</p>
+    <p class="muted">在 QQ 选好的活动、比赛、网页和订阅都在这里。改好检查时间，回原会话可以接着问。</p>
     <div class="planner-tracking-tools"><label class="field">接收会话<select id="planner-tracking-scope"><option value="">全部会话</option></select></label><button type="button" class="button primary small" id="planner-new-watch" disabled>＋ 新建关注</button></div>
     <p id="planner-tracking-count" role="status">正在读取关注…</p><p id="planner-tracking-notice" role="status"></p>
     <div id="planner-watch-list"></div>
@@ -418,8 +418,8 @@
       <label class="field" id="planner-delivery-field">到时候怎么做<select id="planner-delivery"><option value="casual">偶尔聊起</option><option value="required">一定提醒</option><option value="silent">只记在手账</option></select></label>
       <label class="field planner-wide" id="planner-text-field">提醒事项<input id="planner-text" type="text" maxlength="160" placeholder="例如 带上门禁卡" required></label>
       <fieldset class="planner-wide planner-watch-fields" id="planner-watch-fields" hidden disabled><legend class="planner-sr">关注来源</legend>
-        <label class="field">等什么变化<select id="planner-condition"><option value="">订阅更新或 UP 主投稿</option><option value="registration">网页开放报名</option><option value="text">网页出现指定文字</option></select></label>
-        <label class="field" id="planner-condition-text-field" hidden>网页上要出现的整行文字<input id="planner-condition-text" maxlength="80" minlength="2" required></label>
+        <label class="field">等什么变化<select id="planner-condition"><option value="">订阅更新或 UP 主投稿</option><option value="updates">网页新增正文</option><option value="registration">网页开放报名</option><option value="text">网页出现指定文字</option></select></label>
+        <label class="field" id="planner-condition-text-field" hidden>关注文字（新增正文可留空，指定文字请填整行）<input id="planner-condition-text" maxlength="80" minlength="2" required></label>
         <label class="field planner-wide">关注来源<input id="planner-source" placeholder="公开网页、RSS / Atom，或 B 站 UP 主空间链接、UID" maxlength="1200" required></label>
         <label class="field">检查方式<select id="planner-check"><option value="calendar">指定时间</option><option value="interval">按间隔</option></select></label>
         <label class="field" id="planner-interval-field" hidden>间隔（分钟）<input id="planner-interval" type="number" min="15" max="10080" value="60"></label>
@@ -530,6 +530,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="40"></div>
+<div id="companion-guide" data-companion-knowledge="41"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>
