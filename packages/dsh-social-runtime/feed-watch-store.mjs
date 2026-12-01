@@ -46,11 +46,34 @@ CREATE INDEX IF NOT EXISTS fw_unfinished ON fw_batches(taskId,outcome);
 `;
 const schemaReady=db=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fw_tasks'").get();
 const changeFields='kind,title,link,decision,at';
+function readChanges(db,row,where,params){
+  const facts=row.factRecord!==undefined && row.conditionSpec && JSON.parse(row.conditionSpec).kind==='fact';
+  return db.prepare('SELECT '+changeFields+(facts?',proof':'')+' FROM fw_entries '+where).all(...params).map(({proof,...item})=>proof?{...item,proof:JSON.parse(proof)}:item);
+}
+function compareFact(row,condition,result,now){
+  const old=JSON.parse(row.factRecord||'{}'),f=result?.fact;
+  if(result?.sourceUrl!==row.url || result.format!=='page' || result.condition?.kind!=='fact'||result.condition.text!==condition.text||
+    result.condition.also!==condition.also || !Number.isFinite(result.fetchedAt)||result.fetchedAt<row.notBefore ||
+    !/^[a-f0-9]{64}$/u.test(f?.signature??'') || !['baseline','same','silent','notify','conflict'].includes(f.decision) ||
+    !Array.isArray(f.claims)||!f.claims.length||f.claims.length>8 || f.claims.some(c=>!c||![row.url,condition.also].includes(c.url)||!c.url||!clean(c.quote,160)||!c.quote||!clean(c.value,100)||!c.value||!c.quote.includes(c.value)))return {error:'invalid_feed'};
+  if(f.decision==='conflict'){
+    if(new Set(f.claims.map(c=>c.value)).size<2)return {error:'invalid_feed'};
+    return {error:'fact_conflict',record:{...old,signature:f.signature,conflict:f.claims,conflictAt:now}};
+  }
+  const confirmed=f.claims[0],notify=row.baseline && old.confirmed && f.decision==='notify';
+  const round=(old.round??0)+(notify?1:0);
+  const record={signature:f.signature,confirmed,round};
+  if(!notify)return {record,entries:[]};
+  const proof={before:old.confirmed,after:confirmed};
+  const entries=normalizeEntries([{id:'fact-change-'+round,title:condition.text+' · '+old.confirmed.value+' → '+confirmed.value,link:confirmed.url}],false);
+  return {record,entries,proof};
+}
 function view(db,account,row,now) {
   if(!row)return null;
   const {checkToken,sourceId,claimedAt,dormant,baseline,conditionSpec,...task}=row;
   task.account=account;
   task.origin=sourceId.startsWith('planner:')?'planner':'conversation';
+  if(task.factRecord!==undefined)task.factRecord=task.factRecord?JSON.parse(task.factRecord):null;
   task.condition=conditionSpec?JSON.parse(conditionSpec):null;
   task.sourceKind=task.condition?'page':canonicalBiliSpace(row.url)?'bili_uploads':'feed';
   task.schedule=row.schedule?JSON.parse(row.schedule):null;
@@ -58,7 +81,7 @@ function view(db,account,row,now) {
   if(task.endAt!==null && task.endAt<=now && ['active','paused'].includes(task.status)){
     task.status='ended';task.nextCheckAt=null;task.nextDigestAt=null;
   }
-  task.changes=db.prepare('SELECT '+changeFields+' FROM fw_entries WHERE taskId=? AND kind IS NOT NULL ORDER BY seq DESC LIMIT 12').all(row.id).map(r=>({...r}));
+  task.changes=readChanges(db,row,'WHERE taskId=? AND kind IS NOT NULL ORDER BY seq DESC LIMIT 12',[row.id]);
   task.pendingReviewCount=db.prepare('SELECT COUNT(*) n FROM fw_review WHERE taskId=?').get(row.id).n;
   task.reviewTitles=db.prepare('SELECT title FROM fw_review WHERE taskId=? ORDER BY itemId LIMIT 5').all(row.id).map(r=>r.title);
   task.lastDelivery=db.prepare('SELECT outcome,dueAt,attemptAt,settledAt,reason,messageId,count FROM fw_batches WHERE taskId=? ORDER BY seq DESC LIMIT 1').get(row.id)??null;
@@ -78,7 +101,8 @@ function spec(input,now) {
   if(!url)return null;
   const condition=input.condition??null;
   if(condition!==null && (!validPageCondition(condition)||canonicalBiliSpace(url)||input.filter==='stable'||input.titleContains))return null;
-  const conditionSpec=condition?JSON.stringify(condition.kind==='text'?{kind:'text',text:condition.text}:{kind:condition.kind,...(condition.text?{text:condition.text}:{})}):null;
+  if(condition?.also && (canonicalFeedUrl(condition.also)!==condition.also||condition.also===url||canonicalBiliSpace(condition.also)))return null;
+  const conditionSpec=condition?JSON.stringify(condition.kind==='text'?{kind:'text',text:condition.text}:{kind:condition.kind,...(condition.text?{text:condition.text}:{}),...(condition.also?{also:condition.also}:{})}):null;
   return {url,conditionSpec,mode:input.mode,filter:input.filter??'all',titleContains:(input.titleContains??'').trim(),
     intervalMinutes:input.intervalMinutes,schedule:schedule||null,checkSchedule,endAt:input.endAt??null,wording:(input.wording??'').trim()};
 }
@@ -152,6 +176,8 @@ export class FeedWatchStore {
       db.exec('ALTER TABLE fw_tasks ADD COLUMN conditionSpec TEXT; ALTER TABLE fw_tasks ADD COLUMN pageState TEXT; ALTER TABLE fw_tasks ADD COLUMN pageEvidence TEXT');
     if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='sourceTitle'").get())
       db.exec('ALTER TABLE fw_tasks ADD COLUMN sourceTitle TEXT; ALTER TABLE fw_tasks ADD COLUMN sourceTopic TEXT');
+    if(!db.prepare("SELECT 1 FROM pragma_table_info('fw_tasks') WHERE name='factRecord'").get())
+      db.exec('ALTER TABLE fw_tasks ADD COLUMN factRecord TEXT; ALTER TABLE fw_entries ADD COLUMN proof TEXT');
     return fn(db);
   });}
   list(actor) {
@@ -334,9 +360,12 @@ export class FeedWatchStore {
       if(!error && space && (result?.format!=='bili_uploads' || result.sourceUrl!==space ||
           !Number.isSafeInteger(result.fetchedAt) || result.fetchedAt<row.notBefore))error='invalid_feed';
       if(result?.cached && (!Number.isFinite(result.fetchedAt) || result.fetchedAt<Math.max(row.notBefore,c.readAfter??0)))error='stale_cache';
-      let entries;
+      let entries,fact;
       const condition=row.conditionSpec && JSON.parse(row.conditionSpec), observed=result?.observation;
-      if(!error && condition){
+      if(!error && condition?.kind==='fact'){
+        fact=compareFact(row,condition,result,now);
+        error=fact.error;entries=fact.entries;
+      }else if(!error && condition){
         if(result?.sourceUrl!==row.url || result?.format!=='page' || condition.kind!==result.condition?.kind ||
            condition.text!==result.condition?.text || !Number.isFinite(result.fetchedAt) || result.fetchedAt<row.notBefore ||
            !(condition.kind==='updates'?observed?.state==='reading':['waiting','met'].includes(observed?.state)) || !clean(observed?.evidence,180)||!observed.evidence)error='invalid_feed';
@@ -380,23 +409,24 @@ export class FeedWatchStore {
       }
       if(error){
         // Only a fixed short adapter code may enter the user's record.
-        const known=['permission','invalid_source','proxy_route','platform_restricted','access_revoked','budget','network','http','unreadable','too_large','source_conflict','invalid_feed','stale_cache','history_limit','unavailable'];
+        const known=['fact_no_evidence','fact_model_unavailable','fact_conflict','permission','invalid_source','proxy_route','platform_restricted','access_revoked','budget','network','http','unreadable','too_large','source_conflict','invalid_feed','stale_cache','history_limit','unavailable'];
         const code=known.includes(error)||condition && (/^http_[45]\d\d$/u.test(error)||['condition_unknown','condition_conflict'].includes(error))?error:'check_failed';
         const failures=Math.min(10,row.failures+1);
         const wait=Math.max(row.intervalMinutes*MIN,Math.min(DAY,row.intervalMinutes*MIN*(2**(failures-1))));
         const revoked=['permission','access_revoked'].includes(code);
+        if(code==='fact_conflict' && fact?.record)db.prepare('UPDATE fw_tasks SET factRecord=? WHERE id=?').run(JSON.stringify(fact.record),row.id);
         if(revoked)stopQueue(db,row.id,now,'permission');
         db.prepare(`UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL,checks=checks+1,lastCheckAt=?,lastResult='failed',lastError=?,
           nextCheckAt=?,failures=?,baseline=CASE WHEN ?=1 THEN 0 ELSE baseline END WHERE id=?`).run(now,code,nextCheck(row,now,wait),failures,revoked?1:0,row.id);
         finishLastCheck(db,row.id);
         return true;
       }
-      const save=db.prepare('INSERT INTO fw_entries(taskId,itemId,fingerprint,title,link,kind,decision,at,queued) VALUES(?,?,?,?,?,?,?,?,?)');
+      const save=db.prepare('INSERT INTO fw_entries(taskId,itemId,fingerprint,title,link,kind,decision,at,queued,proof) VALUES(?,?,?,?,?,?,?,?,?,?)');
       let added=0,revised=0;
       for(const e of insert){
         if(e.kind==='added')added++;if(e.kind==='revised')revised++;
         const notify=e.kind && (!space || e.kind==='added') && e.decision==='match' && row.mode!=='query';
-        save.run(row.id,e.id,e.fingerprint,e.title,e.link,e.kind,e.decision,now,notify?1:0);
+        save.run(row.id,e.id,e.fingerprint,e.title,e.link,e.kind,e.decision,now,notify?1:0,fact?.proof?JSON.stringify(fact.proof):null);
       }
       const writeHead=db.prepare('INSERT INTO fw_heads VALUES(?,?,?) ON CONFLICT(taskId,itemId) DO UPDATE SET fingerprint=excluded.fingerprint');
       for(const e of heads)writeHead.run(row.id,e.id,e.fingerprint);
@@ -405,7 +435,8 @@ export class FeedWatchStore {
       for(const e of review)saveReview.run(row.id,e.id,e.title);
       const state=!row.baseline?'baseline':added&&revised?'mixed':added?'added':revised?'revised':review.length?'review':'unchanged';
       const notBefore=space && !row.baseline?result.fetchedAt:row.notBefore;
-      if(condition)db.prepare('UPDATE fw_tasks SET pageState=?,pageEvidence=? WHERE id=?').run(observed.state,observed.evidence,row.id);
+      if(fact)db.prepare('UPDATE fw_tasks SET factRecord=?,pageState=?,pageEvidence=? WHERE id=?').run(JSON.stringify(fact.record),'confirmed',fact.record.confirmed.quote,row.id);
+      else if(condition)db.prepare('UPDATE fw_tasks SET pageState=?,pageEvidence=? WHERE id=?').run(observed.state,observed.evidence,row.id);
       db.prepare(`UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL,baseline=1,notBefore=?,checks=checks+1,failures=0,lastCheckAt=?,lastSuccessAt=?,lastError=NULL,lastResult=?,nextCheckAt=? WHERE id=?`)
         .run(notBefore,now,now,state,nextCheck(row,now,row.intervalMinutes*MIN),row.id);
       finishLastCheck(db,row.id);
@@ -444,7 +475,7 @@ export class FeedWatchStore {
         const receipt=db.prepare("INSERT INTO fw_batches(taskId,revision,token,dueAt,claimedAt,outcome,count) VALUES(?,?,?,?,?,'claimed',?)")
           .run(row.id,row.revision,token,dueAt,now,count.n);
         db.prepare('UPDATE fw_entries SET batch=? WHERE taskId=? AND queued=1 AND batch IS NULL AND at<=?').run(receipt.lastInsertRowid,row.id,until);
-        const changes=db.prepare('SELECT '+changeFields+' FROM fw_entries WHERE batch=? ORDER BY seq DESC LIMIT 8').all(receipt.lastInsertRowid).map(r=>({...r}));
+        const changes=readChanges(db,row,'WHERE batch=? ORDER BY seq DESC LIMIT 8',[receipt.lastInsertRowid]);
         return {account,id:row.id,revision:row.revision,token,task:view(db,account,row,now),dueAt,changes,count:count.n};
       }
       return null;

@@ -4,6 +4,7 @@ import {parseWebPage,WEB_RESPONSE_BYTES} from './web-content.mjs';
 const fail=code=>{throw Object.assign(new Error(code),{code});};
 export function validPageCondition(c) {
   if(!c || typeof c!=='object' || Array.isArray(c))return false;
+  if(c.kind==='fact')return Object.keys(c).every(k=>['kind','text','also'].includes(k)) && typeof c.text==='string' && c.text===c.text.trim() && c.text.length>=2 && c.text.length<=160 && !/[<>\p{Cc}\p{Cf}]/u.test(c.text) && (c.also===undefined || typeof c.also==='string'&&c.also.length<=1200);
   if(c.kind==='updates' && c.text===undefined)return Object.keys(c).length===1;
   if(c.kind==='registration')return Object.keys(c).length===1;
   return ['text','updates'].includes(c.kind) && Object.keys(c).length===2 && typeof c.text==='string' &&
@@ -11,6 +12,7 @@ export function validPageCondition(c) {
     !/[<>\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(c.text);
 }
 export function pageConditionLabel(c){
+  if(c?.kind==='fact')return c.text;
   if(c?.kind==='updates')return c.text?'新增含「'+c.text+'」的正文':'网页新增正文';
   return c?.kind==='registration'?'报名开放':c?.kind==='text'?'页面出现「'+c.text+'」':'';
 }
@@ -42,6 +44,7 @@ export function observePage(page,condition){
   const blocks=parsed.blocks.filter(b=>['paragraph','heading'].includes(b.kind) && !b.quotedCodeOrLink);
   if(!blocks.length || /(?:access denied|just a moment|verify you are human|安全验证|人机验证|请先登录)/iu.test([parsed.title,...blocks.slice(0,2).map(b=>b.text)].join(' ')))fail('condition_unknown');
   const lines=blocks.map(b=>b.text.trim()).filter(Boolean);
+  if(condition.kind==='fact')return {state:'excerpts',lines,title:parsed.title??''};
   if(condition.kind==='updates'){
     const content=[...new Set(lines.filter(line=>line.length>=4 && (!condition.text || line.includes(condition.text))))];
     if(content.length>512)fail('too_large');
@@ -66,7 +69,7 @@ export function observePage(page,condition){
 export function watchErrorReason(code){
   const status=/^http_([45]\d\d)$/u.exec(code??'')?.[1];
   if(status)return '来源网页返回 HTTP '+status+({'403':'，网站拒绝了本次读取','404':'，这个页面没有找到','429':'，网站限制了访问频率','503':'，网站服务暂时不可用'}[status]??'，本次没有读到页面')+'。';
-  return ({network:'连接来源失败或超时。',http:'来源返回了失败状态。',budget:'本时段公开网页读取额度已用完。',
+  return ({fact_conflict:'现行公告给出了互相矛盾的说法，本次没有确认变更。',fact_model_unavailable:'条件核对模型暂时不可用，本次没有确认变更。',fact_no_evidence:'未取得足以核实这项条件的原文，本次没有确认变更。',network:'连接来源失败或超时。',http:'来源返回了失败状态。',budget:'本时段公开网页读取额度已用完。',
     condition_unknown:'没有读到能确认条件的公开正文，可能需要登录、脚本或更明确的状态文字。',
     condition_conflict:'页面同时出现互相矛盾的状态，暂时无法确认是否开放。',
     unreadable:'来源没有返回预期的可读内容。',too_large:'页面超过单次读取上限。',

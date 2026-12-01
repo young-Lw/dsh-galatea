@@ -406,8 +406,9 @@ function configure() {
   const watch=$id('kind').value==='watch', interval=$id('check').value==='interval';
   const digest=watch && $id('mode').value==='digest';
   showField('delivery-field',!watch);showField('text-field',!watch);showField('watch-fields',watch);
-  showField('condition-text-field',watch && ['text','updates'].includes($id('condition').value));
-  $id('condition-text').required=watch && $id('condition').value==='text';
+  showField('condition-text-field',watch && ['text','updates','fact'].includes($id('condition').value));
+  $id('condition-text').required=watch && ['text','fact'].includes($id('condition').value);
+  $id('condition-text').maxLength=$id('condition').value==='fact'?160:80;
   showField('contains-field',watch && !$id('condition').value);
   showField('interval-field',watch && interval);
   showField('times',!watch || !interval);showField('digest-fields',digest);
@@ -465,7 +466,7 @@ function payload() {
   if(condition){
     data.condition={kind:condition};
     const text=$id('condition-text').value.trim();
-    if(condition==='text'||condition==='updates'&&text)data.condition.text=text;
+    if(condition==='fact'||condition==='text'||condition==='updates'&&text)data.condition.text=text;
   }
   if(!condition && $id('contains').value.trim())data.titleContains=$id('contains').value.trim();
   if($id('check').value==='calendar')data.checkSchedule=schedule();else data.intervalMinutes=Number($id('interval').value);

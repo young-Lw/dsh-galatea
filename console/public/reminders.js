@@ -194,7 +194,7 @@
     row.id='planner-task-'+t.id;row.dataset.scope=t.scope;
     const zone=t.schedule?.timeZone??'Asia/Hong_Kong', dest=t.scope.split(':');
     const uploads=t.sourceKind==='bili_uploads';
-    const goal=t.condition?.kind==='updates'?(t.condition.text?'新增含「'+t.condition.text+'」的正文':'网页新增正文'):t.condition?.kind==='registration'?'等报名开放':t.condition?'等网页出现「'+t.condition.text+'」':'';
+    const goal=t.condition?.kind==='fact'?t.condition.text:t.condition?.kind==='updates'?(t.condition.text?'新增含「'+t.condition.text+'」的正文':'网页新增正文'):t.condition?.kind==='registration'?'等报名开放':t.condition?'等网页出现「'+t.condition.text+'」':'';
     header.append(node('strong',t.sourceTitle || goal || (uploads?'B 站 UP 主 · UID '+new URL(t.url).pathname.split('/')[1]:t.url)),node('small',states[t.status]??'已结束','mini-tag'));
     row.append(header,node('p',[dest[0]==='private'?'私聊 '+dest[1]:'群聊 '+dest[1],
       t.checkSchedule?'核查 '+scheduleText(t.checkSchedule)+'（'+t.checkSchedule.timeZone+'）':'每 '+t.intervalMinutes+' 分钟核查',modes[t.mode],goal?'':(uploads?'只报新投稿':t.filter==='stable'?'只看正式版':'全部条目'),
@@ -213,6 +213,12 @@
     if (t.endAt)row.append(node('p','关注截止　'+moment(t.endAt,zone)+'（'+zone+'）'));
     row.append(node('p','上次结果　'+(t.condition&&t.lastResult==='failed'?'未能确认当前状态':checked[t.lastResult]??'等待核对')));
     if(t.lastResult==='failed')row.append(node('p',(t.condition?t.failureReason:null)??checkReasons[t.lastError]??t.failureReason??checkReasons.check_failed,t.condition?'planner-watch-latest':'muted'));
+    function quote(parent,label,claim){
+      const line=node('p',label+'「'+claim.quote+'」 ');
+      const link=node('a','查看公告');link.href=claim.url;link.target='_blank';link.rel='noopener noreferrer';
+      line.append(link);parent.append(line);
+    }
+    for(const claim of t.factConflict??[])quote(row,'待核对　',claim);
     if(t.condition&&t.pageEvidence)row.append(node('p','上次成功看到　'+t.pageEvidence));
     const latest=t.changes?.find(c=>c.decision==='match');
     if(latest&&(!t.condition||t.condition.kind==='updates'))row.append(node('p',(latest.kind==='added'?'最近新增　':'最近修订　')+latest.title,'planner-watch-latest'));
@@ -232,6 +238,7 @@
         item.append(link);
       }
       history.append(item);
+      if(c.proof){quote(history,'之前　',c.proof.before);quote(history,'现在　',c.proof.after);}
     }
     row.append(history);
     if(['active','paused'].includes(t.status)){
