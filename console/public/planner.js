@@ -161,7 +161,7 @@ function renderTracking(){
   }
   $id('new-watch').disabled=!canCreate();
   $id('tracking-count').textContent=!ready?(loadFailed?'暂时读不到关注，请刷新手账。':'正在读取关注…'):
-    visible?visible+' 项关注':trackingScope.value?'这个会话还没有关注。':'还没有关注。可以在 QQ 发来 UP 主空间链接，也可以点「新建关注」。';
+    visible?visible+' 项关注':trackingScope.value?'这个会话还没有关注。':'还没有关注。可以在 QQ 发公开订阅链接或 UP 主空间，也可以点「新建关注」。';
 }
 function agendaRow(item,names){
   const {at,kind,task}=item;
@@ -171,7 +171,7 @@ function agendaRow(item,names){
   const time=dom('time',clock(at),'planner-agenda-time');
   time.dateTime=new Date(at).toISOString();
   const info=dom('span',undefined,'planner-agenda-info');
-  const badge=dom('span',eventKinds[kind],'planner-agenda-kind '+kind);
+  const badge=dom('span',kind==='reminder'?({required:'一定提醒',casual:'偶尔聊起',silent:'只记在手账'}[task.deliveryMode]??eventKinds[kind]):eventKinds[kind],'planner-agenda-kind '+kind);
   const arrow=dom('span','›','planner-agenda-arrow');
   arrow.setAttribute('aria-hidden','true');
   info.append(dom('strong',eventSubject(item)),dom('small',names.get(task.scope)));
@@ -405,11 +405,11 @@ function showField(id,visible) {
 function configure() {
   const watch=$id('kind').value==='watch', interval=$id('check').value==='interval';
   const digest=watch && $id('mode').value==='digest';
-  showField('text-field',!watch);showField('watch-fields',watch);
+  showField('delivery-field',!watch);showField('text-field',!watch);showField('watch-fields',watch);
   showField('interval-field',watch && interval);
   showField('times',!watch || !interval);showField('digest-fields',digest);
-  showField('wording-field',!watch || $id('mode').value!=='query');
-  $id('time-legend').textContent=watch?'定时核查':'提醒安排';
+  showField('wording-field',watch?$id('mode').value!=='query':$id('delivery').value==='required');
+  $id('time-legend').textContent=watch?'定时核查':'日程时间';
   $id('date-label').textContent=$id('repeat').value==='once'?'日期':'起始日期';
   for(const [rule,date] of [['repeat','date'],['digest-repeat','digest-date']]){
     const choice=$id(rule).querySelector('[value="weekly"]'),day=weekdays[weekday($id(date).value)-1];
@@ -439,7 +439,7 @@ function open(at,items,kind='reminder'){
   $id('note').textContent=canCreate()?'':unavailable();dialog.showModal();
   if(canCreate())$id(kind==='watch'?'source':'text').focus();
 }
-for(const id of ['kind','check','mode','repeat','digest-repeat','date','digest-date'])$id(id).addEventListener('change',configure);
+for(const id of ['kind','check','mode','delivery','repeat','digest-repeat','date','digest-date'])$id(id).addEventListener('change',configure);
 for(const id of ['close','dismiss'])$id(id).addEventListener('click',()=>{if(!submitting)dialog.close();});
 dialog.addEventListener('cancel',event=>{if(submitting)event.preventDefault();});
 function schedule(prefix='') {
@@ -453,7 +453,7 @@ function payload() {
   const data={action:'create',kind,scope};
   const wording=$id('wording').value.trim();
   if(wording && !$id('wording').disabled)data.wording=wording;
-  if(kind==='reminder')return {...data,text:$id('text').value.trim(),schedule:schedule()};
+  if(kind==='reminder')return {...data,deliveryMode:$id('delivery').value||'casual',text:$id('text').value.trim(),schedule:schedule()};
   const source=$id('source').value.trim();
   const uid=source.match(/^(?:UID\s*[:：]?\s*)?([1-9]\d{0,18})$/iu);
   data.url=uid?'https://space.bilibili.com/'+uid[1]:source;

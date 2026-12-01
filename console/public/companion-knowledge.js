@@ -177,17 +177,21 @@
       note:'这些是所有会话共用的限制，各对象还有自己的平均机会数。单凭这个问题无法确定哪一项实际挡住了发言。',
     }),
     card({
+      id:'planner-mention-chance',question:'怎么把手账偶尔聊起的概率调到零？',title:'调节偶尔聊起的概率',page:'planner',pageTitle:'手账',scope:'所有会话的普通日程',
+      aliases:['关闭下午茶闲聊','一定提醒还会发吗','手账日程聊起概率'],controls:{chance:setting('plannerMentionChance','手账日程聊起概率'),save:sharedSave},landing:'chance',steps:['在{chance}选择概率，拖到最左就是 0%。点{save}生效。'],explanation:'普通日程默认 10%，还需要原会话有主动机会。已有的到点提醒照常发。',note:'改一条安排的提醒方式，到「我的日程委托」选择后保存。',
+    }),
+    card({
       id:'create-reminder', question:'建一个提醒', title:'在手账建一个到点提醒',
       page:'planner', pageTitle:'手账', scope:'本人私聊或可选群',
       controls:{
-        new:id('planner-new','新建安排'), kind:{...id('planner-kind','安排类型'),options:{reminder:'到点提醒'}},
-        who:id('planner-scope','接收会话'), text:id('planner-text','提醒事项'),
+        new:id('planner-new','新建安排'), kind:{...id('planner-kind','安排类型'),options:{reminder:'个人日程'}},
+        delivery:id('planner-delivery','到时候怎么做'), who:id('planner-scope','接收会话'), text:id('planner-text','提醒事项'),
         repeat:{...id('planner-repeat','重复方式'),options:{once:'单次',daily:'每天',weekdays:'工作日（周一至周五）',weekly:'每周'}},
         save:id('planner-submit','保存安排'),
         enabled:setting('remindersEnabled','启用到点提醒与持续关注'), settings:sharedSave,
       }, landing:'new',
       steps:[
-        '在周历选中时段，或点{new}。在{kind}中选“到点提醒”。',
+        '在周历选中时段，或点{new}。在{kind}中选“个人日程”，在{delivery}选“一定提醒”。',
         '选择{who}，填入{text}、日期和时间（UTC+8）。在{repeat}选单次、每天、工作日或每周，最后点{save}。',
       ],
       explanation:'选好{who}和时间，只提醒一次或每周都提醒都可以。填好以后，由你点{save}建单。',
@@ -601,5 +605,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:38, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:39, entries, settings, get, search, rank});
 })();

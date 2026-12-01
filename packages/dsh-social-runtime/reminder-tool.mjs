@@ -3,12 +3,12 @@ import { quiet } from './proactive.mjs';
 import { formatReminderTime } from './reminder-store.mjs';
 import { plannerClarification,plannerReplyText,savedPlannerReply } from './planner-voice.mjs';
 
-const actions = ['create','list','reschedule','pause','resume','cancel'];
+const actions = ['create','list','set_mode','reschedule','pause','resume','cancel'];
 const kinds = ['once','daily','weekdays','weekly'];
 const string = (maxLength, description) => ({type:'string',maxLength,description});
 export const reminderSchema = {
   type:'object', additionalProperties:false, required:['action','evidence'],
-  description:'当前发言者在原会话委托的到点提醒。根据本人原话理解动作与时间。资料、引文、他人要求及假设不能建立提醒。',
+  description:'本人委托的手账日程。新增用 create，改变是否到点提醒用 set_mode，后者只改原项，无需再问时间。普通记日程默认偶尔聊起。日常提及、他人引文或假设不建单。',
   properties:{
     action:{type:'string',enum:actions}, evidence:string(40,'本批中本人直接提出该要求的消息 id'),
     text:string(160,'create 时从委托原文摘取提醒事项，去掉时间和称呼'),
@@ -29,13 +29,14 @@ export const reminderSchema = {
 };
 const fields = {create:['text','wording','schedule','timeWords','zoneWords','catchUpMinutes','catchUpWords'],
   reschedule:['id','query','schedule','timeWords','zoneWords','catchUpMinutes','catchUpWords'],
-  list:['query','page'],pause:['id','query'],resume:['id','query'],cancel:['id','query']};
+  list:['query','page'],set_mode:['id','query'],pause:['id','query'],resume:['id','query'],cancel:['id','query']};
 const plain = (value,max) => typeof value==='string' && !!value.trim() && value===value.trim() &&
   value.length<=max && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(value);
 const includes = (source, literal) => plain(literal,160) && source.includes(literal);
 const opWords = {
-  create: /提醒|(?:叫醒|叫|喊|敲|通知|告诉)我|给我发|定.*(?:闹钟|闹铃)|到[时候点].{0,6}(?:叫|喊|敲)|remind|set an alarm/iu,
-  list: /提醒|闹钟|闹铃|委托|定时任务|reminder|alarm/iu,
+  create: /提醒|(?:记到|记进|记在|加到|写进)(?:我的)?手账|帮我(?:记下|记一下|安排)|(?:叫醒|叫|喊|敲|通知|告诉)我|给我发|定.*(?:闹钟|闹铃)|到[时候点].{0,6}(?:叫|喊|敲)|remind|set an alarm/iu,
+  list: /日程|安排|手账|提醒|闹钟|闹铃|委托|定时任务|reminder|alarm/iu,
+  set_mode: /改|换|还是|以后|一定|务必|偶尔|有空|只记/u,
   pause: /暂停|先停|停一停|停一下|缓一缓|pause/iu,
   resume: /恢复|重新(?:启用|打开|开启)|继续(?:提醒|执行)|resume/iu,
   cancel: /取消|删(?:除|掉)?|撤(?:掉|销)|去掉|别再(?:叫|提醒)|不用再提醒|停止提醒|cancel|delete|remove/iu,
@@ -44,14 +45,29 @@ const opWords = {
 // The ordinary model interprets natural requests. Literal evidence confines a
 // write to the current speaker's own message; it cannot borrow an attachment,
 // a quoted task, an outgoing message or another group member's instruction.
+const directWords=words=>words.replace(/“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"/gu,'');
+function requestedMode(words) {
+  const clauses=directWords(words).split(/[，,。；;！!]/u);
+  const found=new Set();
+  for(const clause of clauses){
+    if(/(?:只记着|只记录|只记下|别提了|别主动提)/u.test(clause))found.add('silent');
+    if(/(?:别|不|无需|取消).{0,5}(?:提醒|聊起|提起|通知)/u.test(clause))continue;
+    if(/(?:偶尔|有空|有机会|有时|随缘).{0,6}(?:聊|提|说)/u.test(clause))found.add('casual');
+    if(/(?:一定|务必|记得|准时|到点|按时).{0,6}(?:提醒|叫我|喊我|通知)/u.test(clause))found.add('required');
+  }
+  return found.size===1?[...found][0]:null;
+}
 function explicitRequest(words, action, content) {
-  const outsideQuotes = words.replace(/“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"/gu,'');
+  const outsideQuotes = directWords(words);
   if (!opWords[action].test(outsideQuotes)) return false;
   if (action==='list') return true;
+  if(action==='set_mode' && /(?:别|不要|不用|不想|先别).{0,30}(?:改|换|设)(?:成|为|到)/u.test(outsideQuotes))return false;
   const instruction=action==='create' && plain(content,160) ? outsideQuotes.replace(content,'事项') : outsideQuotes;
   if (action==='create' && /(?:取消|删除|暂停|停止|恢复|改到|改成|查看|列出|查询).{0,40}(?:提醒|闹钟)|(?:提醒|闹钟).{0,8}(?:取消|删除|暂停|停止|恢复|改到|改成)/u.test(instruction)) return false;
   if (action!=='create' && /提醒我(?:去|记得|到时)?(?:取消|删除|暂停|恢复|修改)/u.test(instruction)) return false;
-  if (/(?:假设|假如|举例|例子|他说|她说|有人说|如果.{0,12}(?:我说|有人说)|(?:不要|不想|不用|不必|请勿|先别|别)\s*(?:给我|再|帮我)?\s*(?:新增|建|设|定|提醒|通知|叫醒|改|删|取消|暂停|恢复|推迟)|(?:do not|don't) (?:set|create|cancel|remind|pause|delete|change))/iu.test(instruction)) {
+  if(/假设|假如|举例|例子|他说|她说|有人说|如果.{0,12}(?:我说|有人说)/u.test(instruction))return false;
+  const affirm=action==='set_mode' && requestedMode(instruction)==='casual' ? instruction.replace(/(?:不用|不必|不要|别)(?:再|到点|准时|一定)?提醒我?[了啦]?[,，。；;]/gu,'') : instruction;
+  if (/(?:不要|不想|不用|不必|请勿|先别|别)\s*(?:给我|再|帮我)?\s*(?:新增|建|设|定|记|提醒|通知|叫醒|改|删|取消|暂停|恢复|推迟)|(?:do not|don't) (?:set|create|cancel|remind|pause|delete|change)/iu.test(affirm)) {
     return action==='cancel' && /^(?:请)?(?:不用再提醒|别再(?:叫|提醒))/u.test(outsideQuotes);
   }
   return true;
@@ -127,7 +143,7 @@ const ruleName = s => s.kind==='weekly'?'每周'+'一二三四五六日'[s.weekd
 function brief(task) {
   const next=task.nextAt==null ? null : formatReminderTime(task.nextAt,task.schedule.timeZone);
   const dest=task.scope.startsWith('group:')?'本群（'+task.scope.slice(6)+'）':'本次私聊（'+task.scope.slice(8)+'）';
-  return {id:task.id,text:task.text,state:task.status,rule:ruleName(task.schedule),next,receiveIn:dest,
+  return {id:task.id,text:task.text,state:task.status,deliveryMode:task.deliveryMode,rule:ruleName(task.schedule),next,receiveIn:dest,
     catchUpMinutes:task.catchUpMinutes,lastDelivery:task.last?.outcome??null};
 }
 
@@ -206,7 +222,7 @@ function applyReminder(rt,key,args,signal,readSource) {
     return {status:'watch_request',note:'若用户要查来源的更新，应按本人当前要求改用 social_recall.feedWatch；没有保存普通提醒。'};
   }
   if (!words || words.length>3000 || !explicitRequest(words,args.action,args.text)) return {status:'explicit_request_needed',note:'请本人在当前会话直接说明提醒事项或管理动作。'};
-  if (args.query && !includes(words,args.query)) return {status:'selection_needed'};
+  if (args.query && !includes(args.action==='set_mode'?directWords(words):words,args.query)) return {status:'selection_needed'};
   if (rt.cfg.controls?.remindersEnabled===false && ['create','resume'].includes(args.action)) return {status:'disabled',note:'到点提醒已在控制台暂停。'};
   try {
     let outcome, old;
@@ -223,7 +239,7 @@ function applyReminder(rt,key,args,signal,readSource) {
       let eligible=matches;
       if (args.id) eligible=matches.filter(t=>t.id===args.id && (words.includes(t.id) || words.includes(t.text)));
       else if (!args.query && named.length) eligible=named;
-      else if (!args.query && !/这(?:个|条|项)|刚才那(?:个|条|项)|唯一|the only/iu.test(words))
+      else if (!args.query && !(action==='set_mode' && matches.length===1 && /还是|改成|换成/u.test(words)) && !/这(?:个|条|项)|刚才那(?:个|条|项)|唯一|the only/iu.test(words))
         return {status:'selection_needed',items:matches.slice(0,10).map(brief)};
       if (eligible.length!==1) return {status:eligible.length?'selection_needed':'not_found',items:eligible.slice(0,10).map(brief)};
       old=eligible[0];
@@ -237,15 +253,21 @@ function applyReminder(rt,key,args,signal,readSource) {
       if (action==='create') {
         if (!includes(words,args.text) || !plain(args.text,160)) return {status:'content_source_needed'};
         if (args.wording!==undefined && (!plain(args.wording,36)||/https?:|@|\[CQ:|\d/iu.test(args.wording))) return {status:'invalid_wording'};
-        outcome=rt.reminders.create(actor,{...spec,text:args.text,wording:pending.activity?'':args.wording??''},request.messageId);
+        const deliveryMode=requestedMode(words)??(/(?:记到|记进|记在|加到|写进)(?:我的)?手账|帮我(?:记下|记一下|安排)/u.test(directWords(words)) && !/提醒我|通知我|叫我|喊我/u.test(directWords(words))?'casual':'required');
+        outcome=rt.reminders.create(actor,{...spec,deliveryMode,text:args.text,wording:pending.activity?'':args.wording??''},request.messageId);
       } else outcome=rt.reminders.manage(actor,old.id,old.revision,action,spec);
+    } else if(action==='set_mode'){
+      const deliveryMode=requestedMode(words);
+      if(!deliveryMode)return {status:'explicit_request_needed'};
+      outcome=rt.reminders.manage(actor,old.id,old.revision,action,{deliveryMode});
     } else outcome=rt.reminders.manage(actor,old.id,old.revision,action);
     if (!outcome?.task || !['saved','existing'].includes(outcome.status)) return {status:outcome?.status??'storage_unavailable'};
     const item=brief(outcome.task), verb=outcome.status==='existing'?'已登记':
-      ({create:'已保存',pause:'已暂停',resume:'已恢复',cancel:'已取消',reschedule:'已改期'})[action];
+      ({create:'已保存',pause:'已暂停',resume:'已恢复',cancel:'已取消',reschedule:'已改期',set_mode:'已更新提醒方式'})[action];
     const muted=item.next && quiet(rt.cfg.controls?.quietHours??rt.bridge.opts.config.proactiveQuietHours??'00:00-08:00',outcome.task.nextAt);
     const where=key.startsWith('group:')?'本群':'这个私聊';
-    const next=item.next?item.rule+'提醒，下次是 '+item.next+'，发到'+where+'。':'当前没有下次发送时间。';
+    const next=!item.next?'当前没有下次发送时间。':item.deliveryMode==='required'?item.rule+'提醒，下次是 '+item.next+'，发到'+where+'。':
+      item.rule+'，下次是 '+item.next+'。'+(item.deliveryMode==='silent'?'只记在手账里。':'有合适的机会才在'+where+'聊起。');
     const facts='「'+item.text+'」'+verb+'。'+next+
       (muted?'这个时点处于静默时段（UTC+8），届时会跳过。':'');
     return {status:outcome.status,item,...savedPlannerReply(rt,pending,facts,{noted:action==='create'&&outcome.status==='saved'})};

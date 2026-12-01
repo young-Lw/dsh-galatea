@@ -1,4 +1,5 @@
 import { quiet } from './proactive.mjs';
+import {createHash} from 'node:crypto';
 import { allowAccess, validChatRef } from './onebot-chat.mjs';
 import { loadControls } from './controls.mjs';
 import { plannerOpening } from './planner-voice.mjs';
@@ -60,6 +61,52 @@ function reasonForSkipping(rt, claim, ref, now) {
   const hours = controls.quietHours ?? config.proactiveQuietHours ?? '00:00-08:00';
   if (quiet(hours,claim.dueAt) || quiet(hours,now) || (rt.bridge.mutedUntil?.get(ref.key) ?? 0) > now) return 'quiet';
   return null;
+}
+
+function mentionSelected(rt,claim) {
+  const controls=loadControls(rt.cfg.adminRoot)??rt.cfg.controls??{};
+  const chance=controls.plannerMentionChance??0.1;
+  const roll=createHash('sha256').update(JSON.stringify([claim.account,claim.id,claim.dueAt])).digest().readUInt32BE(0)/2**32;
+  return controls.proactiveEnabled===true && controls.timedProactiveEnabled!==false && roll<chance;
+}
+
+// Read the original row again while drafting and at the platform send boundary.
+// The social scheduler only carries identifiers, never another chat's task text.
+export function livePlannerMention(rt,key,ref,now=Date.now()) {
+  try{
+    if(!ref || key!==ref.scope || now<ref.dueAt || now-ref.dueAt>=5*60000 || !mentionSelected(rt,ref))return null;
+    const task=rt.reminders.list(ref).find(t=>t.id===ref.id);
+    if(task?.deliveryMode!=='casual' || task.revision!==ref.revision || task.last?.dueAt!==ref.dueAt ||
+       task.last.outcome!=='offered' || reasonForSkipping(rt,{task,dueAt:ref.dueAt},taskChat(task),now))return null;
+    return task;
+  }catch{return null;}
+}
+
+async function offerMention(rt,claim,ref,now) {
+  const {task}=claim, store=rt.reminders, ex=rt.expansion;
+  const skip=reason=>store.settle(claim,'skipped',undefined,reason);
+  if(now()-claim.dueAt>=60_000 || !mentionSelected(rt,claim))return skip('mention_skipped');
+  if(!ex || ex.proactiveGate(ref.key,{origin:'planner'}))return skip('no_opportunity');
+  let slot,chat;
+  try{
+    if(ref.kind==='private' && !await ex.cross.isFriend(ref.id))return skip('permission');
+    chat=await rt.bridge.ensureChat(ref);
+    if(!mentionSelected(rt,claim) || reasonForSkipping(rt,claim,ref,now()))return skip('mention_skipped');
+    slot=ex.claimProactive(ref.key,'planner',{early:true,maxAdvanceMs:30*60000});
+    if(!slot)return skip('no_opportunity');
+    if(store.settle(claim,'offered')){
+      slot.plannerMention={account:claim.account,scope:task.scope,owner:task.owner,id:task.id,revision:task.revision,dueAt:claim.dueAt};
+      if(livePlannerMention(rt,ref.key,slot.plannerMention,now())){
+        chat.socialScheduledSlot=slot;
+        rt.bridge.pendingProactive.add(ref.key);
+        if(rt.dispatch(chat,'[手账话题候选] 只根据本次手账依据自然开口，也可以直接跳过。')!==false)return;
+      }
+    }
+  }catch{skip('no_opportunity');}
+  if(slot){
+    if(chat?.socialScheduledSlot===slot){chat.socialScheduledSlot=null;rt.bridge.pendingProactive.delete(ref.key);}
+    ex.schedule.complete(slot,'planner-unavailable');
+  }
 }
 
 // A delegated reminder does not borrow a live reply turn or its expression
@@ -131,6 +178,8 @@ export class ReminderDelivery {
         reason ??= reasonForSkipping(rt,claim,ref,this.now());
       }
       if (reason) { store.settle(claim,'skipped',undefined,reason); continue; }
+      if(store===reminders && task.deliveryMode==='silent'){store.settle(claim,'skipped',undefined,'record_only');continue;}
+      if(store===reminders && task.deliveryMode==='casual'){await offerMention(rt,claim,ref,this.now);continue;}
       const text = store === watches ? watchNotice(rt,claim) : [task.wording || plannerOpening(rt,'due',claim) || '到时间了。',task.text].join('\n');
       const segments = [{type:'text', data:{text}}];
       if (!canUseConnection(rt)) { store.releaseClaim(claim); return; }
