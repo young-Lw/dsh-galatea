@@ -46,7 +46,7 @@ function visibleTask(task, quietHours) {
 function visibleWatch(task) {
   const {id,scope,url,sourceKind,status,revision,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,createdAt,origin,
     nextCheckAt,nextDigestAt,lastCheckAt,lastSuccessAt,lastResult,lastError,endAt,changes,lastDelivery,pendingReviewCount,reviewTitles}=task;
-  return {kind:'watch',id,scope,url,sourceKind,condition:task.condition,pageState:task.pageState,pageEvidence:task.pageEvidence,failureReason:watchErrorReason(task.lastError),status,revision,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,createdAt,origin,
+  return {kind:'watch',id,scope,url,sourceKind,sourceTitle:task.sourceTitle,sourceTopic:task.sourceTopic,condition:task.condition,pageState:task.pageState,pageEvidence:task.pageEvidence,failureReason:watchErrorReason(task.lastError),status,revision,mode,filter,titleContains,schedule,checkSchedule,intervalMinutes,createdAt,origin,
     nextCheckAt,nextDigestAt,lastCheckAt,lastSuccessAt,lastResult,lastError,endAt,pendingReviewCount,reviewTitles,
     changes:changes.map(item=>{
       const link=publicFeedEntryLink(item.link);

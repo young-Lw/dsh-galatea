@@ -208,11 +208,11 @@
     }),
     card({
       id:'planner-tracking', question:'怎么改 UP 主追更时间？', title:'打开追踪与监测', page:'planner', pageTitle:'手账', scope:'本人的来源关注',
-      aliases:['展会开放报名怎么关注','展会报名页怎么改检查时间','网页打不开去哪看原因','追踪与监测在哪里','去哪里改追更时间','我让她盯的 UP 主在哪里','查看后台查稿结果','怎么看关注的订阅'],
+      aliases:['没有网址怎么关注比赛','同名活动怎么选官网','我选的比赛去哪改检查时间','展会开放报名怎么关注','展会报名页怎么改检查时间','网页打不开去哪看原因','追踪与监测在哪里','去哪里改追更时间','我让她盯的 UP 主在哪里','查看后台查稿结果','怎么看关注的订阅'],
       searchTerms:['追踪与监测','追更','UP 主','查稿','报名页','展会','关注来源','检查时间'],
       controls:{open:id('planner-show-tracking','追踪与监测'),scope:id('planner-tracking-scope','接收会话'),add:id('planner-new-watch','新建关注')}, landing:'open',
-      explanation:'打开{open}，选好{scope}，在对应来源点「修改关注」。核查时间和汇总时间可以分别设置。',
-      steps:['在手账点{open}。已有的 QQ 委托会列在这里，也可以点{add}。看展会报名时，选「网页开放报名」并填上报名页地址。','改完点「保存关注设置」。回到原 QQ 会话，可以问展会报名页上次为什么没查到，或带上 UP 主 UID 问最近更了什么。'],
+      explanation:'打开{open}，选好{scope}。只有名称时先在 QQ 说想盯什么，再选候选编号。在对应来源点「修改关注」。核查时间和汇总时间可以分别设置。',
+      steps:['在手账点{open}。已有的 QQ 委托会列在这里，也可以点{add}。关注公开信息可选「网页新增正文」并填写要看的关键词。看展会报名时，选「网页开放报名」并填上报名页地址。','改完点「保存关注设置」。回到原 QQ 会话，可以问展会报名页上次为什么没查到，或带上 UP 主 UID 问最近更了什么。'],
       note:'第一次成功核查先记下旧稿。检查失败时，可查看上次成功时间。',
     }),
     card({
@@ -605,5 +605,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:40, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:41, entries, settings, get, search, rank});
 })();

@@ -152,7 +152,7 @@ export function registerRecallTool(ctx, locate) {
   const service = rt => { if (!services.has(rt)) services.set(rt, new HistoryRecall(rt)); return services.get(rt); };
   ctx.tools.register({
     name: 'social_recall',
-    description: '查询当前会话历史和相关QQ共享画像。收藏用collection，截图找番用animeFrame，识曲用musicRecognition，到点提醒用reminder，持续关注软件订阅、网页报名条件或 B站 UP 主新视频，以及查询上次失败原因，用feedWatch。',
+    description: '查询当前会话历史和相关QQ共享画像。收藏用collection，截图找番用animeFrame，识曲用musicRecognition，到点提醒用reminder，按名称找来源、在原会话选择候选、持续关注网页更新、软件订阅或 B站 UP 主新视频，以及查询上次失败原因，用feedWatch。',
     parameters: { type: 'object', additionalProperties: false, properties: {
       collection: collectionSchema,
       animeFrame: animeFrameSchema,
@@ -169,7 +169,7 @@ export function registerRecallTool(ctx, locate) {
       const { rt, key } = locate(exec.agent), recall = service(rt);
       if (args.feedWatch !== undefined) {
         if (Object.keys(args).length !== 1) throw Error('持续关注需单独调用');
-        return JSON.stringify(manageFeedWatch(rt,key,args.feedWatch,exec.signal,readHistoryImageSource));
+        return JSON.stringify(await manageFeedWatch(rt,key,args.feedWatch,exec.signal,readHistoryImageSource,exec.agent));
       }
       if (args.reminder !== undefined) {
         if (Object.keys(args).length !== 1) throw Error('到点提醒需单独调用');
