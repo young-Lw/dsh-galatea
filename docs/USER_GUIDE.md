@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.17**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.18**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -12,8 +12,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.17
-Set-Location .\Galatea-1.70.17
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.18
+Set-Location .\Galatea-1.70.18
 ```
 
 ## 2. 初始化自己的角色
@@ -84,7 +84,8 @@ node .\console\server.mjs
 | 场景 | 操作与结果 |
 | --- | --- |
 | 控制主动发言 | 向向导提问“让她更常主动找我”可调整某个会话；提问“所有会话都不主动”定位全局总控。按目标页面的保存按钮提交。 |
-| 建提醒 | 手账周历点一个小时，设定分钟、内容、接收会话和重复规则。可在同一页改期、暂停、恢复、取消。要投递到 QQ，电脑、DSH 和 QQ 连接须在线。 |
+| 看周议程 | 手账打开「周议程」，可按会话和类型筛选。点一项打开原委托，过去的投递在「我的全部委托」。按间隔监测列出下一次核查。 |
+| 建提醒 | 手账点「新建安排」，也可以在周历点时段。设定分钟、内容、接收会话和重复规则。可在同一页改期、暂停、恢复、取消。要投递到 QQ，电脑、DSH 和 QQ 连接须在线。 |
 | 持续关注 | 手账选择「持续关注」，提供公开 RSS、Atom 或 UP 主空间信息，并选择检查与通知方式。首次成功读取建立基线，下次检查才有新旧对照。 |
 | 管理共同记忆与兴趣 | 「话题与记忆」查看可核对来源的话题；在「角色与称呼」调整能否结合自己的看法。具体功能与页面的开关可由向导定位。 |
 | 本机试听与默认聊天声音 | 在「声音实验室」接入可用的引擎。生成本机试听，确认后点「设为默认聊天语音」。安装、录音要求和唱歌的单独入口见[依赖与声音说明](DEPENDENCIES.md)。 |

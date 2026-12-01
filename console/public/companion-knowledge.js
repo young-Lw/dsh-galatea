@@ -194,12 +194,21 @@
       note:'如果新建按钮不可用，检查{enabled}是否已打开并点过{settings}，以及是否有可选的接收会话。',
     }),
     card({
+      id:'planner-agenda', question:'怎么看这周有什么安排？', title:'在周议程看接下来的安排', page:'planner', pageTitle:'手账', scope:'手账中选中的一周',
+      aliases:['打开周议程','手账能按群筛选吗','怎么看群里的提醒','在哪按时间看本周的委托','看本周安排列表','怎么只看核查和汇总'],
+      searchTerms:['周议程','周安排','列表','按时间','按会话','按类型','筛选','原委托'],
+      controls:{agenda:id('planner-show-agenda','周议程'),scope:id('planner-agenda-scope','会话'),kind:id('planner-agenda-type','类型')},landing:'agenda',
+      explanation:'周议程把选中一周接下来的提醒、来源核查和变化汇总按天排好。按间隔运行的监测显示下一次核查。点一项可以回到它的原委托，过去的投递在「我的全部委托」。',
+      steps:['打开{agenda}。用{scope}只看本人私聊或某个群，再用{kind}挑到点提醒、来源核查或变化汇总。','点任意一行打开原委托。切周和筛选直接显示，无需保存。'],
+      note:'QQ 里托付的提醒也会出现在手账。需要按时发送时，电脑、DSH 和 QQ 连接须在线。',
+    }),
+    card({
       id:'planner-day', question:'手机手账怎么切到另一天？', title:'在手账选择要看的一天', page:'planner', pageTitle:'手账', scope:'当前打开的手账',
       aliases:['手机上怎么看星期五的安排','手账只能看一天怎么换日','手机周历切换日期','怎样在手机日历里看明天','手账怎么跳到下个月的某一天'],
       searchTerms:['手机手账','手机周历','手账切日','换日','星期几的安排','选择日期'],
-      controls:{pick:id('planner-pick','选日期'),days:id('planner-weekdays','选择本周要查看的一天'),today:id('planner-today','回到本周')}, landing:'pick',
+      controls:{pick:id('planner-pick','选日期'),calendar:id('planner-show-calendar','周历'),days:id('planner-weekdays','选择本周要查看的一天'),today:id('planner-today','回到本周')}, landing:'pick',
       explanation:'在手机上点周一至周日中想看的日期，当天的小时表就会换过来。想看较远的一天，点{pick}直接跳转。',
-      steps:['在手账上方的星期行点一天，往下滑就能看当天的 24 个小时。点某个小时格，可以从这个时段开始安排。','跨周可以用左右箭头，也可以点{pick}选年月和具体日期。想回当前周时点{today}。'],
+      steps:['打开{calendar}，在上方的星期行点一天，往下滑就能看当天的 24 个小时。点某个小时格，可以从这个时段开始安排。','跨周可以用左右箭头，也可以点{pick}选年月和具体日期。想回当前周时点{today}。'],
       note:'切换日期只改变当前视图。新建安排要在表单里另点「保存安排」。',
     }),
     card({
@@ -583,5 +592,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:36, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:37, entries, settings, get, search, rank});
 })();

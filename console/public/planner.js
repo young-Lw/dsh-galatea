@@ -2,6 +2,7 @@ import {reminderOccurrence} from '/reminder-schedule.mjs';
 
 const DAY=86_400_000, HOUR=3_600_000, OFFSET=8*HOUR, ZONE='Asia/Hong_Kong';
 const weekdays=['一','二','三','四','五','六','日'];
+const eventKinds={reminder:'到点提醒',check:'来源核查',digest:'变化汇总'};
 const $id=id=>document.getElementById('planner-'+id);
 const localDate=ms=>new Date(ms+OFFSET).toISOString().split('T')[0];
 const clock=ms=>new Date(ms+OFFSET).toISOString().slice(11,16);
@@ -96,17 +97,117 @@ function dom(tag,text,cls) {
   if(cls)el.className=cls;
   return el;
 }
-function eventText(item) {
+function eventSubject(item) {
   if(item.kind==='reminder')return item.task.text;
   const url=new URL(item.task.url);
-  const source=item.task.sourceKind==='bili_uploads'?'UP '+url.pathname.split('/')[1]:url.hostname;
-  return (item.kind==='digest'?'汇总 ':'核查 ')+source;
+  return item.task.sourceKind==='bili_uploads'?'B 站 UP '+url.pathname.split('/')[1]:url.hostname;
+}
+function eventText(item) {
+  const prefix={check:'核查 ',digest:'汇总 '};
+  return (prefix[item.kind]??'')+eventSubject(item);
 }
 
 let selectedDay=midnight(localDate(Date.now())), monday=weekOf(selectedDay);
 let records={tasks:[],watches:[],destinations:[],enabled:false},hues=new Map();
 let cells=new Map(), focusKey=rowKey(weekday(localDate(selectedDay))-1,0), ready=false, submitting=false, attempt=null;
+let loadFailed=false;
 const grid=$id('grid'), form=$id('form'), dialog=$id('dialog');
+const agenda=$id('agenda'), agendaScope=$id('agenda-scope'), agendaType=$id('agenda-type');
+function showView(name){
+  const isAgenda=name==='agenda';
+  agenda.hidden=!isAgenda;
+  $id('calendar-view').hidden=isAgenda;
+  $id('show-agenda').setAttribute('aria-pressed',String(isAgenda));
+  $id('show-calendar').setAttribute('aria-pressed',String(!isAgenda));
+  render();
+}
+for(const name of ['agenda','calendar'])$id('show-'+name).addEventListener('click',()=>showView(name));
+for(const filter of [agendaScope,agendaType])filter.addEventListener('change',()=>renderAgenda(localDate(Date.now())));
+
+function agendaNames(){
+  const names=new Map(records.destinations.map(({scope,label})=>[scope,label]));
+  const used=new Map();
+  for(const {scope} of [...records.tasks,...records.watches]){
+    if(used.has(scope))continue;
+    used.set(scope,names.get(scope)??(scope.startsWith('group:')?'QQ群 '+scope.slice(6):'我的 QQ 私聊'));
+  }
+  return used;
+}
+function agendaRow(item,names){
+  const {at,kind,task}=item;
+  const row=dom('li'), button=dom('button',undefined,'planner-agenda-row');
+  button.type='button';
+  button.style.setProperty('--task-hue',hues.get(task.id)??'214');
+  const time=dom('time',clock(at),'planner-agenda-time');
+  time.dateTime=new Date(at).toISOString();
+  const info=dom('span',undefined,'planner-agenda-info');
+  const badge=dom('span',eventKinds[kind],'planner-agenda-kind '+kind);
+  const arrow=dom('span','›','planner-agenda-arrow');
+  arrow.setAttribute('aria-hidden','true');
+  info.append(dom('strong',eventSubject(item)),dom('small',names.get(task.scope)));
+  button.append(time,info,badge,arrow);
+  button.addEventListener('click',()=>window.myReminderPanel.show(task.id));
+  row.append(button);
+  return row;
+}
+function renderAgenda(today){
+  const status=$id('agenda-count'), days=$id('agenda-days');
+  agenda.setAttribute('aria-busy',String(!ready&&!loadFailed));
+  if(!ready){
+    status.textContent=loadFailed?'暂时读不到安排，请刷新手账。':'正在读取安排…';
+    days.replaceChildren();
+    return;
+  }
+  const names=agendaNames(), scope=agendaScope.value, type=agendaType.value;
+  const filterKey=JSON.stringify([...names]);
+  if(agendaScope.dataset.options!==filterKey){
+    const options=[dom('option','全部会话')];
+    options[0].value='';
+    for(const [value,label] of names){
+      const option=dom('option',label);
+      option.value=value;
+      options.push(option);
+    }
+    agendaScope.replaceChildren(...options);
+    agendaScope.value=names.has(scope)?scope:'';
+    agendaScope.dataset.options=filterKey;
+  }
+  const activeScope=agendaScope.value;
+  const items=[...cells.values()].flat().filter(({kind,task})=>
+    (!activeScope||activeScope===task.scope)&&(!type||type===kind)).sort((a,b)=>a.at-b.at);
+  const grouped=new Map();
+  for(const item of items){
+    const date=localDate(item.at);
+    if(!grouped.has(date))grouped.set(date,[]);
+    grouped.get(date).push(item);
+  }
+  status.textContent=items.length+' 项安排'+(records.enabled?'':' · 手账已暂停');
+  const fragment=document.createDocumentFragment();
+  for(const [day,name] of weekdays.entries()){
+    const date=localDate(monday+day*DAY);
+    const dayItems=grouped.get(date)??[];
+    const section=dom('section',undefined,'planner-agenda-day');
+    const heading=dom('h3','周'+name);
+    const dateLabel=dom('time',date.slice(-5).replace('-','/'));
+    dateLabel.dateTime=date;
+    heading.append(dateLabel);
+    if(date===today){
+      heading.setAttribute('aria-current','date');
+      heading.append(dom('span','今天','planner-agenda-today'));
+    }
+    section.append(heading);
+    if(dayItems.length){
+      const list=dom('ul',undefined,'planner-agenda-items');
+      list.append(...dayItems.map(item=>agendaRow(item,names)));
+      section.append(list);
+    }else{
+      const label=date<today?'已过去':(activeScope||type?'没有符合筛选的安排':'暂无安排');
+      section.append(dom('p',label,'planner-agenda-empty'));
+    }
+    fragment.append(section);
+  }
+  days.replaceChildren(fragment);
+}
 const tabTarget=()=>grid.querySelector('button[data-slot="'+focusKey+'"]');
 const dayButtons=weekdays.map((name,day)=>{
   const button=dom('button','周'+name), date=dom('small');
@@ -131,6 +232,10 @@ function render() {
   $id('week').textContent=start.replaceAll('-','.')+' — '+(start.slice(0,-6)===end.slice(0,-6)?end.slice(-5):end).replaceAll('-','.');
   $id('prev').disabled=monday<=firstDay;
   $id('next').disabled=monday+7*DAY>lastDay;
+  cells=weekEvents(records,monday,now);
+  $id('new').disabled=!canCreate();
+  if(!agenda.hidden)renderAgenda(today);
+  if($id('calendar-view').hidden)return;
   const head=dom('tr');head.append(dom('th','时段'));
   for(let day=0;day<7;day++){
     const date=localDate(monday+day*DAY);
@@ -142,7 +247,6 @@ function render() {
   }
   grid.tHead.replaceChildren(head);
   const fragment=document.createDocumentFragment();
-  cells=weekEvents(records,monday,now);
   for(let hour=0;hour<24;hour++){
     const tr=dom('tr'), hourLabel=String(hour).padStart(2,'0')+':00';
     const time=dom('th',hourLabel);time.scope='row';tr.append(time);
@@ -166,7 +270,6 @@ function render() {
     fragment.append(tr);
   }
   grid.tBodies[0].replaceChildren(fragment);
-  $id('new').disabled=!canCreate();
   updateWeekdays();
   if(restoreGridFocus)tabTarget()?.focus({preventScroll:true});
 }
@@ -349,8 +452,8 @@ form.addEventListener('submit',async event=>{
 });
 window.plannerHandbook={
   activate(){render();return window.myReminderPanel.activate();},
-  sync(data){records=data;hues=taskHues(data);ready=true;render();},
-  failed(){ready=false;records={tasks:[],watches:[],destinations:[],enabled:false};render();},
+  sync(data){records=data;hues=taskHues(data);ready=true;loadFailed=false;render();},
+  failed(){ready=false;loadFailed=true;records={tasks:[],watches:[],destinations:[],enabled:false};render();},
   update(task){
     const list=task.kind==='watch'?records.watches:records.tasks;
     const i=list.findIndex(row=>row.id===task.id);
