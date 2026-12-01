@@ -5,7 +5,7 @@ const features = {
  voice: ['voiceEnabled', 'asrEnabled', 'musicRecognitionEnabled', 'voiceChance', 'ttsSpeed', 'voiceEmotionEnabled', 'voiceProsodyEnabled'],
  services: ['autoRecover', 'learningDiagnosticsEnabled'],
  memes: ['memeEnabled', 'memeChance', 'memeGap', 'collectMemes', 'memeReviewEnabled', 'memeReviewDailyCalls', 'memeOnlyEnabled'],
- planner: ['remindersEnabled'],
+ planner: ['remindersEnabled','plannerMentionChance'],
  expansion: ['expandedLifeEnabled', 'emotionSettlementEnabled', 'feelingMemoryEnabled', 'feelingHalfLifeHours', 'lifeProjectContinuityEnabled', 'lifeProjectLifecycleEnabled', 'lifeExperienceEnabled', 'lifeContinuationRatio'],
  video: ['animeFrameLookupEnabled', 'videoEnabled', 'videoAutonomous', 'videoInterestSelection', 'videoResumeEnabled', 'videoCrossPartEnabled', 'videoExploreRatio', 'videoAsr', 'videoTrigger', 'videoDaily', 'videoAutoDaily', 'videoAutoMinutes', 'videoModelCalls', 'videoMaxMinutes', 'videoFrames', 'videoAdaptive', 'videoDetailLevel', 'videoExtraRounds', 'videoFrameBudget'],
  continuity: ['crossChatEnabled', 'topicMemoryEnabled', 'topicEvolutionEnabled', 'topicSourceRecallEnabled', 'followupEnabled', 'memoryCorrectionEnabled', 'topicRetentionDays', 'contextFocusLimit', 'followupMaxDays', 'followupCooldownHours'],

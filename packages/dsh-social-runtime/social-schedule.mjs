@@ -8,7 +8,7 @@ export function sampleOpportunities(seed,key,day,policy,dayEvents=[],now=0){
  return{day,scope:key,mean:policy.mean,unit:policy.unit,probability,slots};
 }
 const SCOPE=/^(?:group|private):[1-9]\d{4,14}$/;
-const ORIGINS=new Set(['scheduled','event','chatter']);
+const ORIGINS=new Set(['scheduled','event','chatter','planner']);
 const MAX_DELAY=120000, MAX_CLAIM_AGE=5*60000, MODEL_HOURLY_CAP=4;
 const PENDING='pending', CONSIDERING='considering', UNKNOWN='unknown-delivery';
 const STATUS=/^[a-z][a-z0-9-]{0,39}$/;

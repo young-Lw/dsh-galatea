@@ -35,8 +35,8 @@ function objectWithKeys(value, keys) {
 }
 
 function visibleTask(task, quietHours) {
-  const {id, scope, text, revision, status, schedule, catchUpMinutes, nextAt, last, createdAt, origin} = task;
-  return {id, scope, text, revision, status, schedule, catchUpMinutes, nextAt, createdAt, origin,
+  const {id, scope, text, revision, status, schedule, deliveryMode, catchUpMinutes, nextAt, last, createdAt, origin} = task;
+  return {id, scope, text, revision, status, schedule, deliveryMode, catchUpMinutes, nextAt, createdAt, origin,
     quietAtNext:Number.isFinite(nextAt) && quiet(quietHours,nextAt),
     last:last ? {dueAt:last.dueAt, attemptAt:last.attemptAt, settledAt:last.settledAt,
       outcome:last.outcome, reason:last.reason} : null};
@@ -82,7 +82,7 @@ function checkDestination(root,owner,scope,planner) {
 
 function createTask(root,identity,input,quietHours,planner) {
   const isWatch=input.kind==='watch';
-  const fields=isWatch?['url','mode','intervalMinutes','checkSchedule','schedule','filter','titleContains','endAt']:['text','schedule','catchUpMinutes'];
+  const fields=isWatch?['url','mode','intervalMinutes','checkSchedule','schedule','filter','titleContains','endAt']:['text','schedule','deliveryMode','catchUpMinutes'];
   if ((!isWatch && input.kind!=='reminder') || !objectWithKeys(input,['action','kind','requestId','scope','wording',...fields]) ||
       typeof input.requestId!=='string' || !requestId.test(input.requestId) ||
       input.wording!==undefined && !validWording(input.wording) ||
@@ -101,8 +101,8 @@ function createTask(root,identity,input,quietHours,planner) {
       const {mode,intervalMinutes=60,checkSchedule,schedule,filter,titleContains,endAt,wording}=input;
       receipt=new FeedWatchStore(root).create(actor,{url,mode,intervalMinutes,checkSchedule,schedule,filter,titleContains,endAt,wording},source);
     }else{
-      const {text,schedule,catchUpMinutes,wording}=input;
-      receipt=new ReminderStore(root).create(actor,{text,schedule,catchUpMinutes,wording},source);
+      const {text,schedule,deliveryMode,catchUpMinutes,wording}=input;
+      receipt=new ReminderStore(root).create(actor,{text,schedule,deliveryMode,catchUpMinutes,wording},source);
     }
     if(!['saved','existing'].includes(receipt.status))return fail(receipt.status);
     return {code:receipt.status==='saved'?201:200,body:{status:receipt.status,task:isWatch?visibleWatch(receipt.task):visibleTask(receipt.task,quietHours)}};
@@ -136,9 +136,9 @@ export function consoleReminders(root, identity, input, quietHours,planner={enab
       return result.status==='saved' ? {code:200,body:{task:visibleWatch(result.task)}} : fail(result.status);
     } catch {return fail('storage_unavailable');}
   }
-  const keys = list ? ['action'] : reschedule ? ['action','id','revision','schedule','catchUpMinutes'] : ['action','id','revision'];
+  const keys = list ? ['action'] : reschedule ? ['action','id','revision','schedule','catchUpMinutes'] : input?.action==='set_mode'?['action','id','revision','deliveryMode']:['action','id','revision'];
   if (!objectWithKeys(input, keys)) return fail('invalid_input');
-  if (!list && (!['pause','resume','cancel','reschedule'].includes(input.action) ||
+  if (!list && (!['set_mode','pause','resume','cancel','reschedule'].includes(input.action) ||
     typeof input.id !== 'string' || !/^rm_[a-f0-9]{20}$/.test(input.id) ||
     !Number.isSafeInteger(input.revision) || input.revision < 1)) return fail('invalid_input');
   if (reschedule && (!checkedSchedule(input.schedule) ||
@@ -150,12 +150,12 @@ export function consoleReminders(root, identity, input, quietHours,planner={enab
       watches:new FeedWatchStore(root).listAdmin(account,owner).map(visibleWatch)}};
     const task = tasks.find(t => t.id === input.id);
     if (!task) return fail('not_found');
-    if ((reschedule || input.action==='resume') && task.origin==='planner'){
+    if ((reschedule || input.action==='set_mode' || input.action==='resume') && task.origin==='planner'){
       const denied=checkDestination(root,owner,task.scope,planner);
       if(denied)return denied;
     }
     const actor = {account,owner,scope:task.scope};
-    const patch = reschedule ? {schedule:input.schedule,catchUpMinutes:input.catchUpMinutes} : {};
+    const patch = reschedule ? {schedule:input.schedule,catchUpMinutes:input.catchUpMinutes} : input.action==='set_mode'?{deliveryMode:input.deliveryMode}:{};
     const receipt = store.manage(actor,task.id,input.revision,input.action,patch);
     return receipt.status === 'saved' ? {code:200,body:{task:visibleTask(receipt.task,quietHours)}} : fail(receipt.status);
   } catch { return fail('storage_unavailable'); }

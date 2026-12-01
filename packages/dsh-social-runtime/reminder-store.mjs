@@ -11,6 +11,7 @@ const ID=/^rm_[0-9a-f]{20}$/;
 const MINUTE=60_000;
 const LEASE=MINUTE;
 const UNKNOWN_AFTER=5*MINUTE;
+const modes=['required','casual','silent'];
 const newId=()=>randomBytes(10).toString('hex');
 const schema=`
 CREATE TABLE IF NOT EXISTS tasks (
@@ -41,7 +42,7 @@ function projection(db,account,row) {
   if (!row) return null;
   const last=db.prepare('SELECT revision,dueAt,claimedAt,attemptAt,settledAt,outcome,reason,messageId FROM occurrences WHERE id=? ORDER BY dueAt DESC,revision DESC LIMIT 1').get(row.id) ?? null;
   const {sourceId,...rest}=row;
-  return {...rest,account,origin:sourceId.startsWith('planner:')?'planner':'conversation',schedule:JSON.parse(row.schedule),last:last && {...last}};
+  return {...rest,deliveryMode:row.deliveryMode??'required',account,origin:sourceId.startsWith('planner:')?'planner':'conversation',schedule:JSON.parse(row.schedule),last:last && {...last}};
 }
 function advance(db,row,dueAt,now) {
   const schedule=JSON.parse(row.schedule);
@@ -91,7 +92,11 @@ export class ReminderStore {
       db=new DatabaseSync(file,{readOnly:!write});
       db.exec('PRAGMA busy_timeout=1500; PRAGMA foreign_keys=ON;');
       db.exec(write?'BEGIN IMMEDIATE':'BEGIN');
-      if(write)db.exec(schema);
+      if(write){
+        db.exec(schema);
+        if(!db.prepare('PRAGMA table_info(tasks)').all().some(c=>c.name==='deliveryMode'))
+          db.exec("ALTER TABLE tasks ADD COLUMN deliveryMode TEXT NOT NULL DEFAULT 'required'");
+      }
       const result=fn(db);
       db.exec('COMMIT');
       return result;
@@ -102,7 +107,7 @@ export class ReminderStore {
   create(actor,input,sourceId) {
     if(!actorOK(actor))return {status:'invalid_actor'};
     if(!input || !validText(input.text,300) || (input.wording!=null && input.wording!=='' && !validText(input.wording,400)) ||
-      !validText(sourceId,128) || !validWindow(input.catchUpMinutes??0))return {status:'invalid_input'};
+      !modes.includes(input.deliveryMode??'required') || !validText(sourceId,128) || !validWindow(input.catchUpMinutes??0))return {status:'invalid_input'};
     const schedule=normalizeReminderSchedule(input.schedule);
     if(!schedule)return {status:'invalid_schedule'};
     try{return this.access(actor.account,true,db=>{
@@ -114,8 +119,8 @@ export class ReminderStore {
       const limits=db.prepare("SELECT COUNT(*) n,COUNT(CASE WHEN owner=? THEN 1 END) mine FROM tasks WHERE status IN ('active','paused')").get(actor.owner);
       if(limits.n>=1024 || limits.mine>=64)return {status:'limit'};
       const id='rm_'+newId();
-      db.prepare("INSERT INTO tasks(id,owner,scope,sourceId,revision,status,text,wording,schedule,catchUpMinutes,nextAt,createdAt) VALUES(?,?,?,?,1,'active',?,?,?,?,?,?)")
-        .run(id,actor.owner,actor.scope,sourceId,input.text.trim(),input.wording?.trim()??'',JSON.stringify(schedule),input.catchUpMinutes??0,nextAt,now);
+      db.prepare("INSERT INTO tasks(id,owner,scope,sourceId,revision,status,text,wording,schedule,catchUpMinutes,nextAt,createdAt,deliveryMode) VALUES(?,?,?,?,1,'active',?,?,?,?,?,?,?)")
+        .run(id,actor.owner,actor.scope,sourceId,input.text.trim(),input.wording?.trim()??'',JSON.stringify(schedule),input.catchUpMinutes??0,nextAt,now,input.deliveryMode??'required');
       return {status:'saved',task:project(db.prepare('SELECT * FROM tasks WHERE id=?').get(id))};
     });}catch{return {status:'storage_unavailable'};}
   }
@@ -142,8 +147,10 @@ export class ReminderStore {
     return this.edit(account,id,revision,action,patch);
   }
   edit(account,id,revision,action,patch,actor) {
-    if(!ID.test(id) || !Number.isSafeInteger(revision) || revision<1 || !['reschedule','pause','resume','cancel'].includes(action))return {status:'invalid_input'};
-    if(!patch || typeof patch!=='object' || Array.isArray(patch) || Object.keys(patch).some(k=>action!=='reschedule' || !['schedule','catchUpMinutes'].includes(k))) return {status:'invalid_input'};
+    if(!ID.test(id) || !Number.isSafeInteger(revision) || revision<1 || !['set_mode','reschedule','pause','resume','cancel'].includes(action))return {status:'invalid_input'};
+    const fields=action==='set_mode'?['deliveryMode']:action==='reschedule'?['schedule','catchUpMinutes']:[];
+    if(!patch || typeof patch!=='object' || Array.isArray(patch) || Object.keys(patch).some(k=>!fields.includes(k)) ||
+       action==='set_mode'&&!modes.includes(patch.deliveryMode)) return {status:'invalid_input'};
     const changed=action==='reschedule' && normalizeReminderSchedule(patch.schedule);
     if(action==='reschedule' && !changed)return {status:'invalid_schedule'};
     if(patch.catchUpMinutes!==undefined && !validWindow(patch.catchUpMinutes))return {status:'invalid_input'};
@@ -155,7 +162,14 @@ export class ReminderStore {
       if(!['paused','active'].includes(row.status) || action==='pause' && row.status!=='active' || action==='resume' && row.status!=='paused')return {status:'invalid_state'};
       const now=this.now(), schedule=changed||JSON.parse(row.schedule);
       let nextAt=null, state=row.status;
-      if(action==='cancel') state='cancelled';
+      if(action==='set_mode'){
+        if(row.deliveryMode===patch.deliveryMode)return {status:'saved',task:projection(db,account,row)};
+        nextAt=row.nextAt;
+        if(nextAt!==null && db.prepare("SELECT 1 FROM occurrences WHERE id=? AND revision=? AND dueAt=? AND outcome='sending'").get(id,revision,nextAt)){
+          nextAt=reminderOccurrence(schedule,Math.max(now,nextAt));
+          if(nextAt===null)state='completed';
+        }
+      }else if(action==='cancel') state='cancelled';
       else if(action==='pause') state='paused';
       else {
         if(action==='resume')state='active';
@@ -164,8 +178,8 @@ export class ReminderStore {
         if(state==='active')nextAt=future;
       }
       db.prepare("UPDATE occurrences SET outcome='skipped',reason='edited',settledAt=? WHERE id=? AND revision=? AND outcome='claimed'").run(now,id,revision);
-      db.prepare('UPDATE tasks SET revision=revision+1,status=?,nextAt=?,schedule=?,catchUpMinutes=? WHERE id=?')
-        .run(state,nextAt,JSON.stringify(schedule),patch.catchUpMinutes??row.catchUpMinutes,id);
+      db.prepare('UPDATE tasks SET revision=revision+1,status=?,nextAt=?,schedule=?,catchUpMinutes=?,deliveryMode=? WHERE id=?')
+        .run(state,nextAt,JSON.stringify(schedule),patch.catchUpMinutes??row.catchUpMinutes,patch.deliveryMode??row.deliveryMode,id);
       return {status:'saved',task:projection(db,account,get())};
     });}catch{return {status:'storage_unavailable'};}
   }
@@ -230,7 +244,7 @@ export class ReminderStore {
       .run(id,revision,dueAt,token).changes));
   }
   settle(claim,outcome,messageId,reason) {
-    if(!claim || !ID.test(claim.id) || !['confirmed','unknown','failed','skipped'].includes(outcome))return false;
+    if(!claim || !ID.test(claim.id) || !['confirmed','unknown','failed','skipped','offered'].includes(outcome))return false;
     if(messageId!==null && messageId!==undefined && !/^-?\d{1,24}$/.test(String(messageId)))return false;
     if(outcome==='confirmed' && (messageId===null || messageId===undefined || Number(messageId)===0))return false;
     const why=typeof reason==='string' && /^[a-z_]{1,40}$/.test(reason)?reason:null;
@@ -239,7 +253,7 @@ export class ReminderStore {
       const now=this.now();
       // Once the send boundary is crossed, cancellation/reschedule cannot undo
       // an in-flight platform request; its receipt still belongs to the old revision.
-      const expected=outcome==='skipped'?'claimed':'sending';
+      const expected=['skipped','offered'].includes(outcome)?'claimed':'sending';
       const updated=db.prepare("UPDATE occurrences SET outcome=?,messageId=?,reason=?,settledAt=? WHERE id=? AND revision=? AND dueAt=? AND token=? AND outcome=?")
         .run(outcome,messageId==null?null:String(messageId),why,now,id,revision,dueAt,token,expected);
       if(!updated.changes)return false;

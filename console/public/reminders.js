@@ -9,10 +9,10 @@
   const states = {active:'进行中', paused:'已暂停', cancelled:'已取消', completed:'已结束'};
   const outcomes = {
     claimed:'本次已到期，正在准备', sending:'正在发送，等待回执', confirmed:'平台已确认发送',
-    unknown:'送达未知，本次不会再发', failed:'发送失败', skipped:'本次已跳过',
+    offered:'已交给主动聊天，可自然跳过', unknown:'送达未知，本次不会再发', failed:'发送失败', skipped:'本次已跳过',
   };
   const reasons = {
-    quiet:'静默时段或会话禁言', permission:'未能确认原会话的发送权限', disabled:'提醒已关闭',
+    mention_skipped:'本次没有抽中聊天机会，或主动聊天已关闭', no_opportunity:'当前没有合适的主动聊天机会', record_only:'只记在手账', quiet:'静默时段或会话禁言', permission:'未能确认原会话的发送权限', disabled:'提醒已关闭',
     rate_limited:'已达频率限制', offline:'当时离线', expired:'已过补发时间', edited:'安排已修改',
     no_receipt:'未收到平台回执', coalesced:'多个时点已错过，只处理最近一次',
   };
@@ -243,8 +243,9 @@
     const [kind,id] = task.scope.split(':');
     const place = kind === 'group' ? '群聊 ' + id : '私聊 ' + id;
     const s = task.schedule;
-    row.append(header,node('p',[place,scheduleText(s),s.timeZone].join(' · '),'muted'));
-    row.append(node('p',task.nextAt ? '下次提醒　' + moment(task.nextAt,s.timeZone) : '当前没有下次提醒'));
+    const modes={required:'一定提醒',casual:'偶尔聊起',silent:'只记在手账'};
+    row.append(header,node('p',[modes[task.deliveryMode??'required'],place,scheduleText(s),s.timeZone].join(' · '),'muted'));
+    row.append(node('p',task.nextAt ? '下次安排　' + moment(task.nextAt,s.timeZone) : '当前没有下次提醒'));
     if (task.quietAtNext) {
       row.append(node('p','该时刻在当前全局静默时段内（UTC+8），当次会跳过。','muted'));
     }
@@ -262,7 +263,10 @@
     if (['active','paused'].includes(task.status)) {
       const actions = node('div',undefined,'reminder-actions');
       const toggle = task.status === 'paused' ? 'resume' : 'pause';
-      actions.append(button('改期',task,() => editForm(row,task,actions)),
+      const modeSelect=node('select');modeSelect.setAttribute('aria-label','到时候怎么做 · '+task.text);
+      for(const [value,label] of Object.entries(modes))choice(modeSelect,value,label);
+      modeSelect.value=task.deliveryMode??'required';
+      actions.append(modeSelect,button('保存提醒方式',task,()=>change(row,task,'set_mode',{deliveryMode:modeSelect.value})),button('改期',task,() => editForm(row,task,actions)),
         button(toggle === 'resume' ? '恢复' : '暂停',task,() => change(row,task,toggle)),
         button('取消提醒',task,() => {
           if (window.confirm('取消「' + task.text + '」的后续提醒？')) void change(row,task,'cancel');

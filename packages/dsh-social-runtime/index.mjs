@@ -47,7 +47,7 @@ import {ReminderStore} from './reminder-store.mjs';
 import {FeedWatchStore} from './feed-watch-store.mjs';
 import {FeedReader} from './feed-reader.mjs';
 import {FeedWatchWorker} from './feed-watch-worker.mjs';
-import {ReminderDelivery} from './reminder-delivery.mjs';
+import {ReminderDelivery,livePlannerMention} from './reminder-delivery.mjs';
 import {reminderReply} from './reminder-tool.mjs';
 import { CollectionTool } from './collection-tool.mjs';
 import { animeResultCurrent, beginFrameTurn, noteFrameOffer } from './anime-lookup-tool.mjs';
@@ -1308,6 +1308,7 @@ export class SocialRuntime {
     }catch{this.status({lastSocialSettlement:{at:new Date().toISOString(),accepted:false,reason:'commit-failed'}});}
   }
   proactiveStopReason(key,pending,{wire=false}={}) {
+    if(pending?.socialSlot?.plannerMention&&!livePlannerMention(this,key,pending.socialSlot.plannerMention))return 'planner-changed';
     if (this.waitingAfterQQRecall(key)) return 'source-withdrawn';
     const slot=pending?.socialSlot,context=pending?.intentContext;
     const curiosityStale=pending?.curiosityBinding&&pending?.intent?.evidence?.includes(pending.curiosityBinding.source.id)&&!this.conversationCuriosity?.valid(pending.curiosityBinding,key);

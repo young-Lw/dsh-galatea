@@ -387,7 +387,7 @@
       <div class="planner-agenda-toolbar">
         <div class="planner-agenda-filters">
           <label>会话<select id="planner-agenda-scope"><option value="">全部会话</option></select></label>
-          <label>类型<select id="planner-agenda-type"><option value="reminder">到点提醒</option><option value="check">来源核查</option><option value="digest">变化汇总</option></select></label>
+          <label>类型<select id="planner-agenda-type"><option value="reminder">个人日程</option><option value="check">来源核查</option><option value="digest">变化汇总</option></select></label>
         </div>
         <p id="planner-agenda-count" role="status">正在读取安排…</p>
       </div>
@@ -409,12 +409,13 @@
     <p id="planner-tracking-count" role="status">正在读取关注…</p><p id="planner-tracking-notice" role="status"></p>
     <div id="planner-watch-list"></div>
   </dialog>
-  <article class="panel planner-preferences"><label class="switch-row"><span><strong>启用到点提醒与持续关注</strong><small>修改后点「保存设置」。关闭后会停止核查和发送，仍可管理已有委托。</small></span><input type="checkbox" data-setting="remindersEnabled"><span class="switch"></span></label><p class="muted">私聊限维护者本人。群聊仅列出有权限且有本人参与记录的会话；全局静默时段和群禁言仍会生效。</p></article>
+  <article class="panel planner-preferences"><label class="field">手账日程聊起概率 <output data-output="plannerMentionChance"></output><input type="range" min="0" max="1" step="0.01" data-setting="plannerMentionChance" aria-label="手账日程聊起概率"><small>每次「偶尔聊起」的安排只抽一次。有主动聊天机会才会开口。调到 0% 并保存后，「一定提醒」仍照常工作。</small></label><label class="switch-row"><span><strong>启用到点提醒与持续关注</strong><small>修改后点「保存设置」。关闭后会停止核查和发送，仍可管理已有委托。</small></span><input type="checkbox" data-setting="remindersEnabled"><span class="switch"></span></label><p class="muted">私聊限维护者本人。群聊仅列出有权限且有本人参与记录的会话；全局静默时段和群禁言仍会生效。</p></article>
   <dialog id="planner-dialog" aria-labelledby="planner-dialog-title"><form id="planner-form"><div class="panel-title"><h2 id="planner-dialog-title">新建安排</h2><button type="button" class="close-button" id="planner-close" aria-label="关闭">×</button></div>
     <p id="planner-slot-label" class="muted"></p><div id="planner-slot-items"></div>
     <fieldset id="planner-fields"><legend class="planner-sr">安排内容</legend>
-      <label class="field">安排类型<select id="planner-kind"><option value="reminder">到点提醒</option><option value="watch">持续关注</option></select></label>
+      <label class="field">安排类型<select id="planner-kind"><option value="reminder">个人日程</option><option value="watch">持续关注</option></select></label>
       <label class="field">接收会话<select id="planner-scope" required></select></label>
+      <label class="field" id="planner-delivery-field">到时候怎么做<select id="planner-delivery"><option value="casual">偶尔聊起</option><option value="required">一定提醒</option><option value="silent">只记在手账</option></select></label>
       <label class="field planner-wide" id="planner-text-field">提醒事项<input id="planner-text" type="text" maxlength="160" placeholder="例如 带上门禁卡" required></label>
       <fieldset class="planner-wide planner-watch-fields" id="planner-watch-fields" hidden disabled><legend class="planner-sr">关注来源</legend>
         <label class="field planner-wide">关注来源<input id="planner-source" placeholder="公开 RSS / Atom 地址，或 B 站 UP 主空间链接、UID" maxlength="1200" required></label>
@@ -527,6 +528,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="38"></div>
+<div id="companion-guide" data-companion-knowledge="39"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>
