@@ -81,6 +81,7 @@ const probeRoutes=new Map();
 export function registerProbeRoute(sessionId,rt,key) {probeRoutes.set(sessionId,{rt,key});return()=>probeRoutes.delete(sessionId);}
 
 const deployments = new Set();
+const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 const SETTINGS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'deployment.json');
 function settings() { return JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); }
 export function socialCall(call,cfg={}){
@@ -433,7 +434,7 @@ export class SocialRuntime {
     this.inboundContent=new InboundContent({conn:bridge.opts.conn,selfId:cfg.botQQ});this.forwardMedia=new WeakMap();
     this.actions=new SocialActions({adminRoot:cfg.adminRoot,botQQ:cfg.botQQ,ownerQQ:cfg.ownerQQ,life:this.life,psyche:this.psyche,conn:bridge.opts.conn,config:cfg.socialActions??{}});
     this.extractions = new Map(); this.extractionTimers = new Map(); this.extractionAttempts = new Map(); this.closed = false;
-    this.health = { version: '1.70.17', startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
+    this.health = { version: VERSION, startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
       turns: 0, memoryUpdates: 0, memoryFailures: 0, memoryOmissions: 0, memoryExtractionRequests: 0, memoryExtractionFailures: 0, blockedImages: 0, lastError: null, verifiedTools: [] };
     this.expansion=cfg.expansion?.enabled?new SocialExpansion(this):null;
     this.memeLibrary=new MemeLibrary(this);this.memes.library=this.memeLibrary;

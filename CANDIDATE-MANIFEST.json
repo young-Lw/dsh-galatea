@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ef937f275a4edeb2d535f173fe98fd6a615d339b3c0059363c4ab8bdacb73e9c",
+      "sha256": "918e08169fa3a0792856395325da2e60c1186bbad6414b0da7cbda03a6ae464e",
       "bytes": 9859
     },
     {
@@ -1056,8 +1056,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/index.mjs",
-      "sha256": "cb9a85991cb6afdb1a91c5f445fbe7a2ee496a4d323103bd44435a65792da47d",
-      "bytes": 148426
+      "sha256": "8cc271ff4ccd481590c4761655be4806e6a91feee2da00b4eecebadc1d4d3f6c",
+      "bytes": 148530
     },
     {
       "path": "packages/dsh-social-runtime/interest-curiosity.mjs",
