@@ -1,6 +1,8 @@
 (() => {
   const panel = document.querySelector('#reminder-panel');
   const list = document.querySelector('#reminder-list');
+  const watchesList = document.querySelector('#planner-watch-list');
+  const watchNotice = document.querySelector('#planner-tracking-notice');
   const notice = document.querySelector('#reminder-notice');
   const refresh = document.querySelector('#reminder-refresh');
   const kinds = {once:'单次', daily:'每日', weekdays:'工作日（周一至周五）', weekly:'每周'};
@@ -17,6 +19,9 @@
   const days = ['','周一','周二','周三','周四','周五','周六','周日'];
   let busy = false;
   let loaded = false;
+
+  function hasDraft(){return list.querySelector('form') || watchesList.querySelector('form');}
+  function setNotice(text){notice.textContent=text;watchNotice.textContent=text;}
 
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -185,10 +190,10 @@
   }
   function watchRow(t) {
     const row=node('article',undefined,'reminder-row'),header=node('header');
-    row.id='planner-task-'+t.id;
+    row.id='planner-task-'+t.id;row.dataset.scope=t.scope;
     const zone=t.schedule?.timeZone??'Asia/Hong_Kong', dest=t.scope.split(':');
     const uploads=t.sourceKind==='bili_uploads';
-    header.append(node('strong',uploads?'B 站 UP 主 · 视频投稿':t.url),node('small',states[t.status]??'已结束','mini-tag'));
+    header.append(node('strong',uploads?'B 站 UP 主 · UID '+new URL(t.url).pathname.split('/')[1]:t.url),node('small',states[t.status]??'已结束','mini-tag'));
     row.append(header,node('p',[dest[0]==='private'?'私聊 '+dest[1]:'群聊 '+dest[1],
       t.checkSchedule?'核查 '+scheduleText(t.checkSchedule)+'（'+t.checkSchedule.timeZone+'）':'每 '+t.intervalMinutes+' 分钟核查',modes[t.mode],uploads?'只报新投稿':t.filter==='stable'?'只看正式版':'全部条目',
       t.titleContains?'标题含「'+t.titleContains+'」':''].filter(Boolean).join(' · '),'muted'));
@@ -200,12 +205,14 @@
     if (t.nextDigestAt)row.append(node('p','下次汇总　'+moment(t.nextDigestAt,zone)+'（'+zone+'）'));
     if (t.endAt)row.append(node('p','关注截止　'+moment(t.endAt,zone)+'（'+zone+'）'));
     row.append(node('p','上次结果　'+(checked[t.lastResult]??'等待核对')));
+    const latest=t.changes?.find(c=>c.decision==='match');
+    if(latest)row.append(node('p',(latest.kind==='added'?'最近新增　':'最近修订　')+latest.title,'planner-watch-latest'));
+    if(t.nextCheckAt)row.append(node('p','下次核查　'+moment(t.nextCheckAt,zone)+'（'+zone+'）','muted'));
     if(t.lastResult==='failed')row.append(node('p',checkReasons[t.lastError]??checkReasons.check_failed,'muted'));
     const history=node('details',undefined,'reminder-receipt');history.append(node('summary','核查记录与条目'));
     if (uploads)history.append(node('p','每次查看最近 20 条公开视频。改名会记入核查记录；离线较久时可能漏过已移出清单的投稿。','muted'));
     if (t.lastCheckAt)history.append(node('p','最近尝试　'+moment(t.lastCheckAt,zone)+'（'+zone+'）'));
     history.append(node('p',t.lastSuccessAt?'上次成功　'+moment(t.lastSuccessAt,zone)+'（'+zone+'）':'尚未成功读取这个来源。'));
-    if (t.nextCheckAt)history.append(node('p','下次核查　'+moment(t.nextCheckAt,zone)+'（'+zone+'）'));
     if (t.lastDelivery)history.append(node('p','最近通知　'+(outcomes[t.lastDelivery.outcome]??'等待回执')));
     if (t.pendingReviewCount)history.append(node('p','有 '+t.pendingReviewCount+' 项旧版本回现待核对。'+(t.reviewTitles??[]).join('、')));
     for(const c of t.changes??[]) {
@@ -273,8 +280,8 @@
       const result = await json('my-reminders',{...(task.kind==='watch'?{kind:'watch'}:{}),id:task.id,revision:task.revision,action,...patch});
       row.replaceWith(taskRow(result.task));
       window.plannerHandbook?.update(result.task);
-      notice.textContent = '已保存这项委托的修改。';
-    } catch (e) { notice.textContent = e.message; }
+      setNotice('已保存这项委托的修改。');
+    } catch (e) { setNotice(e.message); }
     finally {
       controls.forEach(el => {el.disabled = false;});
       busy = false; refresh.disabled = false;
@@ -282,30 +289,36 @@
   }
   async function load() {
     if (busy) return;
-    if (list.querySelector('form') && !window.confirm('重新读取将放弃尚未保存的改期，继续吗？')) return;
+    if (hasDraft() && !window.confirm('重新读取将放弃尚未保存的修改，继续吗？')) return;
     busy = true; refresh.disabled = true;
-    notice.textContent = '正在读取委托…';
+    setNotice('正在读取委托…');
     try {
       const {tasks,watches=[],destinations=[],enabled=false} = await json('my-reminders',{action:'list'});
       loaded=true;
-      list.replaceChildren(...tasks.map(taskRow),...(watches.length?[node('h3','持续关注'),...watches.map(watchRow)]:[]));
+      list.replaceChildren(...(tasks.length?tasks.map(taskRow):[node('p','还没有日程委托。','muted')]));
+      watchesList.replaceChildren(...watches.map(watchRow));
       window.plannerHandbook?.sync({tasks,watches,destinations,enabled});
-      notice.textContent = !enabled?'手账已暂停，可在下方恢复。':!destinations.length?'当前没有获准接收手账通知的会话。':tasks.length || watches.length ? '' : '你还没有委托提醒或持续关注。';
-    } catch (e) { loaded=false;list.replaceChildren();window.plannerHandbook?.failed();notice.textContent = e.message; }
+      setNotice(!enabled?'手账已暂停，可在手账底部恢复。':!destinations.length?'当前没有获准接收手账通知的会话。':'');
+    } catch (e) { loaded=false;list.replaceChildren();watchesList.replaceChildren();window.plannerHandbook?.failed();setNotice(e.message); }
     finally { busy = false; refresh.disabled = false; }
   }
   panel.addEventListener('toggle',() => {if (panel.open && !loaded && !list.querySelector('form')) void load();});
   refresh.addEventListener('click',load);
   window.myReminderPanel={
-    activate(){if(!list.querySelector('form'))return load();},
+    activate(){if(!hasDraft())return load();},
     upsert(task){
       const existing=document.getElementById('planner-task-'+task.id);
-      if(existing)existing.replaceWith(taskRow(task));else list.prepend(taskRow(task));
-      window.plannerHandbook.update(task);notice.textContent='已保存，可在手账中管理。';
+      if(existing)existing.replaceWith(taskRow(task));else {
+        const target=task.kind==='watch'?watchesList:list;
+        if(target===list && !list.querySelector('article'))list.replaceChildren();
+        target.prepend(taskRow(task));
+      }
+      window.plannerHandbook.update(task);setNotice('已保存，可在手账中管理。');
     },
     show(id){
-      panel.open=true;
       const row=document.getElementById('planner-task-'+id);
+      if(row && watchesList.contains(row))window.plannerHandbook.showWatch({scope:row.dataset.scope});
+      else panel.open=true;
       if(row){row.tabIndex=-1;row.focus();row.scrollIntoView({block:'nearest'});}
     }
   };

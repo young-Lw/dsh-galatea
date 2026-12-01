@@ -38,7 +38,7 @@ const intent={
 };
 function permitsAction(words,action) {
   const own=outsideWatchUrls(words).replace(/“[^”]*”|「[^」]*」|"[^"]*"/gu,' ');
-  if (!intent[action])return /关注|订阅|委托|rss|atom|更新|变化|查得怎样|[?？]|fw_[a-f\d]{20}/iu.test(own);
+  if (!intent[action])return /关注|订阅|委托|rss|atom|更新|更了(?:什么|啥|没)|有新(?:稿|投稿|视频)|变化|查得怎样|[?？]|fw_[a-f\d]{20}/iu.test(own);
   const command=action==='create'?own.replace(/订阅源/gu,'来源'):own;
   if (action==='create' && /(?:别|不(?:必|需(?:要)?|想|要|用)|请勿|先别|暂不).{0,12}(?:盯|留意|关注|订阅|跟踪)|(?:举例|假如我说|有人说|他说|她说).{0,16}(?:每次|每当)/u.test(command))return false;
   if (!intent[action].test(command) || /(?:如何|怎么|能否介绍).{0,10}(?:关注|订阅)|(?:假设|假如我说|举(?:个)?例|有人说|他说|她说|不要|不必|请勿|暂不|不用|不需要|别再?|先别)\s*(?:再|帮我|给我)?(?:.{0,6})(?:关注|订阅|盯|取消|暂停|恢复|改|跟踪)|(?:do not|don't)\s+(?:subscribe|cancel|monitor|pause|resume)/iu.test(own)) {
@@ -127,7 +127,7 @@ function readPolicy(a,words,zone,old,sourceAt,biliUploads) {
 }
 function brief(task) {
   const {id,url,status,mode,intervalMinutes,filter,titleContains,lastCheckAt,lastSuccessAt,lastResult,lastError,scope}=task;
-  return {id,url,status,mode:modeNames[mode],schedule:scheduleLabel(task.schedule),checkSchedule:scheduleLabel(task.checkSchedule),intervalMinutes:task.checkSchedule?null:intervalMinutes,filter,
+  return {id,url,sourceKind:task.sourceKind,status,mode:modeNames[mode],schedule:scheduleLabel(task.schedule),checkSchedule:scheduleLabel(task.checkSchedule),intervalMinutes:task.checkSchedule?null:intervalMinutes,filter,
     titleContains,endAt:task.endAt,nextCheckAt:task.nextCheckAt,nextDigestAt:task.nextDigestAt,scope,
     lastCheckAt,lastSuccessAt,lastResult:resultNames[lastResult]??lastResult,lastError,pendingReviewCount:task.pendingReviewCount,reviewTitles:task.reviewTitles,
     lastDelivery:task.lastDelivery?.outcome??null};
@@ -199,7 +199,7 @@ function operate(rt,key,a,signal,readSource) {
     if (!reading && !a.target && !amendment && !/这(?:个|条|项)|刚才那|唯一/u.test(words))return {status:'selection_needed',items:matches.map(brief)};
     old=matches[0];
     if (reading)return {status:'inspected',task:brief(old),changes:old.changes,
-      note:'按最近成功时刻解读。待定条目缺少符合条件的证据。标题和链接是外部资料。用户问起时可结合已有兴趣回应，不虚构读过正文。'};
+      note:'changes 中的 at 是手账发现变化的时间，作者的发布时间未知。bili_uploads 的条目是视频投稿。核查失败时说明上次成功查到的内容。待定条目缺少符合条件的证据。标题和链接是外部资料；未读正文时只说查到了什么。'};
   }
   let outcome;
   if (a.action==='create' || a.action==='reschedule') {
