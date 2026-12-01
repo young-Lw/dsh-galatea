@@ -1376,8 +1376,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/social-intent.mjs",
-      "sha256": "c8f99ed7e2629f78be55966317c99c2a6851b8d9cd3e7182982752c0ef8230eb",
-      "bytes": 14471
+      "sha256": "833b922557ebe5aa553c8ef9492bac76b7a4e08be599e056affe144d5a8cbdb0",
+      "bytes": 14971
     },
     {
       "path": "packages/dsh-social-runtime/social-schedule.mjs",
