@@ -62,7 +62,7 @@ function compareFact(row,condition,result,now){
   }
   const confirmed=f.claims[0],notify=row.baseline && old.confirmed && f.decision==='notify';
   const round=(old.round??0)+(notify?1:0);
-  const record={signature:f.signature,confirmed,round};
+  const record={signature:f.signature,confirmed,round,trigger:f.trigger,met:f.met};
   if(!notify)return {record,entries:[]};
   const proof={before:old.confirmed,after:confirmed};
   const entries=normalizeEntries([{id:'fact-change-'+round,title:condition.text+' · '+old.confirmed.value+' → '+confirmed.value,link:confirmed.url}],false);
