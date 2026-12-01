@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.23",
+  "version": "1.70.24",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -41,6 +41,7 @@
     "effective-emotion.mjs",
     "emotion-social.mjs",
     "ephemeral-social-turn.mjs",
+    "event-facts.mjs",
     "event-motives.mjs",
     "expansion-common.mjs",
     "expansion-settings.mjs",

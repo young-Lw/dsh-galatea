@@ -1,10 +1,12 @@
+import {generateFactReview,readFact} from './event-facts.mjs';
 import { canUseConnection, delegatedTasksEnabled, originalMember, taskChat, taskPolicy } from './reminder-delivery.mjs';
 
 // A slow feed must never block a clock reminder or a QQ conversation.
 export class FeedWatchWorker {
-  constructor(rt, reader, {now=Date.now}={}) {
+  constructor(rt, reader, {now=Date.now,review=(input,signal)=>generateFactReview(rt,input,signal)}={}) {
     this.rt=rt;
     this.reader=reader;
+    this.review=review;
     this.now=now;
   }
 
@@ -51,8 +53,9 @@ export class FeedWatchWorker {
       this.controller=new AbortController();
       let result;
       try {
-        result=await this.reader.read(task.url,{scope:task.scope,turnId:'feed-'+claim.token,
-          notBefore:claim.readAfter??task.notBefore,condition:task.condition??null,signal:this.controller.signal,isCurrent:current});
+        const options={scope:task.scope,turnId:'feed-'+claim.token,notBefore:claim.readAfter??task.notBefore,
+          condition:task.condition??null,signal:this.controller.signal,isCurrent:current};
+        result=task.condition?.kind==='fact'?await readFact(task,this.reader,options,this.review):await this.reader.read(task.url,options);
       } catch (error) {
         result={error:error?.code || 'unavailable'};
       } finally { this.controller=null; }

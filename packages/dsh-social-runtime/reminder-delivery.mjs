@@ -11,13 +11,17 @@ function watchNotice(rt,claim) {
   const total = count ?? changes.length;
   let linkSpace=600;
   const lines = changes.slice(0,5).map(item => {
+    if(item.proof){
+      const {before,after}=item.proof;
+      return [task.condition.text,'之前：「'+before.quote+'」',...(before.url!==after.url?[before.url]:[]),'现在：「'+after.quote+'」',after.url].join('\n');
+    }
     const label=task.sourceKind==='page'?item.title:(item.kind==='revised'?'修订 · ':'新增 · ')+item.title;
     if (!item.link || item.link===task.url || item.link.length>linkSpace) return label;
     linkSpace-=item.link.length;
     return label+'\n'+item.link;
   });
   if (total > lines.length) lines.push('本批共 '+total+' 项，原会话可查询最近的变化。');
-  return [task.wording||plannerOpening(rt,'update',claim),...lines,'来源 '+task.url].filter(Boolean).join('\n');
+  return [task.wording||plannerOpening(rt,'update',claim),...lines,...(task.condition?.kind==='fact'?[]:['来源 '+task.url])].filter(Boolean).join('\n');
 }
 
 export function canUseConnection(rt) {

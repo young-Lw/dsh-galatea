@@ -66,10 +66,10 @@ export function watchCreateSource(rt,key,authority,args,readSource,permitsCreate
   const {words,request}=authority, local=evidence(words,request);
   let chosen=local, instruction=words, at=authority.src.at, authorized=permitsCreate(words);
   const pageReference=/(?:网页|页面|报名|预登记)/u.test(words);
-  if (authorized && !local.spaces.size && !local.hasOther && (earlier.test(words)||pageReference)) {
+  if (authorized && !local.spaces.size && !local.hasOther && (earlier.test(words)||pageReference||args.condition?.kind==='fact')) {
     const prior=previousSource(rt,key,authority,readSource);
     const old=evidence(prior?.words??'',request);
-    if(old.sourceOnly && old.links.length===1 && old.links[0]&&!old.spaces.size){
+    if(old.sourceOnly && (old.links.length===1 || args.condition?.kind==='fact' && old.links.length===2) && old.links.every(Boolean)&&!old.spaces.size){
       chosen=old;
     }else if(old.spaces.size && (!old.uidOnly || local.isBili || old.isBili)){
       // An earlier source can identify the author. Do not drop an earlier
@@ -100,6 +100,13 @@ export function watchCreateSource(rt,key,authority,args,readSource,permitsCreate
   if (local.isBili && (local.hasOther && !local.links.every(url=>url && !bilibiliLink(url)) || !local.links.length))
     return {status:'bili_source_needed'};
   const url=supplied===undefined?chosen.links[0]:canonicalFeedUrl(supplied);
+  // QQ supplies the authoritative pair. Some models echo both links in the single URL field.
+  const echoedPair=typeof supplied==='string' && supplied.trim().split(/\s+/u).length===2 &&
+    supplied.trim().split(/\s+/u).every(link=>chosen.links.includes(canonicalFeedUrl(link)));
+  if(args.condition?.kind==='fact' && new Set(chosen.links).size===2 && chosen.links.every(Boolean) && (chosen.links.includes(url)||echoedPair) && !/[“「『"][^”」』"]*https?:\/\//iu.test(instruction)){
+    const links=[...new Set(chosen.links)];
+    return {url:links[0],also:links[1],words:instruction,at};
+  }
   if (!url || !chosen.links.includes(url) || new Set(chosen.links).size!==1 || /[“「『"][^”」』"]*https?:\/\//iu.test(instruction))return {status:'invalid_url'};
   return {url,words:instruction,at};
 }
