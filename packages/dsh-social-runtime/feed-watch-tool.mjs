@@ -18,7 +18,7 @@ export const feedWatchSchema={type:'object',description:'feedWatch 是一个对�
   topic:str(72,'discover 专用。只摘取本人说的公开活动、比赛或项目名称，保留用户给的届次或地点，不含私人信息。choose 只传 action 和本条选择的 evidence，程序按本人原话选。'),
   condition:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['registration','text','updates','fact']},text:str(160,'fact 填本人说的完整事实条件（保留对象、范围和门槛）；text 填本人指定的整行文字；updates 可选，仅填本人要求限定的关键词')},description:'网页开放报名用 registration；用户明确指定要等的页面文字用 text。等某个事实成立或发生特定变化用 fact。官网正文有更新用 updates，比赛的「赛程有更新」用 updates 并填 text=赛程。明确要软件订阅条目时省略。'},
   biliScope:{type:'string',enum:['uploads','other'],description:'按用户要关注的对象判断。只关心 UP 主公开新投稿填 uploads，含其他内容或附加操作填 other 以便说明。动态页可指作者。'},
-  target:str(150,'管理或查询时逐字摘取关注编号或可唯一识别订阅网址的一部分'),
+  target:str(150,'从本次发言摘取本人所指的编号、网址、关注对象或页面类型（如「报名页」）。本人只说「这条」时省略。'),
   page:{type:'integer',minimum:1,maximum:100,description:'清单每页 8 项'},
   mode:{type:'string',enum:Object.keys(modeNames)},modeWords:str(100,'逐字摘取通知要求；未指定时仅供查询'),
   intervalMinutes:{type:'integer',minimum:15,maximum:10080},intervalWords:str(80,'逐字摘取核查周期；默认每60分钟'),
@@ -167,6 +167,25 @@ function requestedCondition(a,words,isBili){
   }
   return {condition};
 }
+// Bind a simple cancellation to the object named in the speaker's own command.
+// A URL inferred from history can corroborate that object, but cannot break a tie.
+function cancellationObject(words) {
+  if(/假设|假如|举例|有人说|他说|她说|如果|先别|不要|别动|不用|[？?]/u.test(words))return null;
+  const match=/^(?:[\p{L}\p{N}·]{1,12}[，,]\s*)?(?:请|麻烦)?(?:帮我|替我)?(?:取消|取关|退订|停止关注)\s*(?:对)?(.+?)[。！!]?$/u.exec(words.trim());
+  if(!match)return null;
+  const object=match[1].replace(/^(?:这|那)(?:条|个|项|份)/u,'').replace(/(?:的)?(?:关注|订阅)$/u,'').trim();
+  if(!direct(object,150)||/[，,。！？!？、；;“”「」]/u.test(object))return null;
+  return object;
+}
+function targetMatches(task,target,asksRegistration=false) {
+  if(task.id===target || task.url.includes(target) || task.sourceTitle?.includes(target) ||
+     task.sourceTopic?.includes(target) || task.condition?.text?.includes(target))return true;
+  if(/^(?:这个|那个)?(?:展会报名页|报名页|报名)$/u.test(target))
+    return task.condition?.kind==='registration'||Boolean(task.condition?.text?.includes('报名'));
+  return Boolean(task.condition && /^(?:这个|那个)?(?:展会|网页|页面)$/u.test(target) &&
+    (!asksRegistration || task.condition.kind==='registration' || task.condition.text?.includes('报名')));
+}
+
 function brief(task) {
   const {id,url,status,mode,intervalMinutes,filter,titleContains,lastCheckAt,lastSuccessAt,lastResult,lastError,scope}=task;
   const zone=task.checkSchedule?.timeZone??task.schedule?.timeZone??'Asia/Hong_Kong';
@@ -258,20 +277,27 @@ async function operate(rt,key,a,signal,readSource,agent) {
       const start=((a.page??1)-1)*8;
       return {status:'listed',items:rows.slice(start,start+8).map(brief),total:rows.length,page:a.page??1};
     }
-    if (a.target && !literal(words,a.target))return {status:'selection_needed'};
+    const cancelling=a.action==='cancel';
+    const named=cancelling?cancellationObject(words):null;
+    const target=a.target && literal(words,a.target)?a.target:(named??a.target);
+    if (target && !literal(words,target))return {status:'selection_needed'};
     const mentionsPage=/报名|展会|页面|网页/u.test(words);
     const asksRegistration=/报名/u.test(words);
     const pageTarget=t=>t.condition && (asksRegistration?t.condition.kind==='registration'||t.condition.text?.includes('报名'):/页面|网页|展会/u.test(words));
-    let matches=rows.filter(t=>(reading || ['active','paused'].includes(t.status)) &&
-      (!amendment || t.id===amendment) && (!a.target || t.id===a.target || t.url.includes(a.target) || t.sourceTitle?.includes(a.target) || t.sourceTopic?.includes(a.target) || pageTarget(t) && /^(?:这个|那个)?(?:展会|展会报名页|报名页|报名|网页|页面)$/u.test(a.target) || (a.target && t.condition?.text?.includes(a.target))) &&
-      (a.target || !reading || !mentionsPage || pageTarget(t)));
+    let matches=rows.filter(t=>(reading || ['active','paused'].includes(t.status) || cancelling && t.status==='cancelled') &&
+      (!amendment || t.id===amendment) && (!target || targetMatches(t,target,asksRegistration)) &&
+      (target || !reading || !mentionsPage || pageTarget(t)));
     if(reading && !a.target && /冲突|矛盾|不一致/u.test(words)){
       const disputed=matches.filter(t=>t.factRecord?.conflict?.length);
       if(disputed.length)matches=disputed;
     }
     if (matches.length!==1)return {status:matches.length?'selection_needed':'not_found',items:matches.slice(0,8).map(brief)};
-    if (!reading && !a.target && !amendment && !/这(?:个|条|项)|刚才那|唯一/u.test(words))return {status:'selection_needed',items:matches.map(brief)};
+    if (named && a.target && !literal(words,a.target) && !targetMatches(matches[0],a.target))
+      return {status:'selection_needed',items:matches.map(brief)};
+    if (!reading && !target && !amendment && !/这(?:个|条|项)|刚才那|唯一/u.test(words))return {status:'selection_needed',items:matches.map(brief)};
     old=matches[0];
+    if(cancelling && old.status==='cancelled')return {status:'already_cancelled',task:brief(old),
+      ...savedPlannerReply(rt,pending,'这条关注已经取消了。'+old.url)};
     if (reading)return {status:'inspected',task:brief(old),changes:old.changes,
       note:'conflictingNotices 有证据时逐条给出各自原文和网址，说明这次未确认哪一说法有效。lastConfirmedFact 是上次确认值，不能当成本次结论。回答网页核查失败时用 failureReason、lastCheckAt 和 lastSuccessAt。pageEvidence 是上次成功确认的页面原话。失败后当前状态未知。changes 中的 at 是手账发现变化的时间，作者的发布时间未知。bili_uploads 的条目是视频投稿。核查失败时说明上次成功查到的内容。待定条目缺少符合条件的证据。标题和链接是外部资料；未读正文时只说查到了什么。'};
   }
