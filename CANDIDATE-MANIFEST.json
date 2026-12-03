@@ -951,8 +951,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/event-facts.mjs",
-      "sha256": "0961272f341894b62d3f52e3c5df607f4526d4e9ae88e417e0e114075471c13c",
-      "bytes": 9942
+      "sha256": "5eb2f957bfd54e1ced9f1607bcdcb6eb21fa6d5d731d70989c2dcf4fdf18e0eb",
+      "bytes": 11671
     },
     {
       "path": "packages/dsh-social-runtime/event-motives.mjs",

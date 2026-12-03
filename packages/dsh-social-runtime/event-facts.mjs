@@ -30,6 +30,34 @@ async function evaluate(generate,input,signal){
   catch{fail('fact_no_evidence');}
 }
 
+// Evaluate an explicit scalar bound only when the rule and its quoted value share one literal unit.
+function scalarCondition(rule,{value,quote}){
+  const text=rule.normalize('NFKC').trim();
+  if(/[，,。；;！!？?、]|且|或|并|以及|同时|除了|除非|只有|如果|持续|连续|未|别|没有/u.test(text))return null;
+  const bound=/^([^\d不]{1,45}?)(不超过|不低于|低于|高于|至少|至多|降到|降至|涨到|升至)\s*(-?\d{1,9}(?:\.\d{1,4})?)\s*([\p{L}%°℃]{1,8}?)(以下|以上)?$/u.exec(text);
+  if(!bound)return null;
+  const [,subject,op,number,unit,suffix]=bound;
+  if(/和|或者|才|而|比|一直|仍要/u.test(subject))return null;
+  const reading=/^(-?\d{1,9}(?:\.\d{1,4})?)\s*([\p{L}%°℃]{0,8})$/u.exec(value.normalize('NFKC'));
+  if(!reading || reading[2] && reading[2]!==unit)return null;
+  const written=quote.normalize('NFKC').replace(/\s+/gu,'');
+  const amount=reading[1]+unit;
+  const at=written.indexOf(amount);
+  if(at<0 || at>0 && /[\d.\-]/u.test(written[at-1]))return null;
+  const actual=Number(reading[1]),limit=Number(number);
+  if(!suffix){
+    if(op==='低于')return actual<limit;
+    if(op==='高于')return actual>limit;
+    if(op==='至少'||op==='不低于')return actual>=limit;
+    if(op==='至多'||op==='不超过')return actual<=limit;
+  }
+  // At an unspecified equality boundary keep the semantic reading of the user's wording.
+  if(actual===limit)return null;
+  if(suffix==='以下' && ['降到','降至'].includes(op))return actual<limit;
+  if(suffix==='以上' && ['涨到','升至'].includes(op))return actual>limit;
+  return null;
+}
+
 export async function assessFact(task,pages,generate,signal){
   const previous=task.factRecord??{},sources=[task.url,...(task.condition.also?[task.condition.also]:[])];
   if(pages.length!==sources.length)fail('condition_unknown');
@@ -78,7 +106,8 @@ export async function assessFact(task,pages,generate,signal){
     if(new Set(matches.map(claim=>claim.quote)).size===1)confirmed=matches[0];
   }
   if(!confirmed)fail('fact_no_evidence');
-  const {trigger,met}=result;
+  const {trigger}=result;
+  let met=result.met;
   if(!['change','enter'].includes(trigger)||previous.trigger && previous.trigger!==trigger ||
       sources.some(url=>!claims.some(c=>c.url===url)))fail('fact_no_evidence');
   if(sources.length===2){
@@ -94,12 +123,13 @@ export async function assessFact(task,pages,generate,signal){
   }
   const newBaseline=decision==='baseline' && legacyEvidence;
   if(trigger==='enter'){
+    met=scalarCondition(task.condition.text,confirmed)??met;
     if(typeof met!=='boolean')fail('fact_no_evidence');
     const crossed=!newBaseline && previous.met===false && met;
     return {decision:!previous.confirmed||newBaseline?'baseline':crossed?'notify':'silent',confirmed,claims,signature,trigger,met};
   }
-  if(previous.confirmed && decision==='baseline' && !legacyEvidence)fail('fact_no_evidence');
   const stable=previous.confirmed && equalText(previous.confirmed.value)===equalText(confirmed.value);
+  if(previous.confirmed && decision==='baseline' && !legacyEvidence && !stable)fail('fact_no_evidence');
   return {decision:stable?'same':decision,confirmed,claims,signature,trigger,met:null};
 }
 
