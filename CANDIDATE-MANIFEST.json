@@ -611,8 +611,8 @@
     },
     {
       "path": "docs/EVENT_NOTICE_REGRESSION.md",
-      "sha256": "de3bc4c74f421821ae73c3fbc7c4b0a6c95accd8e270463bccdaa8d5d4a607c4",
-      "bytes": 2455
+      "sha256": "ebe5912be46cbaff01e3e52cbbc62a0b8a5924a61819cb11a3105b4b717a9d71",
+      "bytes": 2653
     },
     {
       "path": "docs/THIRD_PARTY_NOTICES.md",
@@ -951,8 +951,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/event-facts.mjs",
-      "sha256": "3d4caa194b99843851dc2b98eca2831ce141f76fa572fd19b86286a0c174ad6c",
-      "bytes": 8521
+      "sha256": "0961272f341894b62d3f52e3c5df607f4526d4e9ae88e417e0e114075471c13c",
+      "bytes": 9942
     },
     {
       "path": "packages/dsh-social-runtime/event-motives.mjs",
