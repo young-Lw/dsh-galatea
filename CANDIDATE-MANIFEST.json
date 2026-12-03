@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.26",
+  "packageVersion": "1.70.27",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9490d98d3ca05fc1f776f0ed4b987b6191fd4b76698840ad29356d9a3febc7ed",
+      "sha256": "3286a75a351761cd9f102f3fee11910470c011ea8bfd43c379f1f7c80e87b709",
       "bytes": 10249
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "2bbaea8464c2262831c73ddd604e80513002deef50610fa53a5656a007dd45e0",
+      "sha256": "844688e7b07b868bbccac826d25d3eb17e0ff982e28129474006dcc864e8e08d",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "3d25f9e412d0744a271bbd61cf2e0da7fe10913449adcf0d3586e87ab971f1d1",
+      "sha256": "87ee7e3d6c6e03d186a0ee8070090e9a15bd6446292f01654113fa65e9941c90",
       "bytes": 162
     },
     {
@@ -296,8 +296,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "eb375615a4c3d594e0744356de2db6a158d626471d5c281116bdbdea44d9a736",
-      "bytes": 73437
+      "sha256": "c55ee123a4cff4ffc4822744b097adc79b36218280a0e89617dba1e5ccf68524",
+      "bytes": 73704
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -381,7 +381,7 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "decebbf13b6554644448687ff29e658dbfdd2830300e1796878049ab32a6fd5e",
+      "sha256": "4cc536e13d36a5b9fce7aa5358cc0288ee91b5edd195e312d2b6e5468a57b614",
       "bytes": 89241
     },
     {
@@ -601,8 +601,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "f40c3e48d0892a8bf838484793d6d24071a7824df6860712ec972d5db5facfcc",
-      "bytes": 96335
+      "sha256": "7a694ce9c4ef29f58a664ba487b5f33d9b66b72664117b177857e66e760d39f9",
+      "bytes": 96500
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -621,8 +621,13 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "ec53225694c94326d00def48cf9b2933c0f6b2c9f898e69b509f82f451e94e7c",
-      "bytes": 15381
+      "sha256": "b125f569aba6ef2356c768ad5df5a5347f898e9098cb0f82d9402861344d5a38",
+      "bytes": 15724
+    },
+    {
+      "path": "docs/WATCH_CANCELLATION.md",
+      "sha256": "62d52aae7f77eaa5352367ee5accefef9133bd95f921be12a1d52b0252d5e56d",
+      "bytes": 2421
     },
     {
       "path": "integrations/browser-share/extension/background.mjs",
@@ -1011,8 +1016,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-tool.mjs",
-      "sha256": "f0b80d5af3fa2963ed08f417d52f7b4eac52ac79bf459ed2017a668a037636a3",
-      "bytes": 32912
+      "sha256": "bcdbefafbc43e600a4df3c4face7bd9c824dcdf33ebe0c17e014796a9a7bdd6b",
+      "bytes": 34666
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-worker.mjs",
@@ -1261,7 +1266,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "10de960597cb620d80375537696b940928bc69a98d5e4af1491aab3efbcd35f4",
+      "sha256": "d407ae157008b49596c869bb62b6c53a0a79bb2383e46ed4bf5073a72622b333",
       "bytes": 4830
     },
     {
@@ -1613,6 +1618,11 @@
       "path": "scripts/social-asr-service.py",
       "sha256": "ec11a306fee383170644de9bdcbc983225d73553873122c628ea2cbcb9ab5e49",
       "bytes": 2539
+    },
+    {
+      "path": "scripts/verify-watch-cancellation.mjs",
+      "sha256": "0ae7c3c7402e0c1cc2ec8f91d0dda67747804be50154f1a2d61a90949da5ba54",
+      "bytes": 11965
     }
   ]
 }
