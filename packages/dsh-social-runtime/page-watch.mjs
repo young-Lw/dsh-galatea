@@ -43,8 +43,9 @@ export function observePage(page,condition){
   if(parsed.truncated)fail('too_large');
   const blocks=parsed.blocks.filter(b=>['paragraph','heading'].includes(b.kind) && !b.quotedCodeOrLink);
   if(!blocks.length || /(?:access denied|just a moment|verify you are human|安全验证|人机验证|请先登录)/iu.test([parsed.title,...blocks.slice(0,2).map(b=>b.text)].join(' ')))fail('condition_unknown');
-  const lines=blocks.map(b=>b.text.trim()).filter(Boolean);
-  if(condition.kind==='fact')return {state:'excerpts',lines,title:parsed.title??''};
+  const visible=blocks.filter(b=>b.text.trim());
+  const lines=visible.map(b=>b.text.trim());
+  if(condition.kind==='fact')return {state:'excerpts',lines,kinds:visible.map(b=>b.kind),title:parsed.title??''};
   if(condition.kind==='updates'){
     const content=[...new Set(lines.filter(line=>line.length>=4 && (!condition.text || line.includes(condition.text))))];
     if(content.length>512)fail('too_large');
