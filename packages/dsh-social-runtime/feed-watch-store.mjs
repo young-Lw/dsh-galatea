@@ -1,3 +1,4 @@
+import {FACT_PROOF_VERSION} from './event-facts.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 import {ReminderStore} from './reminder-store.mjs';
 import {normalizeReminderSchedule,reminderOccurrence} from './reminder-schedule.mjs';
@@ -60,9 +61,11 @@ function compareFact(row,condition,result,now){
     if(new Set(f.claims.map(c=>c.value)).size<2)return {error:'invalid_feed'};
     return {error:'fact_conflict',record:{...old,signature:f.signature,conflict:f.claims,conflictAt:now}};
   }
-  const confirmed=f.claims[0],notify=row.baseline && old.confirmed && f.decision==='notify';
+  const confirmed=f.confirmed;
+  if(!confirmed || !f.claims.some(c=>c.url===confirmed.url && c.value===confirmed.value && c.quote===confirmed.quote))return {error:'invalid_feed'};
+  const notify=row.baseline && old.confirmed && f.decision==='notify';
   const round=(old.round??0)+(notify?1:0);
-  const record={signature:f.signature,confirmed,round,trigger:f.trigger,met:f.met};
+  const record={proofVersion:FACT_PROOF_VERSION,signature:f.signature,confirmed,round,trigger:f.trigger,met:f.met};
   if(!notify)return {record,entries:[]};
   const proof={before:old.confirmed,after:confirmed};
   const entries=normalizeEntries([{id:'fact-change-'+round,title:condition.text+' · '+old.confirmed.value+' → '+confirmed.value,link:confirmed.url}],false);
