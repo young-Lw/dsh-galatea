@@ -28,12 +28,12 @@
     }),
     card({
       id:'forum-reading', question:'别自己去逛论坛', title:'管理角色空闲时的公开论坛阅读', page:'interests', pageTitle:'兴趣与好奇', scope:'角色在空闲生活中匿名阅读的公开帖子',
-      aliases:['怎么让她空闲时逛论坛','怎么关闭自动逛论坛','她看的帖子在哪里','怎么指定她去论坛看什么','读过帖子就会用梗吗','停止阅读一个公开主题'],
+      aliases:['怎么让她空闲时逛论坛','怎么关闭自动逛论坛','她看的帖子在哪里','怎么指定她去论坛看什么','读过帖子就会用梗吗','停止阅读一个公开主题','论坛原文撤掉后她还知道答案吗','只找到旧帖子还会继续查吗'],
       searchTerms:['逛论坛','论坛阅读','论坛看帖','自动读帖','公开委托','帖子阅读记录','公开主题'],
       controls:{enabled:setting('forumReadingEnabled','空闲时阅读公开论坛'),save:sharedSave,records:id('forum-reading-panel','公开主题与阅读记录'),assign:id('forum-reading-assign','保存公开委托')},landing:'enabled',
       explanation:'到「兴趣与好奇」关闭{enabled}并点{save}，角色就会停止接下来的论坛读取。想让她读指定的公开主题，可以在{records}填写允许公开搜索的词，再点{assign}。',
       steps:['调整{enabled}并点{save}。开启后每天最多有一个空闲时段可以读帖。','在{records}查看当前委托、找到的链接、实际读过的段落和仍不确定的内容。你也可以只停止其中一个主题。','要委托新主题，填写可公开搜索的词，也可以只提供公开帖子地址，再点{assign}。委托立即保存，在阅读开关开启且有合适空闲时段时才会处理。'],
-      note:'角色仅使用已允许外发的公开词。搜索摘要只能定位链接；能引用正文段落表示她确实读过。理解某种用法还需要证据，读到帖子不会自动学成口癖。',
+      note:'角色仅使用已允许外发的公开词。搜索摘要只能定位链接；能引用正文段落表示她确实读过。带着好奇问题读帖时，有答案就记回原题；有新出处才续查，旧材料先放下。再读发现依据已撤掉，原答案就失效。',
     }),
     card({
       id:'chat-perspective', question:'能让她有点自己的看法吗？', title:'让角色在聊天时表达自己的看法',
@@ -605,5 +605,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:48, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:49, entries, settings, get, search, rank});
 })();

@@ -1,7 +1,7 @@
 import{planInterestVideo,opinionSearchTerms,watchedEvidence}from'./interest-selection.mjs';
 import{continuityOn}from'./continuity-controls.mjs';
 import{applyCuriosityReview,commitCuriosity,curiosityProjection,prepareCuriosity}from'./interest-curiosity.mjs';
-import{topicMatcher}from'./topic-sources.mjs';
+import{topicMatcher,topicTerms}from'./topic-sources.mjs';
 import{VIDEO_ACTIVITIES}from'./life-projects.mjs';
 import{VIDEO_SLOT_ENDED}from'./video-slot-summary.mjs';
 import fs from'node:fs';import crypto from'node:crypto';import{safePath,atomicJson}from'./store.mjs';import{directText}from'./inbound-content.mjs';
@@ -179,6 +179,22 @@ export class SelfMemory{
   const mentioned=topicMatcher(query);
   return this.curiosityCards(scope,{videoState}).filter(c=>c.status!=='paused'&&mentioned(c.topic))
    .sort((a,b)=>Number(a.status==='answered')-Number(b.status==='answered')).slice(0,1).map(({id,revision,pauseRevision,topic,why,question,status,answer,remaining,view,relation})=>({id,revision,pauseRevision,topic,why,question,status,...(answer?{answer}:{}),...(remaining?{remaining}:{}),...(view?{view,relation}:{})}));
+ }
+ forumAnswerForChat(query,videoState){
+  if(!this.data.curiosity?.some(r=>r.scope==='self'&&r.forumReview))return null;
+  const words=new Set(topicTerms(query)),mentions=topicMatcher(query);
+  const matches=this.curiosityCards('self',{videoState}).filter(c=>c.forumState&&
+    (mentions(c.topic)||c.terms.some(term=>mentions(term)))).map(c=>{
+     const specific=topicTerms(c.question.replaceAll(c.topic,' ').replace(/为什么|为什么会|是什么|怎么回事|怎么|如何|什么|上的|里的/gu,' '));
+     const matching=specific.filter(t=>words.has(t));
+     return {c,score:matching.length+(matching.some(t=>/^[a-z0-9_]{4,}$/.test(t))?1:0)};
+    }).filter(r=>r.score>=2).sort((a,b)=>b.score-a.score);
+  if(!matches.length||matches[1]?.score===matches[0].score)return null;
+  const c=matches[0].c;
+  const record={question:c.question,status:c.status,source:'公开论坛读后记录'};
+  if(c.forumState==='answered')return {...record,answer:c.answer,url:c.forumSource.url};
+  if(c.forumState==='lead')return {...record,lead:c.forumLead,note:'还不知道原问题的答案，这只是待查出处。'};
+  return {...record,note:c.forumState==='source-changed'?'原先作为依据的段落已不可核对，目前不知道答案。旧对话中说过的原因也不能再当作已证实。':'暂时没有新材料，还不知道答案。'};
  }
  currentCuriosity(scope,binding,videoState){
   return this.curiosityCards(scope,{videoState,external:scope==='self'}).find(c=>c.id===binding?.id&&c.revision===binding.revision&&c.pauseRevision===binding.pauseRevision&&['open','material'].includes(c.status));

@@ -35,12 +35,13 @@ function interestSnapshot(root,admin,{scope='self',controls,now=Date.now()}={}){
   let videoState;
   try{videoState=readState(root,'video-state.json',undefined);}catch{}
   const projected=curiosityProjection(records,{root,scope,corrections,boundaryFor:key=>renewals.boundary(key),videoState,now});
-  view.rows=projected.map(({id,revision,pauseRevision,topic,why,question,status,sourceKind,view:opinion,relation,answer,remaining})=>({
+  view.rows=projected.map(({id,revision,pauseRevision,topic,why,question,status,sourceKind,view:opinion,relation,answer,remaining,forumState,forumSource})=>({
    id,revision,pauseRevision,topic,why,question,status,
    sourceKind:['public-video','chat'].includes(sourceKind)?sourceKind:undefined,
    view:typeof opinion==='string'?opinion:undefined,
    relation:['supplement','qualify','replace'].includes(relation)?relation:undefined,
    answer:typeof answer==='string'?answer:undefined,
+   forumState,forumSource,
    remaining:Array.isArray(remaining)?remaining.filter(value=>typeof value==='string').slice(0,2):undefined,
   }));
   return {view,records};
@@ -65,7 +66,7 @@ export function changeCuriosityPause(root,admin,input,{controls,now=Date.now()}=
  const {view,records}=interestSnapshot(root,admin,{scope,controls,now});
  const current=view.rows.find(row=>row.id===id);
  if(!view.available||!view.enabled||!current||current.revision!==revision||current.pauseRevision!==pauseRevision||
-    !['open','material','paused'].includes(current.status)){
+    !['open','material','paused','shelved'].includes(current.status)){
   throw new CuriosityError(409,'兴趣记录或设置已变化，请刷新后再试。');
  }
  const result=setCuriosityPaused(root,records,{id,revision,pauseRevision,paused},{now});

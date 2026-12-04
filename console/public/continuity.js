@@ -346,7 +346,7 @@ $('#group-culture-panel')?.addEventListener('submit',event=>{
 $('#refresh-group-culture')?.addEventListener('click',loadGroupCulture);
 
 let curiosityData=null,curiosityRequest=null,curiosityAction=null;
-const curiosityStates={open:'待了解',material:'已有部分材料',answered:'已有依据的答案',paused:'暂歇'};
+const curiosityStates={open:'待了解',material:'已有部分材料',answered:'已有依据的答案',paused:'暂歇',shelved:'先放一放'};
 const curiosityScopeLabel=scope=>scope==='self'?'自主兴趣':(scope.startsWith('group:')?'群聊 ':'私聊 ')+scope.split(':')[1];
 
 function curiosityMarkup(rows,editable){
@@ -356,12 +356,14 @@ function curiosityMarkup(rows,editable){
   const relations={supplement:'补充',qualify:'限定',replace:'修正'};
   const relation=Object.hasOwn(relations,row.relation)?relations[row.relation]:'';
   const source=row.sourceKind==='public-video'?'实际观看证据':row.sourceKind==='chat'?'会话原话':'';
-  const action=editable&&['open','material','paused'].includes(row.status)
-   ?`<button type="button" class="button ghost small" data-curiosity-pause="${esc(row.id)}">${row.status==='paused'?'恢复关注':'暂停这项好奇'}</button>`:'';
+  const action=editable&&['open','material','paused','shelved'].includes(row.status)
+   ?`<button type="button" class="button ghost small" data-curiosity-pause="${esc(row.id)}">${['paused','shelved'].includes(row.status)?'恢复关注':'暂停这项好奇'}</button>`:'';
   return '<div class="continuity-row curiosity-row"><div class="panel-title"><h3>'+esc(row.topic)+'</h3><span class="continuity-badge">'+esc(state)+'</span></div>'+
    (source?'<small class="muted">'+source+'</small>':'')+
    field('关注原因',row.why)+field('当前疑问',row.question)+field(relation?'当前看法 · '+relation:'当前看法',row.view)+
-   field('已记录答案',row.answer)+field('还有待核对',row.remaining?.join(' · '))+action+'</div>';
+   field('已记录答案',row.answer)+field('还有待核对',row.remaining?.join(' · '))+
+   (row.forumSource?'<p><a href="'+esc(row.forumSource.url)+'" target="_blank" rel="noreferrer">论坛原文 · '+esc(row.forumSource.paragraph)+'</a></p>':'')+
+   field('阅读结果',row.forumState==='source-changed'?'原依据已不可核对，目前还不知道。':row.forumState==='no-new-material'?'只剩旧材料或没有新出处。':'')+action+'</div>';
  }).join('');
 }
 function clearCuriosity({reset=true}={}){
@@ -400,8 +402,8 @@ async function loadCuriosity({replace=false}={}){
 async function pauseCuriosity(button){
  if(curiosityAction||!$('#curiosity-panel')?.open)return;
  const data=curiosityData,row=data?.rows.find(value=>value.id===button.dataset.curiosityPause);
- if(!row||!['open','material','paused'].includes(row.status)||$('#curiosity-scope').value!==data.scope)return;
- const paused=row.status!=='paused';
+ if(!row||!['open','material','paused','shelved'].includes(row.status)||$('#curiosity-scope').value!==data.scope)return;
+ const paused=!['paused','shelved'].includes(row.status);
  curiosityAction=button;button.disabled=true;
  try{
   await json('curiosity',{scope:data.scope,id:row.id,revision:row.revision,pauseRevision:row.pauseRevision,paused});
