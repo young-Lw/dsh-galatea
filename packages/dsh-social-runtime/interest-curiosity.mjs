@@ -5,6 +5,7 @@ import {directText,isForwarded} from './inbound-content.mjs';
 import {safeCorrectionText} from './memory-corrections.mjs';
 import {readTopicSource,sourceReceipt,topicTerms} from './topic-sources.mjs';
 import {videoIdentity} from './video-evidence.mjs';
+import {readingState,readingPolicy,publicTopic} from './forum-reading.mjs';
 
 export const CURIOSITY_CHAT_PROTOCOL='已有兴趣建议可另附curiosity:{why:"关注的具体原因",question:"仍想弄明白的一件事"}。两项都须有本批直接原话依据；不写他人私事。这条好奇只供原会话理解，不拿去自动搜索。';
 export const CURIOSITY_VIDEO_PROTOCOL='有直接的新观察时可给一项curiosity。autonomous公开视频可开新问题，格式{outcome:"open",topic:"原文主题",why:"具体关注原因",question:"尚想弄明白的问题",searchTerms:["从本轮逐字文稿取的搜索词"],observation:0}。已给当前问题时，格式{id,revision,outcome:"material/answered",observation:0,answer:"直接回答该问题的原文观察",remaining:["仍缺的内容"],view:"可选具体看法",relation:"supplement/qualify/replace"}。observation是本轮从0起的已提交直接观察索引；新材料仍有缺口用material并填写remaining，answer只在确有直接答案且remaining为空时填写。旧摘要、猜测和累计接触次数不作新证据，不从私聊带出搜索词。';
@@ -116,9 +117,10 @@ export function setCuriosityPaused(root,rows,input,{now=Date.now()}={}){
  if(!rowsValid(rows)||!rows.some(row=>row.id===input.id&&row.revision===input.revision&&row.at<=now&&now-row.at<TTL))return {status:'rejected_stale'};
  const pauses=readPauses(root),old=pauses?.[input.id];
  if(!pauses||(old?.revision??0)!==input.pauseRevision)return {status:'rejected_stale'};
- if(Boolean(old?.paused)===input.paused)return {status:'unchanged',pauseRevision:input.pauseRevision};
+ const resumeForum=!old?.paused&&!input.paused&&forumFinding(rows.find(row=>row.id===input.id),root,old?.resumedForumRevision)?.status==='shelved';
+ if(Boolean(old?.paused)===input.paused&&!resumeForum)return {status:'unchanged',pauseRevision:input.pauseRevision};
  const retained=Object.fromEntries(rows.filter(row=>pauses[row.id]).map(row=>[row.id,pauses[row.id]]));
- retained[input.id]={paused:input.paused,revision:input.pauseRevision+1};
+ retained[input.id]={...old,paused:input.paused,revision:input.pauseRevision+1,...(resumeForum?{resumedForumRevision:input.revision}:{})};
  try{atomicJson(safePath(root,'curiosity-pauses.json'),{version:1,rows:retained});}catch{return {status:'save_failed'};}
  return {status:'saved',pauseRevision:retained[input.id].revision};
 }
@@ -139,6 +141,69 @@ function verifiedOpinion(row,options){
  const p=row.opinion,claim=videoEvidence(p?.proof,row.scope,options);
  return claim&&clean(p.text,90)&&ownView.includes(p.relation)&&(p.text.includes(row.topic)||related(p.text,claim.text))?p:null;
 }
+
+// The notebook stores a locator rather than a second copy of the answer.
+// A later check of the same public page may move an unchanged paragraph.
+function forumFinding(row,root,resumedRevision){
+ const f=row.forumReview;
+ if(row.scope!=='self'||!f||f.revision!==row.revision)return null;
+ if(resumedRevision===f.revision)return {status:'open',forumState:'reopened'};
+ if(f.outcome==='shelved')return {status:'shelved',forumState:'no-new-material'};
+ const missing={status:'shelved',forumState:'source-changed'};
+ try{
+  const policy=readingPolicy(root);
+  if(policy.stopped.includes(row.id)||policy.stopped.includes(f.sourceKey))return missing;
+  for(const entry of readingState(root).entries.slice().reverse()){
+   if(policy.stopped.includes(entry.key))continue;
+   const page=entry.pages.find(p=>p.url===f.url);
+   if(!page)continue;
+   const block=page.paragraphs.find(b=>digest(b.text)===f.paragraphHash);
+   if(!block)return missing;
+   const quote=block.text.slice(f.start,f.end);
+   if(!quote||digest(quote)!==f.quoteHash)return missing;
+   const proof={url:page.url,version:page.version,paragraph:block.id,quote};
+   if(f.outcome==='answered')return {status:'answered',forumState:'answered',answer:quote,forumSource:proof};
+   const lead=quote.slice(f.leadStart,f.leadEnd);
+   if(f.outcome==='lead'&&publicTopic(lead)&&clean(lead,24))return {status:'material',forumState:'lead',forumLead:lead,remaining:[lead],forumSource:proof};
+   return missing;
+  }
+ }catch{}
+ return missing;
+}
+
+export function applyForumReview(rows,binding,proposal,pages,{root,videoState,now=Date.now()}={}){
+ if(!rowsValid(rows))return {status:'rejected_stale'};
+ const row=rows.find(r=>r.id===binding.key&&r.scope==='self');
+ const pauses=readPauses(root);
+ if(!row||row.revision!==binding.revision||row.question!==binding.question||!pauses||pauses[row.id]?.paused||
+    (pauses[row.id]?.revision??0)!==binding.pauseRevision||!validAt(row,{root,videoState,now}))return {status:'rejected_stale'};
+ const prior=row.forumReview;
+ const seen=new Set(prior?.seen??[]),leads=new Set(prior?.leads??[]);
+ const result={outcome:proposal?.outcome,revision:row.revision+1,pauseRevision:binding.pauseRevision};
+ if(['answered','lead'].includes(result.outcome)){
+  const item=pages.find(p=>p.ref===proposal.ref);
+  const quote=proposal.quote;
+  if(!item||!clean(quote,360)||quote.length<4||!item.text.includes(quote))return {status:'rejected_source'};
+  const start=item.text.indexOf(quote);
+  // An intact sentence prevents a clipped negation or attribution from becoming an answer.
+  if(start&&!/[。！？!?\n]/u.test(item.text[start-1])||start+quote.length<item.text.length&&!/[。！？!?]$/u.test(quote))return {status:'rejected_source'};
+  Object.assign(result,{sourceKey:item.key,url:item.url,version:item.version,paragraphHash:digest(item.text),start,end:start+quote.length,quoteHash:digest(quote)});
+  if(result.outcome==='answered'&&!isAnswer(quote,{text:quote}))return {status:'rejected_source'};
+  if(result.outcome==='lead'){
+   const lead=proposal.lead;
+   if(!clean(lead,24)||!publicTopic(lead)||!quote.includes(lead))return {status:'rejected_source'};
+   if(leads.has(digest(lead))||binding.query===lead)result.outcome='shelved';
+   else{result.leadStart=quote.indexOf(lead);result.leadEnd=result.leadStart+lead.length;leads.add(digest(lead));}
+  }
+ }else if(result.outcome!=='shelved')return {status:'rejected_format'};
+ for(const p of pages)seen.add(p.version);
+ result.seen=[...seen].slice(-32);result.leads=[...leads].slice(-16);
+ result.readParagraphs=[...new Set([...(prior?.readParagraphs??[]),...pages.map(p=>digest(p.text))])].slice(-96);
+ const next={...row,at:now,revision:result.revision,forumReview:result};
+ if(result.outcome!=='shelved'&&forumFinding(next,root)?.forumState!==result.outcome)return {status:'rejected_source'};
+ return {status:'saved',rows:rows.map(r=>r===row?next:r)};
+}
+export const forumParagraphHash=text=>digest(text);
 export function applyCuriosityReview(rows=[],job,input,{root,corrections,boundaryFor,videoState,now=Date.now()}={}){
  if(!rowsValid(rows))return {status:'rejected_stale',rows};
  if(!plain(input)||typeof input.claim!=='string'||input.round!==undefined&&(!Number.isSafeInteger(input.round)||input.round<1))return {status:'rejected_format',rows};
@@ -186,12 +251,14 @@ export function curiosityProjection(rows=[],{root,scope='self',corrections,bound
  return rows.filter(row=>row.scope===scope&&validAt(row,options)).sort((a,b)=>b.at-a.at).flatMap(row=>{
   const {id,revision,topic,why,question,at}=row;
   const source=originClaim(row,options),review=verifiedReview(row,options),opinion=verifiedOpinion(row,options);
-  const status=pauses[id]?.paused?'paused':review?.outcome??'open';
+  const forum=forumFinding(row,root,pauses[id]?.resumedForumRevision);
+  const status=pauses[id]?.paused?'paused':forum?.status??review?.outcome??'open';
   const terms=scope==='self'?witnessedTerms(row.terms,source,question):[];
+  if(external&&forum&&!['material','open'].includes(status))return [];
   if(external&&(!terms.length||!(['open','material'].includes(status)||status==='answered'&&opinion)||!source.text.includes(topic)))return [];
   if(external&&status==='answered')return [{id,revision,topic,status,terms:[],view:opinion.text,relation:opinion.relation}];
   return [{id,revision,scope,topic,why,question,status,terms,at,pauseRevision:pauses[id]?.revision??0,sourceKind:scope==='self'?'public-video':'chat',
-   ...(review?.outcome==='answered'?{answer:review.answer}:{}),...(review?.outcome==='material'?{remaining:review.remaining}:{}),
-   ...(opinion?{view:opinion.text,relation:opinion.relation}:{})}];
+   ...(!forum&&review?.outcome==='answered'?{answer:review.answer}:{}),...(!forum&&review?.outcome==='material'?{remaining:review.remaining}:{}),
+   ...(!forum&&opinion?{view:opinion.text,relation:opinion.relation}:{}),...(forum&&!pauses[id]?.paused?forum:{})}];
  });
 }

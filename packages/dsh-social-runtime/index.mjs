@@ -1165,7 +1165,10 @@ export class SocialRuntime {
       const actionHint=recallHint||(qqActions?this.bridge.pokeHint?.(key,sourcesForActions):'')||'';
       const ownView=ordinary&&this.cfg.controls?.chatPerspectiveEnabled===true;
       const curiosityProposal=ordinary&&!job.timing?.urgent?this.conversationCuriosity?.prepare(key,{sources:job.sources??[job.source],relationship,boundary}):null;
-      const curiosity=ownView||job.proactive||job.internalVideo?[]:this.selfMemory?.relevantCuriosity(key,job.text,this.video?.data)??[];
+      const forumAnswer=ordinary&&qqActions&&this.selfMemory?.forumAnswerForChat?.(job.text,this.video?.data);
+      const shareForum=forumAnswer&&![forumAnswer.question,forumAnswer.answer,forumAnswer.lead].filter(Boolean)
+        .some(value=>this.store.corrections.blocked(key,value,[job.source.qq]));
+      const curiosity=shareForum?[forumAnswer]:ownView||job.proactive||job.internalVideo?[]:this.selfMemory?.relevantCuriosity(key,job.text,this.video?.data)??[];
       const keepHistory=row=>!activity?.dialogueSources.has(row.id)&&keepBrowserShareHistoryRow(key,owner,row);
       const mode=cultureExpressionMode(this.cfg.controls);
       const cultureUnderstanding=mode!=='off'&&continuityOn(this.cfg.controls,'topicMemoryEnabled')&&

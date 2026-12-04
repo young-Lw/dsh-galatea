@@ -66,7 +66,7 @@ export function forumReadingView(root){
    const stopped=policy.stopped.includes(row.key);
    const paragraphs=stopped?[]:row.pages.flatMap(p=>p.paragraphs.map(b=>({...b,url:p.url})));
    const status=stopped?'stopped':row.status;
-   const uncertain=paragraphs.length?'资料只代表当时所读段落。待核实：'+row.question:
+   const uncertain=paragraphs.length?(row.kind==='curiosity'?'这次带着「'+row.question+'」读帖。当前答案见「兴趣问题与看法」。':'资料只代表当时所读段落。待核实：'+row.question):
     status==='duplicate'?'重复来源未增加例证。':'本次没有可采用的正文。';
    return {id:row.id,topic:row.topic,url:canonicalForumUrl(row.url),status,at:row.at,paragraphs,uncertain,
     ...(row.followStatus?{followStatus:row.followStatus}:{})};
