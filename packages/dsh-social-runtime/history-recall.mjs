@@ -159,14 +159,31 @@ export function registerRecallTool(ctx, locate) {
       musicRecognition: musicRecognitionSchema,
       reminder: reminderSchema,
       feedWatch: feedWatchSchema,
+      wording:{type:'object',additionalProperties:false,required:['use','evidence'],description:'仅限本轮列出的借词机会。use 是你想怎样回应眼前的人。',properties:{
+        use:{type:'string',maxLength:24},evidence:{type:'string',maxLength:40,description:'本轮借词机会的消息 ID'}}},
       query: { type: 'string', maxLength: 100, description: '回忆关键词；查图可用“图片”' },
       before: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: '查询此日期及以前；最多31天文件' },
       imageRefs: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'string', pattern: '^hi_[a-f0-9]{24}$' }, description: '本轮本会话搜索返回的图片引用；与query/before互斥，每轮至多查看4张' }
     } },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     execute: async (args, exec) => {
-      if (!args || Object.keys(args).some(k => !['query', 'before', 'imageRefs', 'collection','animeFrame','musicRecognition','reminder','feedWatch'].includes(k))) throw Error('无效检索参数');
+      if (!args || Object.keys(args).some(k => !['query', 'before', 'imageRefs', 'collection','animeFrame','musicRecognition','reminder','feedWatch','wording'].includes(k))) throw Error('无效检索参数');
       const { rt, key } = locate(exec.agent), recall = service(rt);
+      if(args.wording!==undefined){
+        if(Object.keys(args).length!==1)throw Error('借词需单独调用');
+        const pending=rt.active.get(key),offer=pending?.wordingOpportunity,request=args.wording;
+        const choice=offer?.choices.find(w=>w.use===request?.use);
+        const absent=JSON.stringify({status:'unavailable_for_turn'});
+        if(!choice||Object.keys(request).some(k=>!['use','evidence'].includes(k))||request.evidence!==offer.selection.turnId||pending.source?.id!==request.evidence||
+           pending.controller?.signal.aborted||exec.signal?.aborted)return absent;
+        pending.wordingOpportunity=undefined;
+        if(rt.contextGeneration(key)!==pending.generation||rt.store.recent(key,200).some(e=>e.direction==='in'&&e.seq>offer.selection.cutoff)||
+           !offer.allowedByCulture(choice))return absent;
+        if(unavailableQQSources(rt.store.root,rt.store.botQQ,key,pending.sources??[pending.source]).size)return absent;
+        const live=rt.speechHabits.select(key,offer.selection);
+        if(!live.some(w=>w.deferred&&w.use===choice.use&&w.phrase===choice.phrase&&w.kind===choice.kind))return absent;
+        return JSON.stringify({status:'optional',phrase:choice.phrase,use:choice.use,note:'贴合你自己的口吻时才借用。'});
+      }
       if (args.feedWatch !== undefined) {
         if (Object.keys(args).length !== 1) throw Error('持续关注需单独调用');
         return JSON.stringify(await manageFeedWatch(rt,key,args.feedWatch,exec.signal,readHistoryImageSource,exec.agent));

@@ -27,11 +27,16 @@ const SUMMARY_LIMITS=Object.freeze({items:6,text:700,quote:240,itemText:240,item
 // routing envelope, not word lists about tokens, paths, emotions or permissions.
 export function prepareCompactionSources(messages){
  const entries=[];
+ const temporaryWordingCalls=new Set();
  const add=(message,block,text,start,end,kind)=>{if(end>start&&text.slice(start,end).trim())entries.push({message,block,start,end,kind,text:text.slice(start,end)});};
  for(let i=0;i<messages.length;i++){
   const m=messages[i],s=m?.source??{};
   if(!m||['system','developer'].includes(m.role)||['instructions','catalog'].includes(s.form))continue;
+  if(m.role==='tool'&&temporaryWordingCalls.has(m.toolCallId??s.callId))continue;
   for(const [b,block]of(m.content??[]).entries()){
+   if(m.role==='assistant'&&block?.type==='tool-call'&&block.name==='social_recall'&&block.id){
+    try{if(JSON.parse(block.arguments)?.wording)temporaryWordingCalls.add(block.id);}catch{}
+   }
    if(block?.type!=='text'||typeof block.text!=='string')continue;
    const text=block.text;
    if(m.role==='user'&&s.kind==='plugin:dsh-napcat'&&text.startsWith(ROUTE_PREFIX)){
