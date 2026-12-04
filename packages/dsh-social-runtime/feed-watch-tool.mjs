@@ -97,7 +97,7 @@ function readPolicy(a,words,zone,old,sourceAt,biliUploads) {
     if(old?.checkSchedule)patch.checkSchedule=null;
   } else if (!old) patch.intervalMinutes=60;
   if(a.checkSchedule!==undefined || a.checkWords!==undefined){
-    const s=scheduleFor({schedule:a.checkSchedule,timeWords:a.checkWords,zoneWords:a.zoneWords},words,old?.checkSchedule?.timeZone??zone,old?.checkSchedule,sourceAt);
+    const s=scheduleFor({schedule:a.checkSchedule,timeWords:a.checkWords??(!a.schedule && /查|看|核对/u.test(a.timeWords??'')?a.timeWords:undefined),zoneWords:a.zoneWords},words,old?.checkSchedule?.timeZone??zone,old?.checkSchedule,sourceAt);
     if(!s || !normalizeReminderSchedule(s))return null;
     patch.checkSchedule=s;
   } else if(/(?:每[天日]|每(?:个)?(?:周|星期)[一二三四五六日天]|工作日)[^，。；,;\n]{0,12}(?:点|时|:\d\d)[^，。；,;\n]{0,10}(?:看|检查|查一次|核查)/u.test(words))return null;
@@ -146,7 +146,7 @@ function requestedCondition(a,words,isBili){
   const condition=a.condition??(!isBili&&registrationWords.test(own)?{kind:'registration'}:null);
   const only=own.match(/(?:只有|只在)([^，。]{1,100}?)才(?:提醒|通知|告诉)/u)?.[1];
   if(!isBili && only && (condition?.kind!=='fact'||!condition.text?.includes(only)))return {status:'page_condition_needed'};
-  if(!condition)return (literalPageWords.test(own)||pageRequest(own))&&!isBili&&!/rss|atom|订阅源/iu.test(own)?{status:'page_condition_needed'}:{condition:null};
+  if(!condition)return (literalPageWords.test(own)||pageRequest(own))&&!isBili&&!/rss|atom|订阅源|发版订阅/iu.test(own)?{status:'page_condition_needed'}:{condition:null};
   if(condition.kind==='fact'&&condition.also!==undefined)return {status:'invalid_policy'};
   if(isBili || !validPageCondition(condition))return {status:'invalid_policy'};
   if(condition.kind==='registration'&&!registrationWords.test(own))return {status:'invalid_policy'};
@@ -234,7 +234,7 @@ async function operate(rt,key,a,signal,readSource,agent) {
     if(!permitsAction(words,'create'))return {status:'explicit_request_needed'};
     let resolved=requestedCondition(a,words,false);
     const simple=direct(a.topic,72)&&words.includes(a.topic)&&/^(?:请|麻烦|帮我|给我|替我|持续|一下|关注|监测|追踪|跟踪|留意|盯着|盯住|下|吧|呀|啊|的|官网|网站|动态|更新|有|就|告诉我|通知我|提醒我|[\s，,。！!《》「」])*$/u.test(words.replace(a.topic,''));
-    if((simple || !resolved.status) && (!a.condition||simple&&a.condition.kind==='updates'&&!a.condition.text) && (simple||updatesWords.test(words)) && !/赛程|成绩|名单|报名|指定文字|订阅源|RSS|Atom/iu.test(words.replace(a.topic,'')))resolved={condition:{kind:'updates'}};
+    if((simple || !resolved.status) && (!a.condition||simple&&a.condition.kind==='updates'&&!a.condition.text) && (simple||updatesWords.test(words)) && !/赛程|成绩|名单|报名|指定文字|订阅源|发版订阅|RSS|Atom/iu.test(words.replace(a.topic,'')))resolved={condition:{kind:'updates'}};
     if(resolved.status)return resolved;
     if(!resolved.condition && !/RSS|Atom|订阅源|软件发版订阅/iu.test(words))return {status:'page_condition_needed'};
     const policy=readPolicy(a,words,rt.life?.profile?.timeZone??'Asia/Hong_Kong',null,src.at,false);
@@ -316,7 +316,7 @@ async function operate(rt,key,a,signal,readSource,agent) {
         patch.condition=source.also?{...condition,also:source.also}:condition;
         if(condition.kind==='fact' && !a.mode && notifyWords.test(instruction) && !modeIntent.query.test(instruction))patch.mode='changes';
         if(pageRequest(instruction)&&patch.mode==='query'&&!modeIntent.query.test(instruction))return {status:'invalid_policy'};
-      }else if(literalPageWords.test(instruction)&&!isBili&&!/rss|atom|订阅源/iu.test(instruction))return {status:'page_condition_needed'};
+      }else if(literalPageWords.test(instruction)&&!isBili&&!/rss|atom|订阅源|发版订阅/iu.test(instruction))return {status:'page_condition_needed'};
     }
     if (!patch || !Object.keys(patch).length)return {status:'invalid_policy'};
     if (old)outcome=store.manage(actor,old.id,old.revision,'reschedule',patch);

@@ -1,3 +1,4 @@
+import {normalizeReminderSchedule,reminderOccurrence} from '../packages/dsh-social-runtime/reminder-schedule.mjs';
 import {ReminderStore} from '../packages/dsh-social-runtime/reminder-store.mjs';
 import {watchErrorReason} from '../packages/dsh-social-runtime/page-watch.mjs';
 import {FeedWatchStore} from '../packages/dsh-social-runtime/feed-watch-store.mjs';
@@ -9,6 +10,8 @@ import {lstatSync} from 'node:fs';
 
 const errors = {
   invalid_input: [400, '请检查提醒的编辑内容。'],
+  invalid_occurrence:[400,'这次安排与原日程不一致，请重新选一次。'],
+  occupied_slot:[409,'同一项安排在这个时点已经有一次，请换个时间。'],
   invalid_schedule: [400, '请检查日期、时间、重复方式和时区。'],
   past_due: [400, '单次提醒的时间已过，请改到未来。'],
   not_found: [404, '当前维护者的清单中没有这项提醒。'],
@@ -38,7 +41,7 @@ function objectWithKeys(value, keys) {
 function visibleTask(task, quietHours) {
   const {id, scope, text, revision, status, schedule, deliveryMode, catchUpMinutes, nextAt, last, createdAt, origin} = task;
   return {id, scope, text, revision, status, schedule, deliveryMode, catchUpMinutes, nextAt, createdAt, origin,
-    quietAtNext:Number.isFinite(nextAt) && quiet(quietHours,nextAt),
+    edits:task.edits,recent:task.recent,quietAtNext:Number.isFinite(nextAt) && quiet(quietHours,nextAt),
     last:last ? {dueAt:last.dueAt, attemptAt:last.attemptAt, settledAt:last.settledAt,
       outcome:last.outcome, reason:last.reason} : null};
 }
@@ -136,6 +139,26 @@ export function consoleReminders(root, identity, input, quietHours,planner={enab
       const result=store.manage({account,owner,scope:row.scope},row.id,input.revision,input.action,input.patch);
       return result.status==='saved' ? {code:200,body:{task:visibleWatch(result.task)}} : fail(result.status);
     } catch {return fail('storage_unavailable');}
+  }
+  if(['move_once','set_done'].includes(input?.action)){
+    const move=input.action==='move_once';
+    if(!objectWithKeys(input,['action','id','revision','originalAt','expectedAt',move?'when':'done']))return fail('invalid_input');
+    try{
+      const store=new ReminderStore(root),task=store.listAdmin(account,owner).find(t=>t.id===input.id);
+      if(!task)return fail('not_found');
+      const actor={account,owner,scope:task.scope},patch={originalAt:input.originalAt,expectedAt:input.expectedAt};
+      if(move){
+        if(task.origin==='planner'){
+          const denied=checkDestination(root,owner,task.scope,planner);
+          if(denied)return denied;
+        }
+        const when=normalizeReminderSchedule(input.when);
+        if(when?.kind!=='once' || when.timeZone!==task.schedule.timeZone)return fail('invalid_schedule');
+        patch.at=reminderOccurrence(when,0);
+      }else patch.done=input.done;
+      const result=store.changeOccurrence(actor,task.id,input.revision,patch);
+      return result.status==='saved'?{code:200,body:{task:visibleTask(result.task,quietHours)}}:fail(result.status);
+    }catch{return fail('storage_unavailable');}
   }
   const keys = list ? ['action'] : reschedule ? ['action','id','revision','schedule','catchUpMinutes'] : input?.action==='set_mode'?['action','id','revision','deliveryMode']:['action','id','revision'];
   if (!objectWithKeys(input, keys)) return fail('invalid_input');

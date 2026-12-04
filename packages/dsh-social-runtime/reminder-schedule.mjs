@@ -61,7 +61,22 @@ export function normalizeReminderSchedule(raw) {
 
 // Strictly after the reference for scheduling; at or before it when coalescing
 // missed occurrences. Both searches start on the destination zone's local date.
-export function reminderOccurrence(schedule, reference, direction=1) {
+export function reminderOccurrence(schedule, reference, direction=1, edits=[]) {
+  const moved=edits.filter(e=>!e.archived && e.at!==e.originalAt);
+  let regular=ruleOccurrence(schedule,reference,direction);
+  if(!moved.length)return regular;
+  const replaced=new Set(moved.map(e=>e.originalAt));
+  while(regular!==null && replaced.has(regular)){
+    regular=ruleOccurrence(schedule,direction===1?regular:regular-1,direction);
+  }
+  for(const {at} of moved){
+    if(direction===1 && at>reference && (regular===null || at<regular))regular=at;
+    if(direction===-1 && at<=reference && (regular===null || at>regular))regular=at;
+  }
+  return regular;
+}
+
+function ruleOccurrence(schedule, reference, direction) {
   if (schedule.kind==='once') {
     const epoch=asInstant(Date.parse(schedule.date+'T'+schedule.time+':00Z'),schedule.timeZone);
     return epoch!==null && (direction===1 ? epoch>reference : epoch<=reference) ? epoch : null;
@@ -84,4 +99,27 @@ export function reminderOccurrence(schedule, reference, direction=1) {
 export function formatReminderTime(epoch,zone) {
   if (!Number.isSafeInteger(epoch)) return '';
   return new Date(civil(epoch,zone)).toISOString().slice(0,16).replace('T',' ')+'（'+zone+'）';
+}
+
+// The persisted recurrence identity is the original local slot, even after a move.
+export function reminderWeek(task,start,end,now) {
+  const edits=task.edits??[], seen=new Map();
+  function add(at,originalAt){
+    if(at<start || at>=end)return;
+    const edit=edits.find(e=>e.originalAt===originalAt && e.at===at);
+    seen.set(originalAt,{at,originalAt,done:edit?.done===true});
+  }
+  if(task.status==='active' && Number.isFinite(task.nextAt)){
+    const lower=Math.max(start,task.nextAt);
+    let at=lower===task.nextAt?task.nextAt:task.schedule?reminderOccurrence(task.schedule,lower-1,1,edits):null;
+    while(at!==null && at<end){
+      add(at,edits.find(e=>!e.archived && e.at===at)?.originalAt??at);
+      at=task.schedule?reminderOccurrence(task.schedule,at,1,edits):null;
+    }
+  }
+  for(const r of task.recent??[]){
+    if(r.dueAt<=now)add(r.dueAt,edits.find(e=>e.at===r.dueAt)?.originalAt??r.dueAt);
+  }
+  for(const e of edits)if(e.at<=now && (e.done || !e.archived && e.at!==e.originalAt))add(e.at,e.originalAt);
+  return [...seen.values()].sort((a,b)=>a.at-b.at);
 }

@@ -41,12 +41,13 @@ function inWindow(row,dueAt,now) {
 function projection(db,account,row) {
   if (!row) return null;
   const last=db.prepare('SELECT revision,dueAt,claimedAt,attemptAt,settledAt,outcome,reason,messageId FROM occurrences WHERE id=? ORDER BY dueAt DESC,revision DESC LIMIT 1').get(row.id) ?? null;
-  const {sourceId,...rest}=row;
-  return {...rest,deliveryMode:row.deliveryMode??'required',account,origin:sourceId.startsWith('planner:')?'planner':'conversation',schedule:JSON.parse(row.schedule),last:last && {...last}};
+  const recent=db.prepare("SELECT DISTINCT dueAt FROM occurrences WHERE id=? AND outcome NOT IN ('claimed','sending') AND COALESCE(reason,'')!='edited' ORDER BY dueAt DESC LIMIT 32").all(row.id);
+  const {sourceId,occurrenceEdits,...rest}=row;
+  return {...rest,edits:JSON.parse(occurrenceEdits??'[]'),recent,deliveryMode:row.deliveryMode??'required',account,origin:sourceId.startsWith('planner:')?'planner':'conversation',schedule:JSON.parse(row.schedule),last:last && {...last}};
 }
 function advance(db,row,dueAt,now) {
   const schedule=JSON.parse(row.schedule);
-  const nextAt=reminderOccurrence(schedule,Math.max(now,dueAt));
+  const nextAt=reminderOccurrence(schedule,Math.max(now,dueAt),1,JSON.parse(row.occurrenceEdits??'[]'));
   db.prepare("UPDATE tasks SET nextAt=?,status=? WHERE id=? AND revision=? AND status='active' AND nextAt=?")
     .run(nextAt,nextAt===null?'completed':'active',row.id,row.revision,dueAt);
 }
@@ -94,7 +95,10 @@ export class ReminderStore {
       db.exec(write?'BEGIN IMMEDIATE':'BEGIN');
       if(write){
         db.exec(schema);
-        if(!db.prepare('PRAGMA table_info(tasks)').all().some(c=>c.name==='deliveryMode'))
+        const columns=db.prepare('PRAGMA table_info(tasks)').all().map(c=>c.name);
+        if(!columns.includes('occurrenceEdits'))db.exec("ALTER TABLE tasks ADD COLUMN occurrenceEdits TEXT NOT NULL DEFAULT '[]'");
+        if(!columns.includes('ruleSince'))db.exec('ALTER TABLE tasks ADD COLUMN ruleSince INTEGER');
+        if(!columns.includes('deliveryMode'))
           db.exec("ALTER TABLE tasks ADD COLUMN deliveryMode TEXT NOT NULL DEFAULT 'required'");
       }
       const result=fn(db);
@@ -138,6 +142,42 @@ export class ReminderStore {
       return rows.map(row=>projection(db,account,row));
     },[]);
   }
+  changeOccurrence(actor,id,revision,{originalAt,expectedAt,at,done}) {
+    const moving=at!==undefined;
+    if(!actorOK(actor) || !ID.test(id) || !Number.isSafeInteger(revision) ||
+       ![originalAt,expectedAt,...(moving?[at]:[])].every(t=>Number.isSafeInteger(t) && t>0 && t<253402300800000 && t%MINUTE===0) ||
+       (moving?done!==undefined:typeof done!=='boolean'))return {status:'invalid_input'};
+    return this.access(actor.account,true,db=>{
+      const get=()=>db.prepare('SELECT * FROM tasks WHERE id=? AND owner=? AND scope=?').get(id,actor.owner,actor.scope);
+      const row=get();
+      if(!row)return {status:'not_found'};
+      if(row.revision!==revision)return {status:'stale_revision'};
+      const now=this.now(), rule=JSON.parse(row.schedule), edits=JSON.parse(row.occurrenceEdits);
+      const edit=edits.find(e=>e.originalAt===originalAt), current=edit?.at??originalAt;
+      const result=()=>({status:'saved',task:projection(db,actor.account,get())});
+      const knownHistory=Boolean(db.prepare("SELECT 1 FROM occurrences WHERE id=? AND dueAt=? AND outcome NOT IN ('claimed','sending') AND COALESCE(reason,'')!='edited'").get(id,current));
+      if(!edit && !knownHistory && (originalAt<(row.ruleSince??row.createdAt) || reminderOccurrence(rule,originalAt,-1)!==originalAt))return {status:'invalid_occurrence'};
+      if(row.status==='cancelled' || (moving && (row.status!=='active' || rule.kind==='once' || edit?.archived)))return {status:'invalid_state'};
+      if(moving && at===current || !moving && current===expectedAt && Boolean(edit?.done)===done)return result();
+      if(expectedAt!==current)return {status:'stale_revision'};
+      let next=row.nextAt;
+      if(moving){
+        if(current<=now || at<=now || knownHistory)return {status:'past_due'};
+        if(reminderOccurrence(rule,at,-1,edits)===at)return {status:'occupied_slot'};
+        if(db.prepare("SELECT 1 FROM occurrences WHERE id=? AND revision=? AND dueAt=? AND outcome='sending'").get(id,revision,current))return {status:'invalid_state'};
+        db.prepare("DELETE FROM occurrences WHERE id=? AND revision=? AND dueAt=? AND outcome='claimed'").run(id,revision,current);
+      }
+      const item=edit??{originalAt,at:originalAt,done:false};
+      if(!edit)edits.push(item);
+      if(moving)item.at=at;else item.done=done;
+      if(moving && next!==null){
+        // Keep an overdue earlier slot for the worker's ordinary catch-up policy.
+        next=reminderOccurrence(rule,Math.min(next-1,now),1,edits);
+      }
+      db.prepare('UPDATE tasks SET occurrenceEdits=?,nextAt=? WHERE id=?').run(JSON.stringify(edits.filter(e=>e.done || e.at!==e.originalAt)),next,id);
+      return result();
+    });
+  }
   manage(actor,id,revision,action,patch={}) {
     if(!actorOK(actor))return {status:'invalid_actor'};
     return this.edit(actor.account,id,revision,action,patch,actor);
@@ -162,24 +202,29 @@ export class ReminderStore {
       if(!['paused','active'].includes(row.status) || action==='pause' && row.status!=='active' || action==='resume' && row.status!=='paused')return {status:'invalid_state'};
       const now=this.now(), schedule=changed||JSON.parse(row.schedule);
       let nextAt=null, state=row.status;
+      let edits=JSON.parse(row.occurrenceEdits), since=row.ruleSince;
+      if(changed && JSON.stringify(changed)!==row.schedule){
+        edits=edits.filter(e=>e.at<=now).map(e=>({...e,archived:true}));
+        since=now;
+      }
       if(action==='set_mode'){
         if(row.deliveryMode===patch.deliveryMode)return {status:'saved',task:projection(db,account,row)};
         nextAt=row.nextAt;
         if(nextAt!==null && db.prepare("SELECT 1 FROM occurrences WHERE id=? AND revision=? AND dueAt=? AND outcome='sending'").get(id,revision,nextAt)){
-          nextAt=reminderOccurrence(schedule,Math.max(now,nextAt));
+          nextAt=reminderOccurrence(schedule,Math.max(now,nextAt),1,edits);
           if(nextAt===null)state='completed';
         }
       }else if(action==='cancel') state='cancelled';
       else if(action==='pause') state='paused';
       else {
         if(action==='resume')state='active';
-        const future=reminderOccurrence(schedule,now);
+        const future=reminderOccurrence(schedule,now,1,edits);
         if(future===null)return {status:'past_due'};
         if(state==='active')nextAt=future;
       }
       db.prepare("UPDATE occurrences SET outcome='skipped',reason='edited',settledAt=? WHERE id=? AND revision=? AND outcome='claimed'").run(now,id,revision);
-      db.prepare('UPDATE tasks SET revision=revision+1,status=?,nextAt=?,schedule=?,catchUpMinutes=?,deliveryMode=? WHERE id=?')
-        .run(state,nextAt,JSON.stringify(schedule),patch.catchUpMinutes??row.catchUpMinutes,patch.deliveryMode??row.deliveryMode,id);
+      db.prepare('UPDATE tasks SET revision=revision+1,status=?,nextAt=?,schedule=?,catchUpMinutes=?,deliveryMode=?,occurrenceEdits=?,ruleSince=? WHERE id=?')
+        .run(state,nextAt,JSON.stringify(schedule),patch.catchUpMinutes??row.catchUpMinutes,patch.deliveryMode??row.deliveryMode,JSON.stringify(edits),since,id);
       return {status:'saved',task:projection(db,account,get())};
     });}catch{return {status:'storage_unavailable'};}
   }
@@ -206,7 +251,7 @@ export class ReminderStore {
       for(const row of rows){
         const prior=db.prepare('SELECT outcome,claimedAt FROM occurrences WHERE id=? AND revision=? AND dueAt=?').get(row.id,row.revision,row.nextAt);
         if(prior?.outcome==='sending' || !discard && prior?.outcome==='claimed' && prior.claimedAt+LEASE>now)continue;
-        const latest=reminderOccurrence(JSON.parse(row.schedule),now,-1);
+        const latest=reminderOccurrence(JSON.parse(row.schedule),now,-1,JSON.parse(row.occurrenceEdits));
         if(latest===null || latest<row.nextAt)continue;
         if(latest!==row.nextAt){
           skipOccurrence(db,row,row.nextAt,now,'coalesced');

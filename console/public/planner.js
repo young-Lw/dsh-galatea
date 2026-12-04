@@ -1,4 +1,4 @@
-import {reminderOccurrence} from '/reminder-schedule.mjs';
+import {reminderOccurrence,reminderWeek} from '/reminder-schedule.mjs';
 
 const DAY=86_400_000, HOUR=3_600_000, OFFSET=8*HOUR, ZONE='Asia/Hong_Kong';
 const weekdays=['一','二','三','四','五','六','日'];
@@ -82,11 +82,16 @@ function weekEvents(records,monday,now) {
     }
   }
   for(const task of [...records.tasks,...records.watches]){
-    if(task.status!=='active')continue;
-    if(task.kind==='watch'){
+    if(task.kind!=='watch'){
+      for(const item of reminderWeek(task,monday,end,now)){
+        const hour=Math.floor((item.at-monday)/HOUR), key=rowKey(Math.floor(hour/24),hour%24);
+        const entries=cells.get(key)??[];
+        entries.push({...item,kind:'reminder',task});cells.set(key,entries);
+      }
+    }else if(task.status==='active'){
       sequence(task,'check',task.nextCheckAt,task.checkSchedule);
       if(task.mode==='digest')sequence(task,'digest',task.nextDigestAt,task.schedule);
-    }else sequence(task,'reminder',task.nextAt,task.schedule);
+    }
   }
   for(const items of cells.values())items.sort((a,b)=>a.at-b.at);
   return cells;
@@ -174,9 +179,12 @@ function agendaRow(item,names){
   const badge=dom('span',kind==='reminder'?({required:'一定提醒',casual:'偶尔聊起',silent:'只记在手账'}[task.deliveryMode]??eventKinds[kind]):eventKinds[kind],'planner-agenda-kind '+kind);
   const arrow=dom('span','›','planner-agenda-arrow');
   arrow.setAttribute('aria-hidden','true');
-  info.append(dom('strong',eventSubject(item)),dom('small',names.get(task.scope)));
+  const details=[names.get(task.scope)];
+  if(item.originalAt!=null && item.originalAt!==at)details.push('由 '+localDate(item.originalAt).slice(5)+' '+clock(item.originalAt)+' 移来');
+  if(item.done)details.push('已办完');
+  info.append(dom('strong',eventSubject(item)),dom('small',details.join(' · ')));
   button.append(time,info,badge,arrow);
-  button.addEventListener('click',()=>window.myReminderPanel.show(task.id));
+  button.addEventListener('click',()=>window.myReminderPanel.show(task.id,item));
   row.append(button);
   return row;
 }
@@ -437,7 +445,7 @@ function open(at,items,kind='reminder'){
   $id('slot-label').textContent=localDate(at)+'　周'+weekdays[weekday(localDate(at))-1]+'　'+clock(at)+'（UTC+8）';
   $id('slot-items').replaceChildren(...items.map(item=>{
     const b=dom('button',clock(item.at)+'　'+eventText(item)+'　查看委托','button ghost small');
-    b.type='button';b.addEventListener('click',()=>{dialog.close();window.myReminderPanel.show(item.task.id);});return b;
+    b.type='button';b.addEventListener('click',()=>{dialog.close();window.myReminderPanel.show(item.task.id,item);});return b;
   }));
   configure();$id('fields').disabled=!canCreate();$id('submit').disabled=!canCreate();
   $id('note').textContent=canCreate()?'':unavailable();dialog.showModal();
