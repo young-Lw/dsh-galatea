@@ -28,6 +28,7 @@ export const feedWatchSchema={type:'object',description:'feedWatch 是一个对�
   titleContains:str(80,'标题须包含的字面文字，须由本人指定'), titleWords:str(100,'本人指定标题筛选的原话'),
   schedule:reminderSchema.properties.schedule,timeWords:reminderSchema.properties.timeWords,zoneWords:reminderSchema.properties.zoneWords,
   endSchedule:reminderSchema.properties.schedule,endWords:str(100,'本人指定的截止日期和时间，用单次日历描述'),
+  reaction:str(56,'create 时只写对朋友所提话题的一点个人反应，也可只应一声。注意力放在对方想等的东西上。检查、通知与任何时间承诺由手账另写。'),
   wording:str(36,'可选，通知附语。写一句符合角色的简短反应，不预判未读条目的内容。')
 }};
 
@@ -205,7 +206,7 @@ const notes={topic_needed:'你想盯哪个活动、比赛或项目？发我它�
   stale_revision:'关注刚发生变更，请先查看新安排。',limit:'关注清单已满，请先取消不用的任务。'};
 async function operate(rt,key,a,signal,readSource,agent) {
   if (!a || !actions.includes(a.action) || !direct(a.evidence,40))return {status:'invalid_input'};
-  const allowed=['evidence','action',...(a.action==='discover'?['topic','locations','condition',...policyKeys]:a.action==='choose'?[]:a.action==='create'?['url','condition','biliScope','wording',...policyKeys]:a.action==='reschedule'?['target',...policyKeys]:a.action==='list'?['page']:['target'])];
+  const allowed=['evidence','action',...(a.action==='discover'?['topic','locations','condition',...policyKeys]:a.action==='choose'?[]:a.action==='create'?['url','condition','biliScope','wording','reaction',...policyKeys]:a.action==='reschedule'?['target',...policyKeys]:a.action==='list'?['page']:['target'])];
   if (Object.keys(a).some(k=>!allowed.includes(k)) || a.target!==undefined&&!direct(a.target,150) ||
       a.biliScope!==undefined&&!['uploads','other'].includes(a.biliScope) || a.page!==undefined&&(!Number.isInteger(a.page)||a.page<1||a.page>100))return {status:'invalid_input'};
   let authority=delegationSource(rt,key,a.evidence,signal,readSource);
@@ -325,13 +326,22 @@ async function operate(rt,key,a,signal,readSource,agent) {
     }
   } else outcome=store.manage(actor,old.id,old.revision,a.action);
   if (!outcome.task || !['saved','existing'].includes(outcome.status))return {status:outcome.status};
-  return watchReceipt(rt,key,pending,a.action,outcome);
+  return watchReceipt(rt,key,pending,a.action,outcome,a.reaction);
 }
-function watchReceipt(rt,key,pending,action,outcome){
+function watchReceipt(rt,key,pending,action,outcome,reaction){
   const t=outcome.task;
   const state=outcome.status==='existing'?'已登记':({create:'已保存',reschedule:'已修改',pause:'已暂停',resume:'已恢复',cancel:'已取消'})[action];
   const dest=key.startsWith('group:')?'本群':'本次私聊';
-  const coverage=canonicalBiliSpace(t.url)?'UP 主公开的新视频投稿':'全部条目';
+  const bili=canonicalBiliSpace(t.url);
+  // A direct upload watch has one simple promise. Keep special schedules, filters
+  // and amendments on the detailed receipt so none of their constraints disappear.
+  if(bili && action==='create' && outcome.status==='saved' && t.status==='active' && t.mode==='changes' &&
+     !t.endAt && t.filter!=='stable' && !t.titleContains && !t.condition && !t.lastSuccessAt){
+    const cadence=t.checkSchedule?scheduleLabel(t.checkSchedule).replace(/（Asia\/(?:Hong_Kong|Shanghai)）$/u,'（北京时间）'):'每 '+t.intervalMinutes+' 分钟';
+    const facts='我'+cadence+'去看一眼，有新投稿就'+(dest==='本群'?'在这个群里说一声':'回这个私聊告诉你')+'。之前发过的先记下来。\n'+t.url;
+    return {status:outcome.status,task:brief(t),...savedPlannerReply(rt,pending,facts,{noted:true,reaction,watch:true})};
+  }
+  const coverage=bili?'UP 主公开的新视频投稿':'全部条目';
   const lines=[state+'对'+(t.sourceTitle?'「'+t.sourceTitle+'」':'这个来源')+'的关注。'+t.url];
   if(t.condition)lines.push('要等的是'+pageConditionLabel(t.condition)+'。');
   if(t.status==='active') {
@@ -344,9 +354,9 @@ function watchReceipt(rt,key,pending,action,outcome){
     if(!t.lastSuccessAt&&t.condition?.kind==='fact')lines.push('先记现状，后来满足约定时带前后原文告诉你。'+(t.condition.also?'同时核对 '+t.condition.also:''));
     if(!t.lastSuccessAt&&t.condition&&!['fact','updates'].includes(t.condition.kind))lines.push('第一次只记当前状态。之后确认条件成立时，按约定通知一次。');
     if(!t.lastSuccessAt&&!t.condition)lines.push('第一次先记下现有的'+(coverage==='全部条目'?'条目':'视频')+'。');
-    if(t.endAt)lines.push('看到 '+formatReminderTime(t.endAt,zone)+' 为止。');
+    if(t.endAt)lines.push('看到 '+formatReminderTime(t.endAt,t.checkSchedule?.timeZone??t.schedule?.timeZone??rt.life?.profile?.timeZone??'Asia/Hong_Kong')+' 为止。');
   }
-  return {status:outcome.status,task:brief(t),...savedPlannerReply(rt,pending,lines.join('\n'),{noted:action==='create'&&outcome.status==='saved'})};
+  return {status:outcome.status,task:brief(t),...savedPlannerReply(rt,pending,lines.join('\n'),{watch:true,noted:action==='create'&&outcome.status==='saved',reaction:outcome.status==='saved'?reaction:undefined})};
 }
 export async function manageFeedWatch(rt,key,args,signal,readSource,agent) {
   let result;

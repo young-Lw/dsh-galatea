@@ -59,3 +59,5 @@
 - **MaiBot** 可按会话分别配置是否学习和使用表达，还提供人工精选、快速抽取或用模型按语境筛选。Galatea 这次沿用原来的学习机会，借用前先检查已有依据，用户无需再准备嵌入模型或另一套账号。[MaiBot 的学习设置](https://docs.maibot.chat/manual/configuration/bot-config#学习系统)
 
 具体到贴吧插件的代码，它会比较帖子话题与样本中连续两个字的重合，再结合句长和点赞数排序。因此，就算一句都没对上，风格库仍可能给出排名靠前的回复。Galatea 的 QQ 伙伴面对的是眼前这个朋友。如果挑不出有依据的场合，留给角色自己接话更合适。[贴吧风格库的取样与排序实现](https://github.com/Nekomeow114/dsh-tieba-dive/blob/06e1657eb5262d3d2337466debf0a7ca1c165fbf/lib/stylelib.mjs#L75-L95)
+
+整句反馈、借词场合和兴趣追问各有一项待做的对照。每项都列了容易误判的例子。[陪伴与学习的下一轮试验](COMPANION_LEARNING_PLAN.md)
