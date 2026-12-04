@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.28",
+  "packageVersion": "1.70.29",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c5685453f008a52df0fe7e6ede106954330554aefa9670cb287834fddb05c86a",
+      "sha256": "4d03726ca292e4be4fb0196f62e359e91117e5408efbe27a08d0829ccca078f1",
       "bytes": 10249
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "672aa312943855ef87384f778985cfa55b6a2240a280d81fa3154504a9a58689",
+      "sha256": "ebf25a90d3d3bc3b73e696698a2a09d30c15dd478c3170ee05d87b734653a711",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "3770db615ccfd376a37d651ee53056314f749d57599e6c8996c1565cad865d3e",
+      "sha256": "1c54c6ca5ac9cd7e44b80f9ce1802b9e1652dfe4e753b06e1cf9f721a4ff626e",
       "bytes": 162
     },
     {
@@ -296,8 +296,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "20629b95a431ed0a4707d0e04a31ec50b01e0cadcac839456ad18b8b6ba77fce",
-      "bytes": 73954
+      "sha256": "049cc4eb816a1413c839fec48e843d3301792f93ec2940f83b7a9069b979d774",
+      "bytes": 74226
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -381,7 +381,7 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "e07eea6f37244e5a0a41b2c366eb108a8a6e0494bc551ce027ade697e31e3957",
+      "sha256": "cc58547466efb6ca54163ef111d595cedfbb0243d4ddb14cca25c60042680519",
       "bytes": 89241
     },
     {
@@ -441,8 +441,8 @@
     },
     {
       "path": "console/public/planner.js",
-      "sha256": "72ca65a9ff4bf55505cc24cce951914ca428ee7bad12ac51cf19cba61240558d",
-      "bytes": 25546
+      "sha256": "715c5b999041672da9defb78e0049e53263bd3291d06bbdb50f57f542055cdfe",
+      "bytes": 26020
     },
     {
       "path": "console/public/qzone.js",
@@ -451,8 +451,8 @@
     },
     {
       "path": "console/public/reminders.js",
-      "sha256": "4372951b75af5249ac771893b6c9f6d0b4786216fa7120fc4549deb42eb39bc6",
-      "bytes": 21613
+      "sha256": "eead30245c9acd95afac4434ec9076b80f9585c6870088a9db73ab6569277168",
+      "bytes": 24054
     },
     {
       "path": "console/public/song-audio.js",
@@ -521,8 +521,8 @@
     },
     {
       "path": "console/reminders.mjs",
-      "sha256": "089b16214f944d92e52eab2ab2891c2de769d57d564cbd58406ec9cacf32e87b",
-      "bytes": 10657
+      "sha256": "6e84169386ce2855bfcd05310cfc4872d21f21e6787b9558e47fd64b927ac536",
+      "bytes": 12151
     },
     {
       "path": "console/seed-readiness.mjs",
@@ -606,8 +606,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "d7ec18560324e276bed46744ae78c856a1b62bc2a97fdd8d14267bdc1b1964a9",
-      "bytes": 96675
+      "sha256": "53fd0e5d994f269e33553d2f8f3704e1d97c6b21b115dfd03bb702562a8c3c53",
+      "bytes": 96843
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -620,14 +620,19 @@
       "bytes": 2653
     },
     {
+      "path": "docs/PLANNER_OCCURRENCES.md",
+      "sha256": "94f3d5328c38c31117699ae0a0b527ea83c7dbea8aed4a176b47179526d3128c",
+      "bytes": 1268
+    },
+    {
       "path": "docs/THIRD_PARTY_NOTICES.md",
       "sha256": "3b013a460353be9eaafcc1b8dd72796e48d2efaac3caa1659d28e9b579c8fe83",
       "bytes": 6573
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "b125f569aba6ef2356c768ad5df5a5347f898e9098cb0f82d9402861344d5a38",
-      "bytes": 15724
+      "sha256": "1b72e05cba29930bbcc5f52560f84eb2d54da38c9902a37a4d5ba5f749c07bc8",
+      "bytes": 16122
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1021,8 +1026,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-tool.mjs",
-      "sha256": "47a7ac1b03173198b852e1663587c362d3f6e75cc05a5819c58233e158bad236",
-      "bytes": 35915
+      "sha256": "a0643c9496535cc532024cddb81d037ff7a9cabe4c7eca9b258795e5f84b6976",
+      "bytes": 36034
     },
     {
       "path": "packages/dsh-social-runtime/feed-watch-worker.mjs",
@@ -1271,7 +1276,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "320401f8ee161d94ecab6c95ad3ce5dffa5d668142c6bc486983b0253b7030c7",
+      "sha256": "340018c267a4074fa308ca883a490f07a28f4b7d93198bc61f8b40fec024048e",
       "bytes": 4830
     },
     {
@@ -1301,8 +1306,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/prompts.mjs",
-      "sha256": "62492da78e1868616191d5b29f3791f6084d886574ced8c26327fc5c4ea8e537",
-      "bytes": 11051
+      "sha256": "85b219c4bd2ce0d5f2e9de7398c51a3864902b73c3275cb989a20a60e5e66eea",
+      "bytes": 11304
     },
     {
       "path": "packages/dsh-social-runtime/psyche.mjs",
@@ -1366,18 +1371,18 @@
     },
     {
       "path": "packages/dsh-social-runtime/reminder-schedule.mjs",
-      "sha256": "b0ad62eeab690d8f51360d11ed6052bf07ed8fa1da93db9a8b88a1e9343673bf",
-      "bytes": 4318
+      "sha256": "fbc0946b8a9b5173aeda82e54018ccee03eb5f95f7c8a563fafbf7e9982e59a9",
+      "bytes": 6039
     },
     {
       "path": "packages/dsh-social-runtime/reminder-store.mjs",
-      "sha256": "7b581d91f9c64ddc02b76a1cd90384d6d1a57c1064afdfde9afbb425bc96137b",
-      "bytes": 16007
+      "sha256": "abb80d93fc63ecb68d12e5d6a75f97df007541c97e052c8075a7cc6b0fd69b3a",
+      "bytes": 19618
     },
     {
       "path": "packages/dsh-social-runtime/reminder-tool.mjs",
-      "sha256": "797b1c19c60ec0b8225b00abf0a52a5867d1baca0447aa5cff47e6cfde66f247",
-      "bytes": 20668
+      "sha256": "782f9ecc5940b8410ac910470e6a9ab41eb130558f1bb16e5b87632d8954ab76",
+      "bytes": 27637
     },
     {
       "path": "packages/dsh-social-runtime/reply-timing.mjs",
@@ -1623,6 +1628,11 @@
       "path": "scripts/social-asr-service.py",
       "sha256": "ec11a306fee383170644de9bdcbc983225d73553873122c628ea2cbcb9ab5e49",
       "bytes": 2539
+    },
+    {
+      "path": "scripts/verify-planner-occurrence.mjs",
+      "sha256": "e19ead4087e2a959e738c377a3bbd379673c8e673463970b09d403f43dc4ac15",
+      "bytes": 4674
     },
     {
       "path": "scripts/verify-watch-cancellation.mjs",

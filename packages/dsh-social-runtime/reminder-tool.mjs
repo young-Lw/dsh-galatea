@@ -1,9 +1,10 @@
+import {reminderOccurrence,reminderWeek,normalizeReminderSchedule} from './reminder-schedule.mjs';
 import { inboundSegments, isForwarded } from './inbound-content.mjs';
 import { quiet } from './proactive.mjs';
 import { formatReminderTime } from './reminder-store.mjs';
 import { plannerClarification,plannerReplyText,savedPlannerReply } from './planner-voice.mjs';
 
-const actions = ['create','list','set_mode','reschedule','pause','resume','cancel'];
+const actions = ['create','list','week','set_mode','reschedule','move_once','complete_once','undo_complete','pause','resume','cancel'];
 const kinds = ['once','daily','weekdays','weekly'];
 const string = (maxLength, description) => ({type:'string',maxLength,description});
 export const reminderSchema = {
@@ -23,18 +24,22 @@ export const reminderSchema = {
     zoneWords:string(60,'跨时区时从原话摘取时区要求。'),
     catchUpMinutes:{type:'integer',minimum:0,maximum:1440,description:'错过默认跳过。仅按本人明确的宽限分钟数补最近一次。'},
     catchUpWords:string(80,'设置补发窗口时，逐字摘取本人提出补发的依据。'),
+    occurrenceWords:string(60,'这一次原定哪天，摘取本人原话，例如本周日、周一那次、刚才那次。move_once 的 timeWords 只摘目标时点。'),
     id:string(28,'明确指名的提醒编号'), query:string(100,'按事项找回，从本条原话摘取。多项匹配先列表。'),
     page:{type:'integer',minimum:1,maximum:100,description:'查看时每页 10 项'}
   }
 };
 const fields = {create:['text','wording','schedule','timeWords','zoneWords','catchUpMinutes','catchUpWords'],
   reschedule:['id','query','schedule','timeWords','zoneWords','catchUpMinutes','catchUpWords'],
+  week:[],move_once:['id','query','occurrenceWords','schedule','timeWords'],complete_once:['id','query','occurrenceWords'],undo_complete:['id','query','occurrenceWords'],
   list:['query','page'],set_mode:['id','query'],pause:['id','query'],resume:['id','query'],cancel:['id','query']};
 const plain = (value,max) => typeof value==='string' && !!value.trim() && value===value.trim() &&
   value.length<=max && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(value);
 const includes = (source, literal) => plain(literal,160) && source.includes(literal);
 const opWords = {
   create: /提醒|(?:记到|记进|记在|加到|写进)(?:我的)?手账|帮我(?:记下|记一下|安排)|(?:叫醒|叫|喊|敲|通知|告诉)我|给我发|定.*(?:闹钟|闹铃)|到[时候点].{0,6}(?:叫|喊|敲)|remind|set an alarm/iu,
+  week:/本周|这周|这个星期|本星期|这星期/u,move_once:/改|挪|移|推迟|延后|提前|换|调/u,
+  complete_once:/办完|完成|做完|勾选|打勾/u,undo_complete:/撤销|撤回|取消勾选|改回待办/u,
   list: /日程|安排|手账|提醒|闹钟|闹铃|委托|定时任务|reminder|alarm/iu,
   set_mode: /改|换|还是|以后|一定|务必|偶尔|有空|只记/u,
   pause: /暂停|先停|停一停|停一下|缓一缓|pause/iu,
@@ -60,7 +65,10 @@ function requestedMode(words) {
 function explicitRequest(words, action, content) {
   const outsideQuotes = directWords(words);
   if (!opWords[action].test(outsideQuotes)) return false;
-  if (action==='list') return true;
+  if (action==='list' || action==='week') return true;
+  if(/(?:撤销|取消|撤回).{0,6}(?:完成|办完|勾选)|改回待办/u.test(outsideQuotes) && action!=='undo_complete')return false;
+  if(['complete_once','undo_complete','move_once'].includes(action) && /(?:别|不必|不用|不要|没|尚未|还没).{0,6}(?:改|移|挪|勾|撤销|完成|办完|做完)/u.test(outsideQuotes))return false;
+  if(action==='move_once' && /以后每|今后每|每次都|整条/u.test(outsideQuotes))return false;
   if(action==='set_mode' && /(?:别|不要|不用|不想|先别).{0,30}(?:改|换|设)(?:成|为|到)/u.test(outsideQuotes))return false;
   const instruction=action==='create' && plain(content,160) ? outsideQuotes.replace(content,'事项') : outsideQuotes;
   if (action==='create' && /(?:取消|删除|暂停|停止|恢复|改到|改成|查看|列出|查询).{0,40}(?:提醒|闹钟)|(?:提醒|闹钟).{0,8}(?:取消|删除|暂停|停止|恢复|改到|改成)/u.test(instruction)) return false;
@@ -164,6 +172,8 @@ export function manageReminder(rt,key,args,signal,readSource) {
     storage_unavailable:'当前读写提醒记录失败，请先查看清单核对状态。',
     disabled:'到点提醒已在控制台暂停。',
     source_unavailable:'这条委托的来源无法核实，未更改提醒。',
+    clarify_occurrence:'你想改原定哪天的那一次？告诉我原日期，或说“下次”“刚才那次”。',
+    invalid_occurrence:'这一天没有对上原安排。',occupied_slot:'同一项安排在目标时点已有一次。',
     past_due:'预定时间已经过去了，请选一个将来的时点。',
     limit:'当前提醒清单已满，可以先取消用不到的旧任务。',
     invalid_state:'这条提醒的当前状态无法执行该操作。',
@@ -209,6 +219,69 @@ export function readDelegationSource(rt,key,actor,request,readSource) {
   return {src,words};
 }
 
+const DAY_MS=86_400_000;
+function dayText(day){return new Date(day).toISOString().slice(0,10);}
+function dateFromWords(words,today,relativeTo=today,forward=true){
+  const date=/\d{4}-\d{2}-\d{2}/u.exec(words)?.[0];
+  if(date)return date;
+  const named=/(昨天|今天|明天|后天)/u.exec(words)?.[0];
+  if(named)return dayText(today+({昨天:-1,今天:0,明天:1,后天:2}[named])*DAY_MS);
+  const match=/(本|这|下|上)?(?:个)?(?:周|星期|礼拜)([一二三四五六日天])/u.exec(words);
+  if(!match)return null;
+  const ref=match[1]?today:relativeTo,weekday=new Date(ref).getUTCDay()||7;
+  const target='一二三四五六日'.indexOf(match[2]==='天'?'日':match[2])+1;
+  let delta=target-weekday;
+  if(match[1]==='下')delta+=7;
+  if(match[1]==='上')delta-=7;
+  if(!match[1] && forward && delta<0)delta+=7;
+  return dayText(ref+delta*DAY_MS);
+}
+function weekBounds(at,zone){
+  const today=Date.parse(formatReminderTime(at,zone).slice(0,10)+'T00:00Z');
+  const monday=today-((new Date(today).getUTCDay()||7)-1)*DAY_MS;
+  const midnight=date=>reminderOccurrence({kind:'once',date:dayText(date),time:'00:00',timeZone:zone},0);
+  return {today,start:midnight(monday),end:midnight(monday+7*DAY_MS)};
+}
+function editSlot(store,actor,old,args,words,at){
+  const zone=old.schedule.timeZone, {today}=weekBounds(at,zone);
+  const own=directWords(words),moving=args.action==='move_once';
+  if(!includes(own,args.occurrenceWords))return {status:'clarify_occurrence'};
+  const date=dateFromWords(args.occurrenceWords,today);
+  let original;
+  const entries=old.edits;
+  if(date){
+    const onDate=t=>formatReminderTime(t,zone).startsWith(date+' ');
+    const matches=new Set(entries.filter(e=>onDate(e.at)||onDate(e.originalAt)).map(e=>e.originalAt));
+    for(const r of old.recent)if(onDate(r.dueAt))matches.add(entries.find(e=>e.at===r.dueAt)?.originalAt??r.dueAt);
+    const schedule={kind:'once',timeZone:zone,time:old.schedule.time,date};
+    if(!normalizeReminderSchedule(schedule))return {status:'clarify_occurrence'};
+    const regular=reminderOccurrence(schedule,0);
+    if(reminderOccurrence(old.schedule,regular,-1)===regular && regular>=(old.ruleSince??old.createdAt))matches.add(regular);
+    if(matches.size===1)original=[...matches][0];
+  }else{
+    const last=/刚才|上次|刚刚/u.test(args.occurrenceWords);
+    if(!last && !/这(?:一)?次|下(?:一)?次|本次/u.test(args.occurrenceWords))return {status:'clarify_occurrence'};
+    const effective=last?old.recent[0]?.dueAt:old.nextAt;
+    original=entries.find(e=>e.at===effective)?.originalAt??effective;
+  }
+  if(!Number.isSafeInteger(original))return {status:'clarify_occurrence'};
+  const current=entries.find(e=>e.originalAt===original)?.at??original;
+  const patch={originalAt:original,expectedAt:current};
+  if(moving){
+    if(!includes(own,args.timeWords))return {status:'clarify_schedule'};
+    const anchor=Date.parse(formatReminderTime(current,zone).slice(0,10)+'T00:00Z');
+    const target=dateFromWords(args.timeWords??'',today,anchor,!own.includes('提前'));
+    const previousTime=formatReminderTime(current,zone).slice(11,16);
+    const hasClock=/[时点:：]|正午|午夜|早上|上午|下午|晚上|清晨|中午/u.test(args.timeWords);
+    const sched=hasClock?scheduleFor(args,own,zone,old.schedule,at):{kind:'once',date:target,time:previousTime,timeZone:zone};
+    if(!target || sched?.kind!=='once' || sched.date!==target || sched.timeZone!==zone || !normalizeReminderSchedule(sched) ||
+       !hasClock && args.schedule && (args.schedule.kind!=='once' || args.schedule.date!==target || args.schedule.time!==previousTime || args.schedule.timeZone && args.schedule.timeZone!==zone))return {status:'clarify_schedule'};
+    patch.at=reminderOccurrence(sched,0);
+  }else patch.done=args.action==='complete_once';
+  const result=store.changeOccurrence(actor,old.id,old.revision,patch);
+  return {...result,slotAt:patch.at??current};
+}
+
 function applyReminder(rt,key,args,signal,readSource) {
   if (!args || !actions.includes(args.action) || !plain(args.evidence,40) ||
       Object.keys(args).some(k=>!['action','evidence',...fields[args.action]].includes(k)) ||
@@ -226,11 +299,22 @@ function applyReminder(rt,key,args,signal,readSource) {
   if (rt.cfg.controls?.remindersEnabled===false && ['create','resume'].includes(args.action)) return {status:'disabled',note:'到点提醒已在控制台暂停。'};
   try {
     let outcome, old;
-    const action=args.action;
+    let action=args.action;
+    const own=directWords(words);
+    if(action==='list' && opWords.week.test(own))action='week';
+    if(action==='week'){
+      const zone=rt.life?.profile?.timeZone??'Asia/Hong_Kong',bounds=weekBounds(src.at,zone);
+      const items=rt.reminders.list(actor).flatMap(task=>reminderWeek(task,bounds.start,bounds.end,src.at).filter(e=>!own.includes('还有') || e.at>=src.at && !e.done).map(e=>({
+        id:task.id,text:task.text,at:formatReminderTime(e.at,zone),done:e.done,moved:e.at!==e.originalAt
+      }))).sort((a,b)=>a.at.localeCompare(b.at));
+      return {status:'listed',period:'本周',timeZone:zone,total:items.length,items};
+    }
+    if(action==='reschedule' && /只改|这(?:一)?次|本次|本周|这周|这个星期/u.test(own) && !/以后每|整条|今后每/u.test(own))return {status:'clarify_occurrence',note:'只改一次请用 move_once，摘出原定哪次与新时点。'};
+
     if (action!=='create') {
       const rows=rt.reminders.list(actor);
       const matches=rows.filter(row=>(!args.query || row.text.includes(args.query)) &&
-        (action==='list' || !['cancelled','completed'].includes(row.status)));
+        (action==='list' || (['complete_once','undo_complete'].includes(action)?row.status!=='cancelled':!['cancelled','completed'].includes(row.status))));
       if (action==='list') {
         const offset=((args.page??1)-1)*10;
         return {status:'listed',total:matches.length,page:args.page??1,items:matches.slice(offset,offset+10).map(brief)};
@@ -256,6 +340,13 @@ function applyReminder(rt,key,args,signal,readSource) {
         const deliveryMode=requestedMode(words)??(/(?:记到|记进|记在|加到|写进)(?:我的)?手账|帮我(?:记下|记一下|安排)/u.test(directWords(words)) && !/提醒我|通知我|叫我|喊我/u.test(directWords(words))?'casual':'required');
         outcome=rt.reminders.create(actor,{...spec,deliveryMode,text:args.text,wording:pending.activity?'':args.wording??''},request.messageId);
       } else outcome=rt.reminders.manage(actor,old.id,old.revision,action,spec);
+    } else if(['move_once','complete_once','undo_complete'].includes(action)){
+      outcome=editSlot(rt.reminders,actor,old,args,words,src.at);
+      if(outcome.status!=='saved')return {status:outcome.status};
+      const when=formatReminderTime(outcome.slotAt,old.schedule.timeZone);
+      const detail=action==='move_once'?'这一次移到 '+when+'，后续仍按'+ruleName(old.schedule)+' '+old.schedule.time+'。':
+        when+' 这一次'+(action==='complete_once'?'已勾选办完。':'已撤销办完。');
+      return {status:'saved',item:brief(outcome.task),...savedPlannerReply(rt,pending,'「'+old.text+'」'+detail)};
     } else if(action==='set_mode'){
       const deliveryMode=requestedMode(words);
       if(!deliveryMode)return {status:'explicit_request_needed'};
