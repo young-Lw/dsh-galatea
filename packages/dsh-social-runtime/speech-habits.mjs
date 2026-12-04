@@ -173,7 +173,7 @@ export class SpeechHabits{
   if(scope.startsWith('private:'))members.push(scope.slice(8));
   return !this.corrections||this.corrections.unavailable||this.corrections.blocked(scope,phrase,members);
  }
- select(scope,{query='',turnId='',cutoff=Infinity,understanding=false}={}){
+ select(scope,{query='',turnId='',cutoff=Infinity,understanding=false,purposeMenu=false}={}){
   if(!this.enabled()||!SCOPE.test(scope)||!this.corrections||this.corrections.unavailable)return [];
   const q=typeof query==='string'?query.slice(0,1000):'';
   const seed=typeof turnId==='string'&&turnId?digest([scope,turnId]):'';
@@ -184,18 +184,26 @@ export class SpeechHabits{
    const situations=occasionally?unquote(q).split(/\r?\n/u).filter(s=>!exampleLine.test(s.trim())).flatMap(line=>
     line.split(/[。！？!?]/u).filter(s=>!mentioned.test(s)).map(s=>new Set(cueWords(s)))):[];
    const matchesSituation=c=>c.cueWords?.length&&situations.some(s=>c.cueWords.every(word=>s.has(word)));
+   // A witnessed tone can serve the same purpose in a different activity.
+   // Topic-bound catchphrases and slang still need their original cue.
+   const fits=(row,contacts)=>contacts.some(matchesSituation)||
+    purposeMenu&&row.kind==='tone'&&situations.some(s=>s.size)&&contacts.some(c=>c.cueWords?.length);
    const candidates=rows.map(({row,publicMedia})=>({row,publicMedia,echo:contains(q,row.phrase)&&([...row.phrase].length>1||q.trim()===row.phrase)}))
-    .filter(({row,echo})=>echo?(understanding||actualUse(q,row.phrase)):row.contacts.length>=2&&row.contacts.some(matchesSituation))
+    .filter(({row,echo})=>echo?(understanding||actualUse(q,row.phrase)):row.contacts.length>=2&&fits(row,row.contacts))
     .sort((a,b)=>Number(b.echo)-Number(a.echo)||digest([seed,a.row.phrase]).localeCompare(digest([seed,b.row.phrase])));
+   const choices=[];
    for(const {row,echo,publicMedia} of candidates.slice(0,4)){
     if(this.blocked(scope,row.phrase))continue;
     const sources=row.contacts.filter(c=>this.acceptTime(c.at,scope)&&(c.type==='chat'?
      this.chatSource(scope,c.receipt,row.phrase,cutoff):this.mediaEnabled()&&(publicMedia||this.mediaAnchor(scope,c.receipt,cutoff))));
     const witnesses=new Set(sources.map(c=>c.type==='chat'&&scope.startsWith('group:')?c.receipt.qq:c.identity));
-    if(witnesses.size<(echo?1:2)||!echo&&!sources.some(matchesSituation))continue;
-    return [{phrase:row.phrase,kind:row.kind,use:row.use,...(understanding?{sourceKind:sources[0].type,shared:publicMedia,at:sources[0].at,
-      ...(echo&&!actualUse(q,row.phrase)?{understandingOnly:true}:{})}:{})}];
+    if(witnesses.size<(echo?1:2)||!echo&&!fits(row,sources))continue;
+    const word={phrase:row.phrase,kind:row.kind,use:row.use,...(understanding?{sourceKind:sources[0].type,shared:publicMedia,at:sources[0].at,
+      ...(echo&&!actualUse(q,row.phrase)?{understandingOnly:true}:{})}:{})};
+    if(echo||!purposeMenu)return [word];
+    if(!choices.some(c=>c.use===word.use))choices.push({...word,deferred:true});
    }
+   return choices;
   }catch{/* An unavailable observation never interrupts a normal reply. */}
   return [];
  }

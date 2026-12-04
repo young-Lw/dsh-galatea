@@ -1218,6 +1218,7 @@ export class SocialRuntime {
       const cultureProtocol='\n[可选词义记录] 仅在原social_effect内提交一项cultureReading。'+CULTURE_READING_SCHEMA;
       pending.cultureLearning=Boolean(cultureUnderstanding&&effectToken&&contextText.length+cultureProtocol.length<=(key.startsWith('group:')?4800:3600));
       pending.speechLearning=Boolean(speechLearning && effectToken);
+      pending.wordingOpportunity=assembled.wordingOpportunity;
       pending.mediaSpeechLearning=pending.speechLearning && this.speechHabits.mediaEnabled();
       if (activity) { pending.activity = activity; pending.activitySessionId = sessionId; }
       this.active.set(key, pending);

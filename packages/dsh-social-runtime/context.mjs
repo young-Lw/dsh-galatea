@@ -126,7 +126,11 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     quoted:quoted.map(t=>makeRow(t,rows.length)),...(oldExplicit.length?{用户本轮所引旧原话:oldExplicit}:{}),recent:rows.map(makeRow),...(continuity?.enabled()!==false&&continuity?{social:continuity.view(key,source?.qq,{...topicOptions,includeSelfMaterials,materialQuery,agreements:ordinaryReply,onUnselected:field=>notSelected.add(field)})}:{}),...(sharedExperiences.length?{sharedExperiences}:{}),...(relationshipImpressions.length?{relationshipImpressions}:{})};
   if(ordinaryReply&&curiosity.length)visible.curiosity=curiosity.slice(0,1);
   if(groupCulture.length)visible.groupCulture=groupCulture;
-  const [wording]=ordinaryReply&&speechHabits?speechHabits.select(key,{query:directQuery,cutoff,turnId:source.id,understanding:cultureUnderstanding}):[];
+  const selection={query:directQuery,cutoff,turnId:source?.id,understanding:cultureUnderstanding,purposeMenu:true};
+  const words=ordinaryReply&&speechHabits?speechHabits.select(key,selection):[];
+  const wording=words.find(w=>!w.deferred);
+  let deferred=words.filter(w=>w.deferred);
+  let allowedByCulture=()=>true;
   let cultureHint='',permitWording=Boolean(wording&&!wording.understandingOnly);
   if(ordinaryReply&&cultureUnderstanding){
     const localRows=new Map(tail.map(e=>[e.id,e]));
@@ -134,6 +138,9 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     const current=direct?directQuery.trim().slice(-1600):'';
     const lookup=conversationReadings(store.root,key,{query:current,wording:wording?.phrase,cutoff,boundary,qq:source.qq,corrections:store.corrections,botQQ:store.botQQ,now:continuity?.now?.()});
     const match=wording&&mentionsCultureTerm(current,wording.phrase);
+    allowedByCulture=w=>w.kind!=='slang'&&!conversationReadings(store.root,key,{query:current,wording:w.phrase,cutoff,boundary,
+      qq:source.qq,corrections:store.corrections,botQQ:store.botQQ,now:continuity?.now?.()}).restrict;
+    deferred=lookup.restrict?[]:deferred.filter(allowedByCulture);
     permitWording=permitWording&&!lookup.restrict&&!match&&wording?.kind!=='slang';
     if(match&&!lookup.restrict&&lookup.entries.length<2)lookup.entries.push({term:wording.phrase,scope:wording.shared?'角色的公开材料':'本会话',
       cue:wording.use,source:wording.sourceKind,lastAt:wording.at,status:'仅见过这种表达场合，未核实具体释义'});
@@ -237,7 +244,17 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     cultureMaterial=expression.culture;
     wordingHint+=cultureMaterial.hint;
   }else if(mayExpress)addUnderstanding(options.available-(perspective?.hint?.length??0)-(expression?.curiosityHint?.length??0));
+  let wordingOpportunity;
+  if(deferred.length&&!material&&!wordingHint){
+    const uses=deferred.map(w=>w.use).join('、');
+    const hint='\n[本轮借词机会] 先判断对方现在想让你做什么。可选用意：'+uses+'。若这正是你准备做的回应，用 social_recall 的 wording 取一句（use 填对应的用意，evidence 填 '+source.id+'），再决定怎样说。只问事实、转述、拒绝或用途不合就直接回答。';
+    const used=value.length+(perspective?.hint?.length??0)+(expression?.curiosityHint?.length??0);
+    if(used+hint.length<=maxChars){
+      wordingHint=hint;
+      wordingOpportunity={choices:deferred,selection,allowedByCulture};
+    }
+  }
   return{value,wordingHint,perspective,expression,cultureMaterial,cultureGuard:material,visible,evidence,topicSources:[...tail,...restored].filter(e=>evidence.has(e.id)),topicRecovery:{restored:restored.filter(e=>visible.quoted.some(q=>q.id===e.id)).map(e=>e.id),missing:continuity?.enabled('topicSourceRecallEnabled')!==false?[...focusIds].filter(id=>!tail.some(e=>e.id===id)&&!restored.some(e=>e.id===id)):[]},learningContext:{before:learningBefore,attached:attachedFields(),notSelected:[...notSelected]},legacyLearning:{before:refresh?[...(memory.summary?['summary']:[]),...(memory.state?['summary_state']:[])]:[],attached:[...(visible.summary?['summary']:[]),...(visible.state?['summary_state']:[])]},maintenance:context.maintenance,
-    withdrawnMessageIds:revoked,delivery:{...checkpoint,seq:store.recent(key,1)[0]?.seq??0,memoryHash,turnsSinceMemory:refresh?0:(checkpoint?.turnsSinceMemory??0)+1}};
+    wordingOpportunity,withdrawnMessageIds:revoked,delivery:{...checkpoint,seq:store.recent(key,1)[0]?.seq??0,memoryHash,turnsSinceMemory:refresh?0:(checkpoint?.turnsSinceMemory??0)+1}};
 }
 export function saveDelivery(store,key,value){atomicJson(store.file(key,'context-delivery.json'),value);}

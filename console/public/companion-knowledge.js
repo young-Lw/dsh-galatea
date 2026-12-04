@@ -140,10 +140,10 @@
     card({
       id:'learned-expressions', question:'怎么让角色学别人说话的口癖？', title:'管理角色可以学习的说法',
       page:'identity', pageTitle:'角色与称呼', scope:'使用本机角色的会话。聊天中学到的说法只在原群或原私聊参考。',
-      aliases:['可以从聊天学网络用词吗','想让她跟群友学口头禅','能从网页和视频学说法吗','关掉她学网络用语','学口癖会不会影响原来的人设','群里撤回的消息还会被用来学口癖吗','为什么她学了群里的口头禅却没用','她会照搬帖子里被吐槽的话吗'],
+      aliases:['可以从聊天学网络用词吗','想让她跟群友学口头禅','能从网页和视频学说法吗','关掉她学网络用语','学口癖会不会影响原来的人设','群里撤回的消息还会被用来学口癖吗','为什么她学了群里的口头禅却没用','她会照搬帖子里被吐槽的话吗','为什么我求打气时她才用群里的梗','问几点开门会跟着说群里的梗吗'],
       searchTerms:['口癖','口头禅','口头习惯','网络用词','网络用语','从网页和视频学','学别人说话','学习新说法'],
       controls:{learn:setting('learnedExpressionsEnabled','学习并借用新说法'),media:setting('mediaExpressionLearningEnabled','也从公开网页和视频学习'),save:sharedSave}, landing:'learn',
-      explanation:'在「说话的小习惯」打开{learn}。角色参考聊天者亲自说过的话。要在对方没提这个词时借用，还要有独立用例，而且眼前的话题要和学到它的场合对得上。收到 QQ 撤回通知后，那条消息不再算用例。想加入公开网页与视频来源，再打开{media}。别人引用或批评一句话，不代表他们自己习惯这样说。',
+      explanation:'在「说话的小习惯」打开{learn}。角色参考聊天者亲自说过的话。你没提那个词时，要有独立用例，角色才偶尔有机会按用意借词。你想壮胆，她可以取一句群友常用的鼓劲话，也可以自己说；你问几点开门，她可以直接答时间。跟特定场合有关的口头禅还要对得上原来的情境。收到 QQ 撤回通知后，那条消息不再算用例。想加入公开网页与视频来源，再打开{media}。别人引用或批评一句话，不代表他们自己习惯这样说。',
       steps:['在「说话的小习惯」打开{learn}。聊天里的用法按来源会话分别参考。','需要加入公开网页正文、视频字幕或转写时，打开{media}。改好后点{save}。'],
       note:'两项都默认关闭。关掉总开关并保存会暂停学习和使用，已有记录保留。只关媒体开关可继续从聊天学习。开启圈内用语功能时，文化材料另按所选表达范围和本轮场合核对。角色卡、自称和已设的语气偏好始终优先，私人陪读材料不参与学习。',
     }),
@@ -605,5 +605,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:47, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:48, entries, settings, get, search, rank});
 })();
