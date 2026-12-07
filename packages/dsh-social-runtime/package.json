@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.34",
+  "version": "1.70.35",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -132,6 +132,7 @@
     "reply-timing.mjs",
     "self-memory.mjs",
     "setting-scopes.mjs",
+    "shared-planner.mjs",
     "social-actions.mjs",
     "social-compaction.mjs",
     "social-intent.mjs",

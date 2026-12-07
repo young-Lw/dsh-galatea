@@ -9,6 +9,16 @@
   const routingResult=panel.querySelector('[data-routing-result]');
   const available = () => [{id:'dsh',label:'DSH'},...state.agents];
   const manual=panel.querySelector('#external-manual-agent'),apply=panel.querySelector('#external-manual-save');
+  const peer=panel.querySelector('#external-manual-peer'),item=panel.querySelector('#external-planner-item');
+  const clearItems=()=>item.replaceChildren(new Option('只交接文字',''));
+  peer.addEventListener('input',clearItems);
+  async function loadItems(selected){
+    const requested=peer.value.trim(),r=await json('external-agent',{action:'planner-items',peerQQ:requested});
+    if(peer.value.trim()!==requested)return;
+    clearItems();item.append(...r.items.map(t=>new Option(t.label,t.id)));
+    item.value=selected||'';
+  }
+  panel.querySelector('#external-planner-load').addEventListener('click',()=>loadItems(item.value).catch(e=>{result.textContent=e.message;}));
   function showManual(h){
     const labels={off:'日常聊天',dsh:'DSH',antigravity:'氢'};
     const last=h?.latest;
@@ -17,11 +27,11 @@
   }
   apply.addEventListener('click',async()=>{
     apply.disabled=true;
-    try{state.handoff=await json('external-agent',{action:'manual',agent:manual.value,peerQQ:panel.querySelector('#external-manual-peer').value.trim()});showManual(state.handoff);}
+    try{state.handoff=await json('external-agent',{action:'manual',agent:manual.value,peerQQ:peer.value.trim(),taskId:item.value});showManual(state.handoff);}
     catch(e){panel.querySelector('[data-manual-status]').textContent=e.message;}finally{apply.disabled=false;}
   });
   function showQuota() {
-    const id=field('agent').value,now=Date.now(),rows=state.quota?.[id]??[];
+    const id=field('quotaAgent').value,now=Date.now(),rows=state.quota?.[id]??[];
     const names={'five-hour':'五小时','weekly':'本周','account':'账户'};
     const time=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
     const describe=r=>{
@@ -30,8 +40,14 @@
         '，'+time(r.observedAt)+' 上报'+(r.resetAt?'，'+time(r.resetAt)+' 重置':'');
     };
     const text=rows.map(describe);
+    const meters=panel.querySelector('[data-quota-meters]');meters.replaceChildren();
+    for(const r of rows.filter(r=>r.unit==='percent' && r.observedAt<=now && now-r.observedAt<=300000 && r.validUntil>now)){
+      const label=document.createElement('label'),meter=document.createElement('meter');
+      meter.min=0;meter.max=100;meter.value=r.remaining;
+      label.append((names[r.window]||'账户')+'剩余 ',meter,' '+r.remaining+'%');meters.append(label);
+    }
     if(id==='antigravity')for(const w of ['five-hour','weekly'])if(!rows.some(r=>r.window===w))text.push(names[w]+'：未知');
-    panel.querySelector('[data-agent-quota]').textContent=text.join('。')||'账户余量未知。';
+    panel.querySelector('[data-agent-quota]').textContent=text.join('。')||(id==='dsh'?'暂无提供商上报的剩余 token。':'账户余量未知。');
     panel.querySelector('[data-quota-help]').hidden=id!=='antigravity';
     field('statusline').value=state.statusLineCommand||'请见使用手册';
   }
@@ -44,7 +60,8 @@
     try{await navigator.clipboard.writeText(state.statusLineCommand);result.textContent='已复制状态栏命令。';}
     catch{field('statusline').select();result.textContent='已选中命令，按 Ctrl+C 复制。';}
   });
-  setInterval(()=>{if(state && document.getElementById('view-global')?.classList.contains('active')&&!document.hidden)void updateQuota();},30000);
+  field('quotaAgent').addEventListener('change',showQuota);
+  setInterval(()=>{if(state && document.getElementById('view-agents')?.classList.contains('active')&&!document.hidden)void updateQuota();},30000);
   function fallbackChoices(prefer) {
     const others=available().filter(a=>a.id!==field('primary').value);
     field('fallback').replaceChildren(...others.map(a=>new Option(a.label,a.id)));
@@ -106,6 +123,8 @@
     const choice = state.choices[field('agent').value];
     for (const key of ['model','launcher','executable','proxy']) field(key).value = choice[key] || '';
     field('wake').checked = choice.wake;
+    const launchers=state.agents.filter(a=>state.choices[a.id].wake).map(a=>a.label);
+    panel.querySelector('[data-wake-list]').textContent=launchers.length?'一键唤醒还会打开 '+launchers.join('、')+'。':'一键唤醒只启动已配置的本机服务。';
     showQuota();
     field('executable').placeholder = choice.agent === 'antigravity' ? '留空使用官方安装位置的 agy.exe' : '本机 ACP 程序的完整路径';
     result.textContent = '';
@@ -117,9 +136,14 @@
       state = await json('external-agent');
       field('agent').replaceChildren(...state.agents.map(agent => new Option(agent.label,agent.id)));
       field('agent').value = state.selected;
+      field('quotaAgent').replaceChildren(...available().map(a=>new Option(a.label,a.id)));
+      const configured=state.agents.filter(a=>state.choices[a.id]?.wake);
+      field('quotaAgent').value=state.handoff?.agent&&state.handoff.agent!=='off'?state.handoff.agent:
+        configured.length===1?configured[0].id:state.policy?.primary||'dsh';
       showChoice();
       showPolicy();
       manual.value=state.handoff?.agent||'off';panel.querySelector('#external-manual-peer').value=state.handoff?.peerQQ||'';apply.disabled=false;showManual(state.handoff);
+      if(state.handoff?.taskId)await loadItems(state.handoff.taskId);
       panel.querySelector('[data-agent-question]').textContent = state.sample;
       panel.querySelector('fieldset').disabled = false;
     } catch (error) {result.textContent = error.message;} finally {running = false;}
@@ -138,6 +162,6 @@
       else result.textContent = reply.status === 'answered' ? (reply.model || 'Agent 默认模型')+'\n'+reply.answer : reply.message;
     } catch (error) {result.textContent = error.message;} finally {running=false;panel.querySelector('fieldset').disabled=false;}
   });
-  document.addEventListener('social-view-changed',({detail}) => {if(detail==='global')void load();});
-  if(document.getElementById('view-global')?.classList.contains('active'))void load();
+  document.addEventListener('social-view-changed',({detail}) => {if(detail==='agents')void load();});
+  if(document.getElementById('view-agents')?.classList.contains('active'))void load();
 })();

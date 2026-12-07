@@ -64,7 +64,7 @@ const artworkPolicy = consolePolicy.replace("img-src 'self' blob:", "img-src 'se
 export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukebox,accounts,qqMusicWebLogin,qzoneReader,readAvatar=createAvatarReader(),guideProvider=createCompanionProvider(),data={continuity,settings,saveSettings,identity,guidePersona,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,retryLurking,videos,commandVideo,globalSettings,contextRenewal,renewContext,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture,oneBot,configureOneBot}}={}){
  if(!paths.root)throw Error('请将 SOCIAL_CONSOLE_DEPLOYMENT 指向已初始化的部署文件');
  const managed=paths.managed;
- const externalAgent=createAgentBridge(paths.admin,{identity:()=>data.identity()});
+ const externalAgent=createAgentBridge(paths.admin,{identity:()=>data.identity(),plannerRoot:paths.root});
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
  voiceLibrary??=new VoiceLibrary(paths.admin);

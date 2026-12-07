@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import{EXPRESSION_PROTOCOL,deliveryAdvice,stripExpression,expressionAdvice,expressionMode,deliveryState,beforeTransport,afterTransport,canTextFallback,sendVoice,finishExpression,speechLanguage}from'./expression-delivery.mjs';
 import { SocialStore, safePath, inside, atomicJson, stripMemoryBlocks } from './store.mjs';
 import { conversationRoot } from './conversation-paths.mjs';
-import { manualRoute,runManualHandoff } from './manual-handoff.mjs';
+import { manualRoute,runManualHandoff,resumeHandoff } from './manual-handoff.mjs';
 import { generateBrowserShareReply as generateTextReply } from './browser-share-reply.mjs';
 import { POLICY, MEMORY_PROTOCOL, LIFE_PROTOCOL, SHARED_PROTOCOL } from './prompts.mjs';
 import { extractBatch, generateExtraction } from './extractor.mjs';
@@ -729,7 +729,7 @@ export class SocialRuntime {
   }
   async close() {
     for(const[key,pending]of this.active){finishExpression(this,key,pending);this.selfMemory?.finishLearning(pending?.selfLearning);}
-    this.closed = true;this.video?.close();clearInterval(this.videoTimer);
+    this.closed = true;this.video?.close();clearInterval(this.videoTimer);clearInterval(this.handoffTimer);
     clearInterval(this.expansionTimer);clearTimeout(this.expansionStart);this.memeLibrary?.close();this.expansion?.close();
     for(const held of this.waitingTurns.values())clearTimeout(held.timer);this.waitingTurns.clear();
     for(const controller of this.inboundControllers)controller.abort();this.pendingInbound.clear();this.sourceCache.clear();
@@ -1111,7 +1111,7 @@ export class SocialRuntime {
     if(handoff){
       void runManualHandoff(this,job,handoff,{dsh:async(prompt,signal)=>{
         const route=this.chatModel();
-        const system=handoff.peerQQ===this.identity.ownerQQ?rolePrompt(this.cfg.root,this.identity,this.cfg.controls):'你是 QQ 里的聊天伙伴，用自然的中文接话。';
+        const system=!handoff.taskId && handoff.peerQQ===this.identity.ownerQQ?rolePrompt(this.cfg.root,this.identity,this.cfg.controls):'你是 QQ 里的聊天伙伴，用自然的中文接话。';
         const answer=await generateTextReply(this.bridge.opts.ctx,{route,signal,system,content:[{type:'text',text:prompt}]});
         return {model:route.model,answer};
       }}).catch(()=>this.status({lastManualAgentError:'无法保存手动接班回执'}));
@@ -1761,6 +1761,7 @@ export function installBridge(bridge, cfg = settings()) {
   bridge.stop = async () => { deployments.delete(rt); rt.jobs.clear(); try { await rt.close(); } finally { try { await oldStop(); } finally { rt.status({ stoppedAt: new Date().toISOString() }); } } };
   const pollRenewals=()=>void rt.processContextRenewals().catch(()=>rt.status({contextRenewalError:'切换回执暂时无法读写'}));
   rt.renewalTimer=setInterval(pollRenewals,2000);rt.renewalTimer.unref?.();pollRenewals();
+  rt.handoffTimer=setInterval(()=>void resumeHandoff(rt).catch(()=>rt.status({lastManualAgentError:'待发的手账答复尚未核对'})),2000);rt.handoffTimer.unref?.();
   const pollSongs=()=>void rt.songs?.tick().catch(()=>rt.status({songRequestsError:'本机曲库状态暂时不可读'}));
   rt.songTimer=setInterval(pollSongs,8000);rt.songTimer.unref?.();
   rt.reminderDelivery.start();

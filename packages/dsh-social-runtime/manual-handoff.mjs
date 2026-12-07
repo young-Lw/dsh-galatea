@@ -6,6 +6,7 @@ import {safePath,atomicJson} from './store.mjs';
 import {acpConnection} from './acp-session.mjs';
 import {directText} from './inbound-content.mjs';
 import {quotaDecision} from './agent-routing.mjs';
+import {sharedPlannerContext,commitSharedReply,deliverSharedReply,recoverSharedReply} from './shared-planner.mjs';
 
 const read=(file,fallback)=>fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')):fallback;
 const digest=s=>createHash('sha256').update(s).digest('hex');
@@ -20,15 +21,16 @@ export function handoffView(admin,identity){
   const dir=safePath(admin,'qq-agent-receipts',cfg.scope,cfg.run);
   return {...cfg,latest:read(safePath(dir,'latest.json'),null)};
 }
-export function selectHandoff(admin,identity,agent,peerQQ=identity.ownerQQ){
+export function selectHandoff(admin,identity,agent,peerQQ=identity.ownerQQ,taskId=''){
   if(![...modes,'off'].includes(agent))throw Error('未知的私聊回复者');
   peerQQ=peerQQ||identity.ownerQQ;
   const scope=binding(identity,peerQQ);
   if(!scope)throw Error('请核对本人、机器人和测试私聊的 QQ 号');
   const previous=handoffView(admin,identity);
-  const same=previous.scope===scope;
+  if(taskId && !/^rm_[a-f0-9]{20}$/.test(taskId))throw Error('请填写单次手账事项的完整编号');
+  const same=previous.scope===scope && (previous.taskId||'')===taskId;
   const run=same?previous.run:randomUUID();
-  atomicJson(configFile(admin),{scope,run,peerQQ,agent,startedAt:same?previous.startedAt:Date.now()});
+  atomicJson(configFile(admin),{scope,run,peerQQ,agent,...(taskId?{taskId}:{}),startedAt:same?previous.startedAt:Date.now()});
   return handoffView(admin,identity);
 }
 const agentCard='---\nname: galatea-dialogue\ndescription: Galatea text dialogue\nmainAgent: true\nsubagent: false\ntools: []\ncommandExecutionPolicy: off\n---\nAnswer the supplied dialogue in plain text.\n';
@@ -77,6 +79,26 @@ export function manualRoute(rt,job){
   return cfg;
 }
 
+function sharedRecord(dir,payload,status,receipt){
+  const {inputIds,agent,model,at}=payload;
+  const entry={inputIds,agent,model,at,status,...(receipt?{receipt}:{})};
+  if(receipt){
+    const f=safePath(dir,'confirmed.json'),rows=read(f,[]);
+    if(!rows.some(r=>r.receipt===receipt))atomicJson(f,[...rows.slice(-7),{inputIds,receipt}]);
+  }
+  atomicJson(safePath(dir,'turn-'+inputIds[0]+'.json'),entry);
+  atomicJson(safePath(dir,'latest.json'),entry);
+  return entry;
+}
+export async function resumeHandoff(rt){
+  if(!rt.cfg.adminRoot || rt.closed)return;
+  const cfg=handoffView(rt.cfg.adminRoot,rt.identity);
+  if(!cfg.taskId)return;
+  const dir=safePath(rt.cfg.adminRoot,'qq-agent-receipts',cfg.scope,cfg.run);
+  await recoverSharedReply(rt,cfg,()=>handoffView(rt.cfg.adminRoot,rt.identity).run===cfg.run,
+    (...args)=>sharedRecord(dir,...args));
+}
+
 // The OneBot host holds the deployment's existing exclusive QQ writer lease.
 // Claim each input before generation. An uncertain wire result is never retried.
 export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
@@ -113,11 +135,21 @@ export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
     }
     if(!current()){entry.status='cancelled';return;}
     const note='你在同一个 QQ 私聊里接话。用中文回应这一条，直接说你会发出去的话。';
-    const prompt=note+'\n'+JSON.stringify({最近已送达:lines,本次来信:literal.map(directText)});
+    const letters=literal.map(directText);
+    const context=cfg.taskId?sharedPlannerContext(rt,cfg,letters.join('\n')):null;
+    const prompt=note+'\n'+JSON.stringify({...context?.material,最近已送达:lines,本次来信:letters});
     const result=cfg.agent==='dsh'?await dsh(prompt,ctl.signal):await hydrogen(admin,cfg.scope,prompt,ctl.signal);
     entry.model=result.model;
     if(!current()){entry.status='cancelled';return;}
     if(typeof result.answer!=='string'||!result.answer.trim()||result.answer.length>4000)throw Error('invalid-answer');
+    if(context?.edit){
+      const payload={agent:cfg.agent,model:result.model,answer:result.answer.trim(),inputIds:ids,historyIds:historyRows.map(r=>r.messageId),at:entry.at};
+      const saved=commitSharedReply(rt,cfg,context,payload);
+      if(saved.status!=='saved'){entry.status=saved.status;return;}
+      entry.status='ready';latest();
+      await deliverSharedReply(rt,cfg,{input:ids[0],payload,state:'ready'},chat,current,(...args)=>{entry=sharedRecord(dir,...args);});
+      return;
+    }
     entry.status='sending';latest();
     chat.socialLastSentMessageId='';
     const ok=await rt.bridge.sendSegments(chat,[{type:'text',data:{text:result.answer.trim()}}],current);

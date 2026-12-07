@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS occurrences (
  settledAt INTEGER, reason TEXT, messageId TEXT, PRIMARY KEY(id,revision,dueAt)
 );
 CREATE INDEX IF NOT EXISTS delivery_state ON occurrences(outcome,attemptAt);
+CREATE TABLE IF NOT EXISTS handoff_outbox (
+ run TEXT NOT NULL, input TEXT NOT NULL, task TEXT NOT NULL REFERENCES tasks(id), owner TEXT NOT NULL,
+ payload TEXT NOT NULL, state TEXT NOT NULL, receipt TEXT, PRIMARY KEY(run,input)
+);
 `;
 
 function actorOK(a) {
@@ -186,7 +190,7 @@ export class ReminderStore {
     if(typeof account!=='string' || !QQ.test(account))return {status:'invalid_actor'};
     return this.edit(account,id,revision,action,patch);
   }
-  edit(account,id,revision,action,patch,actor) {
+  edit(account,id,revision,action,patch,actor,handoff) {
     if(!ID.test(id) || !Number.isSafeInteger(revision) || revision<1 || !['set_mode','reschedule','pause','resume','cancel'].includes(action))return {status:'invalid_input'};
     const fields=action==='set_mode'?['deliveryMode']:action==='reschedule'?['schedule','catchUpMinutes']:[];
     if(!patch || typeof patch!=='object' || Array.isArray(patch) || Object.keys(patch).some(k=>!fields.includes(k)) ||
@@ -198,6 +202,7 @@ export class ReminderStore {
       const get=()=>db.prepare('SELECT * FROM tasks WHERE id=?').get(id);
       const row=get();
       if(!row || actor && (row.owner!==actor.owner || row.scope!==actor.scope))return {status:'not_found'};
+      if(handoff && db.prepare('SELECT 1 FROM handoff_outbox WHERE run=? AND input=?').get(handoff.run,handoff.input))return {status:'existing'};
       if(row.revision!==revision)return {status:'stale_revision'};
       if(!['paused','active'].includes(row.status) || action==='pause' && row.status!=='active' || action==='resume' && row.status!=='paused')return {status:'invalid_state'};
       const now=this.now(), schedule=changed||JSON.parse(row.schedule);
@@ -225,8 +230,24 @@ export class ReminderStore {
       db.prepare("UPDATE occurrences SET outcome='skipped',reason='edited',settledAt=? WHERE id=? AND revision=? AND outcome='claimed'").run(now,id,revision);
       db.prepare('UPDATE tasks SET revision=revision+1,status=?,nextAt=?,schedule=?,catchUpMinutes=?,deliveryMode=?,occurrenceEdits=?,ruleSince=? WHERE id=?')
         .run(state,nextAt,JSON.stringify(schedule),patch.catchUpMinutes??row.catchUpMinutes,patch.deliveryMode??row.deliveryMode,JSON.stringify(edits),since,id);
+      if(handoff)db.prepare("INSERT INTO handoff_outbox(run,input,task,owner,payload,state) VALUES (?,?,?,?,?,'ready')")
+        .run(handoff.run,handoff.input,id,row.owner,JSON.stringify(handoff.payload));
       return {status:'saved',task:projection(db,account,get())};
     });}catch{return {status:'storage_unavailable'};}
+  }
+
+  pendingHandoff(actor,run,task){
+    if(!actorOK(actor))return [];
+    return this.access(actor.account,false,db=>{
+      if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='handoff_outbox'").get())return [];
+      return db.prepare("SELECT input,payload,state FROM handoff_outbox WHERE run=? AND task=? AND owner=? AND state IN ('ready','sending') ORDER BY rowid")
+        .all(run,task,actor.owner).map(row=>({...row,payload:JSON.parse(row.payload)}));
+    },[]);
+  }
+  advanceHandoff(actor,run,input,from,to,receipt=null){
+    if(!actorOK(actor))return false;
+    return this.access(actor.account,true,db=>db.prepare('UPDATE handoff_outbox SET state=?,receipt=?,payload=CASE WHEN ? IN (\'delivered\',\'cancelled\',\'unconfirmed\') THEN \'{}\' ELSE payload END WHERE run=? AND input=? AND owner=? AND state=?')
+      .run(to,receipt,to,run,input,actor.owner,from).changes===1);
   }
 
   nextWakeAt(account) {

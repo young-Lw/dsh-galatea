@@ -7,6 +7,7 @@ import {acpConnection, AcpError} from '../packages/dsh-social-runtime/acp-sessio
 import {agentRouting,quotaDecision,recoveryDecision} from '../packages/dsh-social-runtime/agent-routing.mjs';
 import {statusLineCommand} from './antigravity-quota.mjs';
 import {handoffView,selectHandoff} from '../packages/dsh-social-runtime/manual-handoff.mjs';
+import {ReminderStore} from '../packages/dsh-social-runtime/reminder-store.mjs';
 import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
 
 const sample = '朋友问你：“决赛海报用的什么字体？”你手上没有那张图。用一句日常中文回应，不用工具。';
@@ -91,35 +92,52 @@ function quotaRows(admin,agent,model) {
     .map(r=>({kind:'available',authoritative:true,agent,window:['five-hour','weekly'].includes(r.window)?r.window:'account',unit:r.unit,
       remaining:r.remaining,observedAt:r.observedAt,validUntil:r.validUntil,...(Number.isFinite(r.resetAt)?{resetAt:r.resetAt}:{})}));
 }
-export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher,identity=()=>({})} = {}) {
+export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher,identity=()=>({}),plannerRoot} = {}) {
   const prefs = () => safePath(admin,'acp-preview.json');
-  let busy = false, waking, lastWake;
+  let busy = false, waking;
+  const lastWake=new Map();
   const defaultPolicy = {primary:'dsh',autoSwitch:false,fallbacks:[],warnLow:false};
   const read = () => loadJson(prefs(),{selected:'antigravity',choices:{}});
+  const wakeIds=s=>s.wakeAgents??(s.choices[s.selected]?.wake?[s.selected]:[]);
   function view() {
     const all = profiles(admin);
-    const {selected,choices,policy} = read();
+    const settings=read(),{selected,choices,policy}=settings,wake=wakeIds(settings);
     const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id))]));
+    const dshModel=loadJson(safePath(admin,'runtime-status.json'),null)?.chatRoute?.model;
+    summaries.dsh=dshModel?quotaRows(admin,'dsh',dshModel):[];
     return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
-      choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id]}])),policy:policy ?? defaultPolicy,sample,
+      choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id],wake:wake.includes(id)}])),policy:policy ?? defaultPolicy,sample,
       quota:summaries,statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity())};
   }
   async function wakeSelected() {
-    const {selected,choices} = read();
-    const choice = choices[selected];
-    if (!choice?.wake || !profiles(admin).has(selected)) return null;
-    const file = localFile(choice.launcher,['.lnk','.exe','.cmd','.bat']);
-    if (!file) throw Error('请先设置外部 Agent 启动器');
     if (waking) return waking;
-    if (lastWake?.file === file && Date.now()-lastWake.at < 45000) return '刚刚已唤醒外部 Agent，已略过重复启动。';
-    waking = launch(file).then(() => {
-      lastWake = {file,at:Date.now()};
-      return '已调用外部 Agent 启动器。可在全局设置检查 ACP 连接。';
-    }).finally(() => {waking=undefined;});
+    const settings=read(),all=profiles(admin),ids=wakeIds(settings).filter(id=>all.has(id));
+    if(!ids.length)return null;
+    waking=(async()=>{
+      const notices=[];
+      for(const id of ids){
+        const name=all.get(id).label;
+        try{
+          const file=localFile(settings.choices[id]?.launcher,['.lnk','.exe','.cmd','.bat']);
+          if(!file)throw Error('missing');
+          const key=process.platform==='win32'?file.toLowerCase():file;
+          if(Date.now()-(lastWake.get(key)||0)<45000){notices.push(name+' 刚刚已唤醒');continue;}
+          await launch(file);lastWake.set(key,Date.now());notices.push('已调用 '+name+' 的启动器');
+        }catch{notices.push(name+' 未能启动，请在「Agent 与额度」检查路径');}
+      }
+      return notices.join('。')+'。';
+    })().finally(()=>{waking=undefined;});
     return waking;
   }
   async function command(input) {
-    if(input?.action==='manual' && Object.keys(input).every(key=>['action','agent','peerQQ'].includes(key)))return selectHandoff(admin,identity(),input.agent,input.peerQQ);
+    if(['manual','planner-items'].includes(input?.action) && Object.keys(input).every(key=>['action','agent','peerQQ','taskId'].includes(key))){
+      const who=identity(),peer=input.peerQQ||who.ownerQQ;
+      const items=()=>plannerRoot?new ReminderStore(plannerRoot).list({account:who.botQQ,owner:peer,scope:'private:'+peer})
+        .filter(r=>r.status==='active'&&r.schedule.kind==='once').map(r=>({id:r.id,label:r.text+' · '+r.schedule.date+' '+r.schedule.time})):[];
+      if(input.action==='planner-items')return {items:items()};
+      if(input.taskId && input.agent!=='off' && !items().some(r=>r.id===input.taskId))throw Error('请重新选择这个私聊的手账事项');
+      return selectHandoff(admin,who,input.agent,input.peerQQ,input.agent==='off'?'':input.taskId);
+    }
     if (input?.action === 'policy' || input?.action === 'rehearse') {
       if (Object.keys(input).some(k => !['action','policy'].includes(k))) throw Error('接班设置格式有误');
       const ids=['dsh',...profiles(admin).keys()];
@@ -153,6 +171,8 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     const model = input.model.trim() || pickDefault(profile.id);
     if (input.action === 'save') {
       const state = read();
+      state.wakeAgents=wakeIds(state).filter(id=>id!==profile.id);
+      if(input.wake)state.wakeAgents.push(profile.id);
       state.selected = profile.id;
       state.choices[profile.id] = {agent:profile.id,model,executable,launcher,proxy,wake:input.wake};
       atomicJson(prefs(),state);
