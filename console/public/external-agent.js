@@ -1,167 +1,239 @@
 (() => {
-  const panel = document.getElementById('external-agent-panel');
-  if (!panel) return;
-  const field = name => panel.querySelector('[name="'+name+'"]');
-  const result = panel.querySelector('[role="status"]');
-  const buttons = [...panel.querySelectorAll('[data-agent-action]')];
-  let state, running = false;
-  const routing=panel.querySelector('[data-routing]');
-  const routingResult=panel.querySelector('[data-routing-result]');
-  const available = () => [{id:'dsh',label:'DSH'},...state.agents];
-  const manual=panel.querySelector('#external-manual-agent'),apply=panel.querySelector('#external-manual-save');
-  const peer=panel.querySelector('#external-manual-peer'),item=panel.querySelector('#external-planner-item');
-  const clearItems=()=>item.replaceChildren(new Option('只交接文字',''));
-  peer.addEventListener('input',clearItems);
-  async function loadItems(selected){
-    const requested=peer.value.trim(),r=await json('external-agent',{action:'planner-items',peerQQ:requested});
-    if(peer.value.trim()!==requested)return;
-    clearItems();item.append(...r.items.map(t=>new Option(t.label,t.id)));
-    item.value=selected||'';
-  }
-  panel.querySelector('#external-planner-load').addEventListener('click',()=>loadItems(item.value).catch(e=>{result.textContent=e.message;}));
-  function showManual(h){
-    const labels={off:'日常聊天',dsh:'DSH',antigravity:'氢'};
-    const last=h?.latest;
-    const progress={generating:'生成中',sending:'正在发送',delivered:'已送达',unconfirmed:'送达待核，已停止重发',cancelled:'已取消',failed:'本轮失败','text-only':'接班只支持纯文字',auth:'需要登录',quota:'额度已用完',timeout:'已超时','model-unavailable':'模型不可用','quota-reserve':'已到额度保留线'};
-    panel.querySelector('[data-manual-status]').textContent='下轮使用'+labels[h?.agent||'off']+'。'+(last?'最近一轮由'+labels[last.agent]+'处理，'+(progress[last.status]||'待核')+(last.receipt?'，QQ 消息号 '+last.receipt:'')+'。':'');
-  }
-  apply.addEventListener('click',async()=>{
-    apply.disabled=true;
-    try{state.handoff=await json('external-agent',{action:'manual',agent:manual.value,peerQQ:peer.value.trim(),taskId:item.value});showManual(state.handoff);}
-    catch(e){panel.querySelector('[data-manual-status]').textContent=e.message;}finally{apply.disabled=false;}
-  });
-  function showQuota() {
-    const id=field('quotaAgent').value,now=Date.now(),rows=state.quota?.[id]??[];
-    const names={'five-hour':'五小时','weekly':'本周','account':'账户'};
-    const time=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    const describe=r=>{
-      const fresh=r.observedAt<=now && now-r.observedAt<=300000 && r.validUntil>now;
-      return (names[r.window]||'账户')+'：'+(fresh?Number(r.remaining.toFixed(2))+(r.unit==='percent'?'%':' token'):'未知（读数已过期）')+
-        '，'+time(r.observedAt)+' 上报'+(r.resetAt?'，'+time(r.resetAt)+' 重置':'');
-    };
-    const text=rows.map(describe);
-    const meters=panel.querySelector('[data-quota-meters]');meters.replaceChildren();
-    for(const r of rows.filter(r=>r.unit==='percent' && r.observedAt<=now && now-r.observedAt<=300000 && r.validUntil>now)){
-      const label=document.createElement('label'),meter=document.createElement('meter');
-      meter.min=0;meter.max=100;meter.value=r.remaining;
-      label.append((names[r.window]||'账户')+'剩余 ',meter,' '+r.remaining+'%');meters.append(label);
+  const panel=document.getElementById('external-agent-panel');
+  if(!panel)return;
+  const find=selector=>panel.querySelector(selector);
+  const field=name=>find('[name="'+name+'"]');
+  const api=body=>json('external-agent',body);
+  const options=(select,rows)=>select.replaceChildren(...rows.map(r=>new Option(r.label,r.id)));
+  const say=(node,message)=>{if(node.textContent!==message)node.textContent=message;};
+  let state,loading=false,refreshId=0;
+  const available=()=>[{id:'dsh',label:'DSH'},...state.agents];
+  const agentName=id=>available().find(a=>a.id===id)?.label||id;
+  const windowName=id=>({'five-hour':'五小时','weekly':'本周','account':'账户'}[id]||'账户');
+  const isFresh=(r,now)=>r.observedAt<=now&&now-r.observedAt<=300000&&r.validUntil>now;
+  const minute=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const quotaStatus=find('[data-quota-status]'),warning=find('[data-low-quota]');
+
+  function showQuota(){
+    const id=field('quotaAgent').value,now=Date.now(),rows=state.quota?.[id]||[];
+    const readings=[],meters=find('[data-quota-meters]');
+    meters.replaceChildren();
+    for(const row of rows){
+      const name=windowName(row.window),fresh=isFresh(row,now);
+      const value=Number(row.remaining.toFixed(2))+(row.unit==='percent'?'%':' token');
+      readings.push(name+'剩余'+(fresh?' '+value:'未知（上次读数已过期）')+'，'+minute(row.observedAt)+' 更新'+(row.resetAt?'，'+minute(row.resetAt)+' 重置':''));
+      if(fresh&&row.unit==='percent'){
+        const label=document.createElement('label'),meter=document.createElement('meter');
+        meter.min=0;meter.max=100;meter.value=row.remaining;label.append(name+' ',meter,' '+value);meters.append(label);
+      }
     }
-    if(id==='antigravity')for(const w of ['five-hour','weekly'])if(!rows.some(r=>r.window===w))text.push(names[w]+'：未知');
-    panel.querySelector('[data-agent-quota]').textContent=text.join('。')||(id==='dsh'?'暂无提供商上报的剩余 token。':'账户余量未知。');
-    panel.querySelector('[data-quota-help]').hidden=id!=='antigravity';
-    field('statusline').value=state.statusLineCommand||'请见使用手册';
+    if(id==='antigravity'){
+      for(const w of ['five-hour','weekly'])if(!rows.some(r=>r.window===w))readings.push(windowName(w)+'余量未知');
+    }
+    say(find('[data-agent-quota]'),readings.join('。')||(id==='dsh'?'提供商尚未上报剩余 token。':'暂时没有账户余量读数。'));
+    find('[data-quota-help]').hidden=id!=='antigravity';
+    field('statusline').value=state.statusLineCommand||'';
+
+    const p=state.preferences,low=(state.quota?.[p.primary]||[]).filter(r=>isFresh(r,now)&&r.unit==='percent'&&r.remaining<=10);
+    const message=p.warnLow&&low.length?
+      agentName(p.primary)+' 额度偏低。'+low.map(r=>windowName(r.window)+'还剩 '+r.remaining+'%').join('，')+'。':'';
+    warning.hidden=!message;say(warning,message);
   }
-  async function updateQuota(){
-    try{const next=await json('external-agent');state.quota=next.quota;showQuota();showManual(next.handoff);}catch(e){result.textContent=e.message;}
+  async function refreshQuota(){
+    const id=++refreshId;
+    try{
+      const next=await api();
+      if(id!==refreshId)return;
+      if(!state){initialize(next);return;}
+      state.quota=next.quota;state.handoff=next.handoff;
+      showQuota();showManual(next.handoff);say(quotaStatus,'');
+    }catch(error){
+      if(id!==refreshId)return;
+      if(state)showQuota();
+      say(quotaStatus,'额度读取失败。'+error.message);
+    }
   }
-  document.getElementById('external-agent-quota').addEventListener('click',updateQuota);
-  document.getElementById('external-agent-copy-quota').addEventListener('click',async()=>{
-    if(!state.statusLineCommand)return;
-    try{await navigator.clipboard.writeText(state.statusLineCommand);result.textContent='已复制状态栏命令。';}
-    catch{field('statusline').select();result.textContent='已选中命令，按 Ctrl+C 复制。';}
-  });
+  find('#external-agent-quota').addEventListener('click',refreshQuota);
   field('quotaAgent').addEventListener('change',showQuota);
-  setInterval(()=>{if(state && document.getElementById('view-agents')?.classList.contains('active')&&!document.hidden)void updateQuota();},30000);
-  function fallbackChoices(prefer) {
-    const others=available().filter(a=>a.id!==field('primary').value);
-    field('fallback').replaceChildren(...others.map(a=>new Option(a.label,a.id)));
-    if(others.some(a=>a.id===prefer)) field('fallback').value=prefer;
-    field('fallback').disabled=!field('autoSwitch').checked;
-    field('warnLow').disabled=field('autoSwitch').checked;
-    field('returnWhenReady').disabled=!field('autoSwitch').checked;
+  find('#external-agent-copy-quota').addEventListener('click',async()=>{
+    if(!state?.statusLineCommand)return;
+    try{await navigator.clipboard.writeText(state.statusLineCommand);say(quotaStatus,'已复制状态栏命令。');}
+    catch{field('statusline').select();say(quotaStatus,'已选中命令，按 Ctrl+C 复制。');}
+  });
+  setInterval(()=>{if(state&&document.getElementById('view-agents').classList.contains('active')&&!document.hidden)void refreshQuota();},30000);
+
+  const manualFields=find('[data-manual-fields]'),manual=find('#external-manual-agent'),apply=find('#external-manual-save');
+  const peer=find('#external-manual-peer'),item=find('#external-planner-item'),manualFeedback=find('[data-manual-feedback]');
+  const clearItems=()=>item.replaceChildren(new Option('只共享文字',''));
+  let itemRequest=0;
+  function showManual(h){
+    const names={off:'日常聊天',dsh:'DSH',antigravity:'氢'},last=h?.latest;
+    const status={ready:'已保存手账，等候送达',generating:'正在写回复',sending:'正在发送',delivered:'已送达',unconfirmed:'送达待核',cancelled:'已取消',failed:'本轮失败','text-only':'仅支持文字',auth:'需要登录',quota:'额度已用完',timeout:'已超时','model-unavailable':'模型不可用','quota-reserve':'已到额度保留线'};
+    say(find('[data-manual-status]'),'当前使用'+names[h?.agent||'off']+'。'+(last?'上次由'+names[last.agent]+'回复，'+(status[last.status]||'待核')+(last.receipt?'，QQ 消息号 '+last.receipt:'')+'。':''));
   }
-  function showPolicy() {
-    const p=state.policy;
-    field('primary').replaceChildren(...available().map(a=>new Option(a.label,a.id)));
-    field('primary').value=available().some(a=>a.id===p.primary)?p.primary:'dsh';
-    field('autoSwitch').checked=p.autoSwitch;
-    field('warnLow').checked=p.warnLow;
-    field('returnWhenReady').checked=!p.autoSwitch || p.returnWhenReady!==false;
-    fallbackChoices(p.fallbacks[0]);
-    showReserve();
-    routing.disabled=false;
+  const manualEdited=()=>say(manualFeedback,'尚未应用到 QQ 私聊。');
+  manual.addEventListener('change',manualEdited);item.addEventListener('change',manualEdited);
+  peer.addEventListener('input',()=>{itemRequest++;clearItems();manualEdited();});
+  async function loadItems(selected){
+    const peerQQ=peer.value.trim(),request=++itemRequest;
+    const {items}=await api({action:'planner-items',peerQQ});
+    if(request!==itemRequest||peerQQ!==peer.value.trim())return;
+    clearItems();item.append(...items.map(r=>new Option(r.label,r.id)));
+    item.value=items.some(r=>r.id===selected)?selected:'';
+    if(!items.length)say(manualFeedback,'这个私聊没有可选的单次安排。');
   }
-  function showReserve(){
-    const rule=state.policy.reserves?.[field('primary').value];
+  find('#external-planner-load').addEventListener('click',()=>loadItems(item.value).catch(e=>say(manualFeedback,e.message)));
+  apply.addEventListener('click',async()=>{
+    manualFields.disabled=true;
+    try{
+      state.handoff=await api({action:'manual',agent:manual.value,peerQQ:peer.value.trim(),taskId:item.value});
+      showManual(state.handoff);say(manualFeedback,'已应用，从下一条文字私聊开始。');
+    }catch(error){say(manualFeedback,'未能应用。'+error.message);}
+    finally{manualFields.disabled=false;}
+  });
+
+  const routing=find('[data-routing]'),policyStatus=find('[data-routing-result]'),preview=find('[data-preview-result]');
+  let draftRules={},savedForm='';
+  function readRule(){
+    const id=field('primary').value,unit=field('reserveUnit').value;
+    if(unit)draftRules[id]={unit,value:field('reserveValue').value};else delete draftRules[id];
+  }
+  function showRule(){
+    const rule=draftRules[field('primary').value];
     field('reserveUnit').value=rule?.unit||'';
     field('reserveValue').value=rule?.value??'';
-    field('reserveValue').disabled=!rule;
-    if(rule?.unit==='percent')field('reserveValue').max=100;else field('reserveValue').removeAttribute('max');
+    showUnit();
   }
-  field('primary').addEventListener('change',showReserve);
-  field('reserveUnit').addEventListener('change',()=>{
-    field('reserveValue').disabled=!field('reserveUnit').value;
-    if(field('reserveUnit').value==='percent')field('reserveValue').max=100;
-    else field('reserveValue').removeAttribute('max');
-  });
-  for(const name of ['autoSwitch','primary'])field(name).addEventListener('change',()=>fallbackChoices(field('fallback').value));
-  for(const [id,action] of [['external-agent-policy','policy'],['external-agent-rehearse','rehearse']]){
-    document.getElementById(id).addEventListener('click',async()=>{
-      const autoSwitch=field('autoSwitch').checked;
-      const policy={primary:field('primary').value,autoSwitch,fallbacks:autoSwitch?[field('fallback').value]:[],warnLow:!autoSwitch&&field('warnLow').checked};
-      policy.returnWhenReady=field('returnWhenReady').checked;
-      policy.reserves={...state.policy.reserves};
-      const unit=field('reserveUnit').value;
-      if(unit){
-        if(!field('reserveValue').value || !field('reserveValue').checkValidity()){routingResult.textContent='请填写有效的额度保留线。';return;}
-        policy.reserves[policy.primary]={unit,value:Number(field('reserveValue').value)};
-      }else delete policy.reserves[policy.primary];
+  function showUnit(){
+    const unit=field('reserveUnit').value;
+    find('[data-reserve-input]').hidden=!unit;
+    field('reserveValue').disabled=!unit;
+    if(unit==='percent')field('reserveValue').max=100;else field('reserveValue').removeAttribute('max');
+    say(find('[data-reserve-hint]'),unit==='percent'?'输入 0–100 的整数。':'使用提供商上报的剩余 token 数。');
+  }
+  function syncPolicyFields(){
+    const auto=field('autoSwitch').checked,id=field('primary').value;
+    find('[data-fallback-fields]').hidden=!auto;
+    field('fallback').disabled=!auto;field('returnWhenReady').disabled=!auto;
+    const scope=id==='antigravity'?'达到氢的保留量后，暂停它的 QQ 文字回复和示例试答。':
+      id==='dsh'?'DSH 私聊目前沿用模型提供商的额度限制。':'达到保留量后，暂停这个 Agent 的示例试答。';
+    say(find('[data-policy-scope]'),scope+'低额度提醒需要首选 Agent 提供有效的剩余百分比。');
+  }
+  function showFallback(prefer){
+    const others=available().filter(a=>a.id!==field('primary').value);
+    options(field('fallback'),others);
+    if(others.some(a=>a.id===prefer))field('fallback').value=prefer;
+    syncPolicyFields();
+  }
+  function readPreferences(validate=false){
+    const primary=field('primary').value,reserves={};
+    for(const id of Object.keys(draftRules).sort()){
+      const {unit,value}=draftRules[id],n=Number(value);
+      if(validate&&(String(value).trim()===''||!Number.isSafeInteger(n)||n<0||(unit==='percent'&&n>100))){
+        throw Error('请为 '+agentName(id)+' 填写'+(unit==='percent'?' 0–100 的整数百分比。':'非负整数的剩余 token 数。'));
+      }
+      reserves[id]={unit,value:validate?n:String(value)};
+    }
+    return {primary,warnLow:field('warnLow').checked,reserves};
+  }
+  function policyEdited(){
+    say(policyStatus,JSON.stringify(readPreferences())===savedForm?'':'额度设置有修改，等待确认。');
+    say(preview,'');
+  }
+  function loadPolicy(){
+    const p=state.preferences,former=state.policy;
+    options(field('primary'),available());
+    field('primary').value=p.primary;field('autoSwitch').checked=former.autoSwitch;
+    field('warnLow').checked=p.warnLow;field('returnWhenReady').checked=former.returnWhenReady!==false;
+    draftRules=structuredClone(p.reserves||{});
+    showRule();showFallback(former.fallbacks?.[0]);
+    savedForm=JSON.stringify(readPreferences());routing.disabled=false;
+  }
+  field('primary').addEventListener('change',()=>{showRule();showFallback(field('fallback').value);policyEdited();});
+  field('reserveUnit').addEventListener('change',()=>{showUnit();readRule();policyEdited();});
+  field('reserveValue').addEventListener('input',()=>{readRule();policyEdited();});
+  field('warnLow').addEventListener('change',policyEdited);
+  for(const key of ['autoSwitch','returnWhenReady','fallback'])field(key).addEventListener('change',()=>{syncPolicyFields();say(preview,'');});
+  async function applyPolicy(save){
+    const status=save?policyStatus:preview;
+    try{
+      const preferences=readPreferences(true);
       routing.disabled=true;
-      try{
-        const r=await json('external-agent',{action,policy});
-        if(action==='policy'){state.policy=r.policy;routingResult.textContent='接班演练设置已保存。';}
-        else {
-          const name=available().find(a=>a.id===r.exhausted.agent)?.label;
-          const decision=x=>x.action==='switch'?'切到 '+(available().find(a=>a.id===x.agent)?.label||x.agent):({pause:'暂停回复',warn:'提醒',stay:'继续使用'}[x.action]);
-          const recovery=autoSwitch?' 五小时恢复、周额度仍为零时，留在备用。两者均恢复时'+(r.bothRecovered.action==='switch'?'在下一轮切回首选。':'继续使用备用。'):'';
-          routingResult.textContent='额度耗尽时'+(name?'切到 '+name:'暂停回复')+'。报告剩余 5% 时'+decision(r.low)+'。'+(r.reserve?'正好到保留线时'+decision(r.reserve)+'。':'')+'余量未知时不预警。'+recovery;
-        }
-      }catch(e){routingResult.textContent=e.message;}finally{routing.disabled=false;}
-    });
+      say(status,save?'正在保存…':'正在预览…');
+      if(save){
+        const r=await api({action:'preferences',preferences});
+        state.preferences=r.preferences;savedForm=JSON.stringify(readPreferences());
+        field('quotaAgent').value=r.preferences.primary;showQuota();
+        say(status,'已保存。首选 '+agentName(r.preferences.primary)+'，本页低额度提醒已'+(r.preferences.warnLow?'开启。':'关闭。'));
+        return;
+      }
+      const autoSwitch=field('autoSwitch').checked;
+      const policy={...preferences,autoSwitch,fallbacks:autoSwitch?[field('fallback').value]:[],returnWhenReady:field('returnWhenReady').checked};
+      const r=await api({action:'rehearse',policy});
+      const exhausted=r.exhausted.action==='switch'?'改用 '+agentName(r.exhausted.agent):'暂停回复';
+      const low={switch:'改用 '+agentName(r.low.agent),pause:'暂停回复',warn:'提醒你',stay:'继续使用'}[r.low.action];
+      const recovery=policy.autoSwitch?'。五小时额度恢复、周额度仍用完时继续等待。两者恢复后'+(r.bothRecovered.action==='switch'?'切回首选':'继续用备用'):'';
+      say(status,'示例中，额度用完会'+exhausted+'，剩 5% 时会'+low+recovery+'。');
+    }catch(error){say(status,(save?'未保存。':'无法预览。')+error.message);}
+    finally{routing.disabled=false;}
   }
-  function showChoice() {
-    const choice = state.choices[field('agent').value];
-    for (const key of ['model','launcher','executable','proxy']) field(key).value = choice[key] || '';
-    field('wake').checked = choice.wake;
+  find('#external-agent-policy').addEventListener('click',()=>applyPolicy(true));
+  find('#external-agent-rehearse').addEventListener('click',()=>applyPolicy(false));
+
+  const connection=find('[data-connection-fields]'),connectionStatus=find('[data-connection-status]');
+  const choiceKeys=['model','launcher','executable','proxy'];
+  const drafts=new Map();
+  function readChoice(){
+    return {...Object.fromEntries(choiceKeys.map(k=>[k,field(k).value])),wake:field('wake').checked};
+  }
+  function rememberChoice(){
+    const id=field('agent').value,choice=readChoice(),saved=state.choices[id];
+    if([...choiceKeys,'wake'].some(k=>choice[k]!==saved[k]))drafts.set(id,choice);else drafts.delete(id);
+    say(connectionStatus,drafts.has(id)?'连接设置有修改，等待确认。':'');
+  }
+  function showChoice(){
+    const id=field('agent').value,choice=drafts.get(id)||state.choices[id];
+    for(const key of choiceKeys)field(key).value=choice[key]||'';
+    field('wake').checked=choice.wake;
     const launchers=state.agents.filter(a=>state.choices[a.id].wake).map(a=>a.label);
-    panel.querySelector('[data-wake-list]').textContent=launchers.length?'一键唤醒还会打开 '+launchers.join('、')+'。':'一键唤醒只启动已配置的本机服务。';
-    showQuota();
-    field('executable').placeholder = choice.agent === 'antigravity' ? '留空使用官方安装位置的 agy.exe' : '本机 ACP 程序的完整路径';
-    result.textContent = '';
+    say(find('[data-wake-list]'),launchers.length?'已选启动器：'+launchers.join('、'):'一键唤醒将启动已配置的本机服务。');
+    field('executable').placeholder=id==='antigravity'?'留空使用官方安装位置':'本机 ACP 程序的完整路径';
+    say(connectionStatus,drafts.has(id)?'连接设置有修改，等待确认。':'');
   }
-  async function load() {
-    if (state || running) return;
-    running = true;
-    try {
-      state = await json('external-agent');
-      field('agent').replaceChildren(...state.agents.map(agent => new Option(agent.label,agent.id)));
-      field('agent').value = state.selected;
-      field('quotaAgent').replaceChildren(...available().map(a=>new Option(a.label,a.id)));
-      const configured=state.agents.filter(a=>state.choices[a.id]?.wake);
-      field('quotaAgent').value=state.handoff?.agent&&state.handoff.agent!=='off'?state.handoff.agent:
-        configured.length===1?configured[0].id:state.policy?.primary||'dsh';
-      showChoice();
-      showPolicy();
-      manual.value=state.handoff?.agent||'off';panel.querySelector('#external-manual-peer').value=state.handoff?.peerQQ||'';apply.disabled=false;showManual(state.handoff);
-      if(state.handoff?.taskId)await loadItems(state.handoff.taskId);
-      panel.querySelector('[data-agent-question]').textContent = state.sample;
-      panel.querySelector('fieldset').disabled = false;
-    } catch (error) {result.textContent = error.message;} finally {running = false;}
-  }
+  for(const key of choiceKeys)field(key).addEventListener('input',rememberChoice);
+  field('wake').addEventListener('change',rememberChoice);
   field('agent').addEventListener('change',showChoice);
-  for (const button of buttons) button.addEventListener('click', async () => {
-    if (running || !state) return;
-    running = true;
-    panel.querySelector('fieldset').disabled = true;
-    const action = button.dataset.agentAction;
-    result.textContent = action === 'sample' ? '正在等 Agent 回复虚构来信…' : action === 'check' ? '正在检查 ACP 连接…' : '正在保存…';
-    try {
-      const payload = Object.fromEntries(['agent','model','launcher','executable','proxy'].map(key => [key,field(key).value.trim()]));
-      const reply = await json('external-agent',{...payload,wake:field('wake').checked,action});
-      if (action === 'save') {state=reply;showChoice();result.textContent='已保存外部 Agent 设置。';}
-      else result.textContent = reply.status === 'answered' ? (reply.model || 'Agent 默认模型')+'\n'+reply.answer : reply.message;
-    } catch (error) {result.textContent = error.message;} finally {running=false;panel.querySelector('fieldset').disabled=false;}
+  for(const button of panel.querySelectorAll('[data-agent-action]'))button.addEventListener('click',async()=>{
+    const agent=field('agent').value,action=button.dataset.agentAction;
+    connection.disabled=true;
+    say(connectionStatus,{sample:'正在等示例回复…',check:'正在检查连接…',save:'正在保存…'}[action]);
+    try{
+      const choice=readChoice();
+      for(const k of choiceKeys)choice[k]=choice[k].trim();
+      const reply=await api({...choice,agent,action});
+      if(action==='save'){
+        state.choices=reply.choices;drafts.delete(agent);showChoice();say(connectionStatus,'已保存 '+agentName(agent)+' 的连接与唤醒设置。');
+      }else say(connectionStatus,(drafts.has(agent)?'连接设置尚未保存。':'')+
+        (reply.status==='answered'?(reply.model||'当前模型')+' · '+reply.answer:reply.message));
+    }catch(error){say(connectionStatus,(action==='save'?'未保存。':'')+error.message);}
+    finally{connection.disabled=false;}
   });
-  document.addEventListener('social-view-changed',({detail}) => {if(detail==='agents')void load();});
+  function initialize(next){
+    state=next;
+    options(field('agent'),state.agents);field('agent').value=state.selected;
+    options(field('quotaAgent'),available());field('quotaAgent').value=state.preferences.primary||'dsh';
+    field('quotaAgent').disabled=false;showQuota();showChoice();loadPolicy();
+    manual.value=state.handoff?.agent||'off';peer.value=state.handoff?.peerQQ||'';
+    showManual(state.handoff);if(state.handoff?.taskId)void loadItems(state.handoff.taskId).catch(e=>say(manualFeedback,e.message));
+    say(find('[data-agent-question]'),state.sample);
+    connection.disabled=false;manualFields.disabled=false;apply.disabled=false;
+  }
+  async function load(){
+    if(state||loading)return;
+    loading=true;
+    try{initialize(await api());}catch(error){say(quotaStatus,'设置读取失败。'+error.message);}
+    finally{loading=false;}
+  }
+  document.addEventListener('social-view-changed',({detail})=>{if(detail==='agents')void load();});
   if(document.getElementById('view-agents')?.classList.contains('active'))void load();
 })();

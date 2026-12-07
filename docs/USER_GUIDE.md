@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.35**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.36**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 

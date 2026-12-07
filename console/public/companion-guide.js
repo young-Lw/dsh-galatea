@@ -52,6 +52,23 @@
   let avatarSession = null;
   let gesture = null;
   let afterDrag = false;
+  let userHidLauncher = false;
+
+  function positionGuide() {
+    if (!restore) {
+      skin?.refresh();
+      return;
+    }
+    const view = document.querySelector('nav [data-view].active')?.dataset.view;
+    const inToolbar = panel.hidden && (view === 'voice' || view === 'agents');
+    root.toggleAttribute('data-guide-toolbar', inToolbar && !userHidLauncher);
+    root.hidden = panel.hidden && (inToolbar || userHidLauncher);
+    restore.hidden = !root.hidden;
+    restore.textContent = inToolbar && !userHidLauncher ? (resumeCard ? '查看步骤' : '使用向导') : '显示使用向导';
+    restore.setAttribute('aria-controls', panel.id);
+    restore.setAttribute('aria-expanded', String(!panel.hidden));
+    skin?.refresh();
+  }
 
   // The renderer is optional. No question, account data or navigation target enters it.
   let skin;
@@ -195,8 +212,8 @@
     find('launcher-label').textContent = '使用向导';
     launcher.setAttribute('aria-expanded', 'false');
     showState('idle');
-    skin?.refresh();
-    if (returnFocus) launcher.focus({preventScroll:true});
+    positionGuide();
+    if (returnFocus) (root.hidden && restore ? restore : launcher).focus({preventScroll:true});
   }
 
   function expired() {
@@ -223,7 +240,7 @@
     find('launcher-label').textContent = '查看步骤';
     launcher.setAttribute('aria-expanded', 'false');
     showState('idle');
-    skin?.refresh();
+    positionGuide();
   }
 
   function choiceButton(entry, text, asked = text) {
@@ -426,14 +443,13 @@
   function open() {
     if (!panel.hidden || document.querySelector('dialog[open]')) return;
     expired(); // A background tab might have suspended the deadline timer.
-    root.hidden = false;
-    if (restore) restore.hidden = true;
+    userHidLauncher = false;
     panel.hidden = false;
     delete launcher.dataset.resume;
     find('launcher-label').textContent = '关闭并清空问答';
     launcher.setAttribute('aria-expanded', 'true');
     showState(!compatible ? 'unavailable' : 'listening');
-    skin?.refresh();
+    positionGuide();
     touchPanel();
     if (resumeCard) {
       if (resumeCard.closest('.guide-turn') !== turns.lastElementChild) setReview(true);
@@ -569,13 +585,13 @@
   });
   find('hide').hidden = !restore;
   find('hide').addEventListener('click', () => {
+    userHidLauncher = true;
     clearPanel(false);
-    root.hidden = true;
-    skin?.refresh();
-    restore.hidden = false;
     restore.focus({preventScroll:true});
   });
   restore?.addEventListener('click', open);
+  document.addEventListener('social-view-changed', positionGuide);
+  positionGuide();
   question.addEventListener('input', () => skin?.setState('listening'));
   panel.addEventListener('input', touchPanel);
   panel.addEventListener('click', touchPanel);

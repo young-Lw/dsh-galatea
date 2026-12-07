@@ -85,50 +85,71 @@
 <label class="field">向导外观<select id="companion-skin-mode" disabled aria-describedby="companion-skin-note"><option hidden disabled value="private">本机角色</option><option value="book">书签伙伴</option><option selected value="static">静态书签</option></select></label>
 <p id="companion-skin-note" class="muted" role="status">当前使用静态书签。</p>
 </article></div></section>
-<section class="view" id="view-agents"><div class="page-heading"><div><h1>Agent 与额度</h1><p>查看订阅余量，选择谁来接下一条私聊。</p></div></div><article class="panel" id="external-agent-panel">
-<div class="panel-title"><h2>剩余额度</h2></div>
-<label class="field">查看哪个 Agent<select name="quotaAgent" id="quota-agent"></select></label>
+<section class="view" id="view-agents">
+<div class="page-heading"><div><h1>Agent 与额度</h1><p>看看还剩多少额度，挑一个 Agent 回下一条 QQ 私聊。</p></div></div>
+<div id="external-agent-panel" class="agent-page-grid">
+<article id="external-agent-quota-panel" class="panel agent-quota" aria-labelledby="agent-quota-heading">
+<div class="panel-title"><h2 id="agent-quota-heading">剩余额度</h2><button class="button ghost small" type="button" id="external-agent-quota">刷新额度</button></div>
+<label class="field">查看哪个 Agent<select name="quotaAgent" id="quota-agent" disabled></select></label>
 <div data-quota-meters></div><p data-agent-quota aria-live="polite"></p>
-<button class="text-button" type="button" id="external-agent-quota">刷新本机额度</button>
-<details data-quota-help><summary>连接 Antigravity 额度状态栏</summary>
-<p>在官方交互式 CLI 用 <code>/statusline</code> 设置下方命令。仅转存 Gemini 两个额度窗口。已自定义状态栏时，可让原脚本把同一份输入也传给它。</p>
-<input aria-label="本机状态栏命令" name="statusline" readonly>
-<button class="text-button" type="button" id="external-agent-copy-quota">复制状态栏命令</button>
-<small>这里展示上报时间和重置时间。关闭官方 CLI 或缺少新数据时，余量会标为未知。</small></details>
-<fieldset disabled><legend>连接设置</legend>
-<label class="field">外部 Agent<select id="external-agent-choice" name="agent"></select></label>
+<p data-low-quota class="agent-scope-note" role="status" hidden></p>
+<details data-quota-help hidden><summary>连接 Antigravity 额度状态栏</summary>
+<p>在 Antigravity 官方命令行里输入 <code>/statusline</code>，把下方命令设为状态栏。已有自定义状态栏时，可让原脚本把同一份输入也传给它。</p>
+<label class="field">本机状态栏命令<input name="statusline" readonly></label>
+<button class="button ghost small" type="button" id="external-agent-copy-quota">复制状态栏命令</button></details>
+<p class="muted" data-quota-status role="status"></p></article>
 
-<label class="field">模型名称或 ID<input name="model" maxlength="150" autocomplete="off"><small>Antigravity 预选 Gemini 4 Hydrogen。其他 Agent 留空使用会话默认模型。</small></label>
-<label class="field">ACP 程序路径<input name="executable" maxlength="1024" autocomplete="off"><small>这里填写支持 ACP 的可执行程序。Antigravity 使用 agy.exe。</small></label>
-<label class="field">一键唤醒 · 桌面启动器路径<input name="launcher" maxlength="1024" autocomplete="off"><small>可选自己的 .cmd、.bat、.lnk 或 .exe。QQ 通道随宿主启动，实际答复者由私聊设置决定。</small></label>
-<label class="field">ACP 本机代理（可选）<input name="proxy" placeholder="http://127.0.0.1:端口" autocomplete="off"><small>启动脚本里设置的代理只对它启动的进程生效。ACP 也需要代理时，在这里填写本机地址。</small></label>
-<label class="switch-row"><span>随「一键唤醒」启动这个 Agent</span><input name="wake" type="checkbox"><span class="switch"></span></label>
+<article class="panel" aria-labelledby="agent-manual-heading"><div class="panel-title"><h2 id="agent-manual-heading">QQ 私聊回复者</h2></div>
+<fieldset data-manual-fields aria-labelledby="agent-manual-heading" disabled>
+<p class="agent-scope-note" data-manual-status role="status"></p>
+<label class="field">下轮回复者<select id="external-manual-agent"><option value="off">沿用日常聊天</option><option value="dsh">DSH</option><option value="antigravity">Antigravity · 氢</option></select></label>
+<p class="muted">确认后从下一条文字私聊开始。DSH 和氢可接着最近八轮已送达的文字聊下去。</p>
+<details><summary>选择私聊和共享手账</summary>
+<label class="field">对方的 QQ 号（选填）<input id="external-manual-peer" inputmode="numeric" maxlength="15" placeholder="留空使用主人 QQ"></label>
+<button class="button ghost small" type="button" id="external-planner-load">查看这个私聊的单次安排</button>
+<label class="field">共享内容<select id="external-planner-item"><option value="">只共享文字</option></select><small>选中一项手账时，两边会用同一张公开测试卡，并读到这一项的标题和时间。换事项会开始一段新记录。</small></label>
+</details>
+<div class="agent-actions"><button class="button primary" type="button" id="external-manual-save" disabled>确认私聊回复者</button><span class="muted" data-manual-feedback role="status"></span></div>
+</fieldset></article>
+
+<article class="panel" aria-labelledby="agent-connect-heading"><div class="panel-title"><h2 id="agent-connect-heading">连接与唤醒</h2></div>
+<fieldset data-connection-fields aria-labelledby="agent-connect-heading" disabled>
+<div class="agent-fields">
+<label class="field">外部 Agent<select id="external-agent-choice" name="agent"></select></label>
+<label class="field">模型名称或 ID<input name="model" maxlength="150" autocomplete="off"><small>Antigravity 默认用氢。其他 Agent 留空使用默认模型。</small></label>
+</div>
+<details><summary>程序路径与本机代理</summary>
+<label class="field">ACP 程序路径<input name="executable" maxlength="1024" autocomplete="off"><small>Antigravity 使用 agy.exe。</small></label>
+<label class="field">本机代理（选填）<input name="proxy" placeholder="http://127.0.0.1:端口" autocomplete="off"></label>
+</details>
+<label class="switch-row"><span>一键唤醒时打开这个 Agent</span><input name="wake" type="checkbox"><span class="switch"></span></label>
+<label class="field">桌面启动器路径<input name="launcher" maxlength="1024" autocomplete="off"><small>支持桌面快捷方式、自定义 .cmd、.bat 或 .exe。</small></label>
 <p class="muted" data-wake-list></p>
-<button class="text-button" type="button" id="external-agent-save" data-agent-action="save">保存 Agent 设置</button>
-<button class="text-button" type="button" id="external-agent-check" data-agent-action="check">检查 ACP 连接</button>
-<details><summary>试一条虚构来信</summary><p data-agent-question></p><p class="muted">点击后将这条示例发给当前 Agent，可能消耗所选账号额度。</p>
-<button class="text-button" type="button" id="external-agent-sample" data-agent-action="sample">发送虚构来信</button></details>
-</fieldset><p class="muted" role="status" aria-live="polite"></p>
-<fieldset><legend>本人 QQ 私聊 · 手动文字接班</legend>
-<p class="muted">开启后，从下一轮本人发来的纯文字开始。两个 Agent 只共享这次接班已送达的问答。氢使用独立临时目录，收不到私人角色卡、附件和旧聊天。结束后恢复日常工具和人设。</p>
-<label class="field">测试用的另一个 QQ（选填）<input id="external-manual-peer" inputmode="numeric" maxlength="15" placeholder="留空使用主人 QQ"></label>
-<button class="text-button" type="button" id="external-planner-load">查看这个私聊的单次安排</button>
-<label class="field">共享公开测试角色卡和一项手账<select id="external-planner-item"><option value="">只交接文字</option></select><small>选中后，两边都用公开测试卡，只共享选中事项的标题、日期和时间。换事项会开始新的接班记录。</small></label>
-<label class="field">下轮回复者<select id="external-manual-agent"><option value="off">结束接班，恢复日常聊天</option><option value="dsh">DSH</option><option value="antigravity">Antigravity · 氢</option></select></label>
-<button class="text-button" type="button" id="external-manual-save" disabled>应用到本人私聊</button>
-<p class="muted" data-manual-status aria-live="polite"></p></fieldset>
-<fieldset data-routing disabled><legend>接班演练</legend>
-<p class="muted">可以手动换首选 Agent，预演明确耗尽、余量低和余量未知。这里的选择只用于演练。</p>
-<label class="field">首选 Agent<select name="primary" id="external-agent-primary"></select></label>
-<label class="switch-row"><span>额度用完自动切换</span><input type="checkbox" name="autoSwitch"><span class="switch"></span></label>
-<label class="field">备用 Agent<select name="fallback"></select></label>
-<label class="switch-row"><span>首选额度恢复后自动切回</span><input type="checkbox" name="returnWhenReady" checked><span class="switch"></span></label>
-<label class="field">首选 Agent 的额度保留线<select name="reserveUnit"><option value="">不提前停用</option><option value="percent">剩余百分比</option><option value="tokens">剩余 token 数</option></select></label>
-<label class="field">剩余多少时停用<input name="reserveValue" type="number" min="0" step="1"><small>Antigravity 可用官方状态栏上报的百分比。只有提供商明确报告账户剩余 token 时，token 保留线才会生效。</small></label>
-<label class="switch-row"><span>关闭自动切换时，已知余量低至 10% 提醒我</span><input type="checkbox" name="warnLow"><span class="switch"></span></label>
-<button class="text-button" type="button" id="external-agent-policy">保存接班设置</button>
-<button class="text-button" type="button" id="external-agent-rehearse">演练额度变化</button>
-<p data-routing-result class="muted" aria-live="polite"></p></fieldset></article></section>
+<div class="agent-actions"><button class="button primary" type="button" id="external-agent-save" data-agent-action="save">确认连接设置</button>
+<button class="button ghost small" type="button" id="external-agent-check" data-agent-action="check">检查连接</button></div>
+<details><summary>试发一条示例消息</summary><p data-agent-question></p><p class="muted">发送会使用当前 Agent 的额度。</p>
+<button class="button ghost small" type="button" id="external-agent-sample" data-agent-action="sample">发送示例消息</button></details>
+</fieldset><p class="muted" data-connection-status role="status"></p></article>
+
+<article class="panel agent-wide" aria-labelledby="agent-policy-heading"><div class="panel-title"><h2 id="agent-policy-heading">额度设置</h2></div>
+<fieldset data-routing disabled aria-labelledby="agent-policy-heading">
+<div class="agent-fields">
+<label class="field">首选 Agent<select name="primary" id="external-agent-primary"></select><small>控制台优先显示它的额度，私聊回复者单独选择。</small></label>
+<label class="field">额度保留方式<select name="reserveUnit"><option value="">用到额度耗尽</option><option value="percent">保留百分比</option><option value="tokens">保留 token 数</option></select></label>
+<label class="field" data-reserve-input hidden>达到多少时暂停<input name="reserveValue" type="number" min="0" step="1" inputmode="numeric"><small data-reserve-hint></small></label>
+</div>
+<label class="switch-row"><span>剩余 10% 时在本页提醒我</span><input type="checkbox" name="warnLow" id="external-agent-warn-low"><span class="switch"></span></label>
+<p class="muted" data-policy-scope></p>
+<details data-auto-preview><summary>看看额度用完会怎样</summary>
+<p class="agent-scope-note">这里用示例额度预览自动切换，选择只在本次预览使用。实际 QQ 对话仍由你手动选择回复者。</p>
+<label class="switch-row"><span>用完后改用备用 Agent</span><input type="checkbox" name="autoSwitch"><span class="switch"></span></label>
+<div data-fallback-fields><label class="field">备用 Agent<select name="fallback"></select></label>
+<label class="switch-row"><span>首选额度恢复后切回</span><input type="checkbox" name="returnWhenReady" checked><span class="switch"></span></label></div>
+<button class="button ghost small" type="button" id="external-agent-rehearse">预览处理结果</button>
+<p data-preview-result class="muted" role="status"></p></details>
+<div class="agent-actions"><button class="button primary" type="button" id="external-agent-policy">确认保存额度设置</button>
+<span data-routing-result class="muted" role="status"></span></div>
+</fieldset></article></div></section>
 <section class="view" id="view-personality">
 <div class="page-heading"><div><h1>主动与群聊</h1><p>管理各个会话的接话频率、群消息整理和 QQ 空间分享。</p></div><button class="button ghost small" id="refresh-participation">刷新互动状态</button></div>
 <div class="settings-grid">
@@ -233,8 +254,9 @@
 </article>
 <div class="continuity-grid" id="continuity-identity-settings"></div>
 </section>
-<section class="view" id="view-voice"><div class="page-heading"><div><div class="eyebrow">A VOICE, A LITTLE CLOSER</div><h1>声音实验室</h1><p>试听聊天语音、调整说话偏好，也可以播放音乐或合成翻唱。</p></div><span class="pill pale" id="voice-pill">正在检测服务</span></div>
-<div class="settings-grid">
+<section class="view" id="view-voice" aria-labelledby="voice-title"><div class="page-heading"><div><h1 id="voice-title">声音实验室</h1><p>先听一句，再决定让角色在 QQ 里怎么说。也可以选首歌，听听它的翻唱。</p><span class="pill pale" id="voice-pill">正在检测服务</span></div></div>
+<div class="voice-studio-grid">
+ <div class="voice-studio-column">
   <article class="panel voice-lab"><div class="panel-title"><h2>合成聊天语音</h2></div>
     <div class="voice-lab-source">
       <div class="voice-lab-head"><strong id="voice-default-state" role="status">正在读取聊天语音…</strong><button type="button" id="voice-lab-refresh" class="button ghost small">重新检查</button></div>
@@ -278,10 +300,10 @@
       <button type="button" id="voice-config-retry" class="button ghost small" hidden>重新读取配置</button>
     </details>
   </article>
+  <div class="continuity-grid" id="continuity-voice-settings"></div>
+ </div>
+ <div class="voice-studio-column">
   <article class="panel"><div class="panel-title"><h2><svg><use href="/icons.svg#mic"/></svg>语音偏好</h2></div><label class="switch-row"><span><strong>启用语音回复</strong><small>明确要求或收到录音时优先语音</small></span><input type="checkbox" data-setting="voiceEnabled"><span class="switch"></span></label><label class="switch-row"><span><strong>识别收到的语音</strong><small>使用本机语音识别，不上传第三方</small></span><input type="checkbox" data-setting="asrEnabled"><span class="switch"></span></label><label class="field">普通聊天偶尔用语音 <output data-output="voiceChance"></output><input type="range" min="0" max="0.08" step="0.001" data-setting="voiceChance"><small>仅影响随机语音，明确请求不受此概率限制。</small></label><label class="field">说话速度 <output data-output="ttsSpeed"></output><input type="range" min="0.8" max="1.2" step="0.01" data-setting="ttsSpeed"><small>此项用于 GPT-SoVITS，保存后生效。CosyVoice 3 采用其参考音和原速。</small></label><div class="button-row"><button class="button secondary small" data-action="start-voice">启动语音</button><button class="button ghost small" data-action="restart-voice"><svg><use href="/icons.svg#refresh"/></svg>恢复语音服务</button></div></article>
-<div class="continuity-grid" id="continuity-voice-settings"></div>
-
-</div>
 <article class="panel" aria-labelledby="music-recognition-heading">
   <div class="panel-title"><h2 id="music-recognition-heading">听歌识曲</h2></div>
   <label class="switch-row"><span><strong>允许在 QQ 请角色识曲</strong><small id="music-recognition-scope">引用语音、音频或视频，告诉角色想认哪一段歌。</small></span><input type="checkbox" data-setting="musicRecognitionEnabled" aria-describedby="music-recognition-scope music-recognition-data"><span class="switch"></span></label>
@@ -291,6 +313,8 @@
     <p class="muted"><a href="https://dashboard.audd.io/" target="_blank" rel="noopener noreferrer">获取密钥与查看额度</a> · <a href="https://audd.io/privacy/" target="_blank" rel="noopener noreferrer">AudD 隐私说明</a></p>
   </details>
 </article>
+ </div>
+</div>
 <article class="panel jukebox host-only" aria-labelledby="jukebox-heading">
   <div class="panel-title"><h2 id="jukebox-heading" tabindex="-1">音乐工作台</h2><button type="button" id="jukebox-speech" class="text-button">返回聊天语音试听 ↑</button></div>
   <div class="jukebox-performances" role="group" aria-label="选择试听方式">
@@ -576,6 +600,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="55"></div>
+<div id="companion-guide" data-companion-knowledge="56"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

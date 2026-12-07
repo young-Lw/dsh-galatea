@@ -101,12 +101,14 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
   const wakeIds=s=>s.wakeAgents??(s.choices[s.selected]?.wake?[s.selected]:[]);
   function view() {
     const all = profiles(admin);
-    const settings=read(),{selected,choices,policy}=settings,wake=wakeIds(settings);
+    const settings=read(),{selected,choices}=settings,policy=settings.policy??defaultPolicy,wake=wakeIds(settings);
+    const preferences={primary:settings.quotaPreferences?.primary??policy.primary,
+      warnLow:settings.quotaPreferences?.warnLow??policy.warnLow,reserves:policy.reserves??{}};
     const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id))]));
     const dshModel=loadJson(safePath(admin,'runtime-status.json'),null)?.chatRoute?.model;
     summaries.dsh=dshModel?quotaRows(admin,'dsh',dshModel):[];
     return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
-      choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id],wake:wake.includes(id)}])),policy:policy ?? defaultPolicy,sample,
+      choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id],wake:wake.includes(id)}])),policy,preferences,sample,
       quota:summaries,statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity())};
   }
   async function wakeSelected() {
@@ -137,6 +139,18 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
       if(input.action==='planner-items')return {items:items()};
       if(input.taskId && input.agent!=='off' && !items().some(r=>r.id===input.taskId))throw Error('请重新选择这个私聊的手账事项');
       return selectHandoff(admin,who,input.agent,input.peerQQ,input.agent==='off'?'':input.taskId);
+    }
+    if(input?.action==='preferences'){
+      const p=input.preferences;
+      if(!p || Object.keys(input).some(k=>!['action','preferences'].includes(k)) ||
+        Object.keys(p).some(k=>!['primary','warnLow','reserves'].includes(k)))throw Error('额度设置格式有误');
+      const {primary,warnLow,reserves}=agentRouting({...p,autoSwitch:false,fallbacks:[]},['dsh',...profiles(admin).keys()]);
+      const saved=read();
+      saved.quotaPreferences={primary,warnLow};
+      // Keep the QQ worker's existing reserve location and legacy preview choices.
+      saved.policy={...(saved.policy??defaultPolicy),reserves};
+      atomicJson(prefs(),saved);
+      return view();
     }
     if (input?.action === 'policy' || input?.action === 'rehearse') {
       if (Object.keys(input).some(k => !['action','policy'].includes(k))) throw Error('接班设置格式有误');
