@@ -1,5 +1,5 @@
 import http from'node:http';import fs from'node:fs';import path from'node:path';import crypto from'node:crypto';import{fileURLToPath}from'node:url';
-import{base,paths,privateHost}from'./paths.mjs';import{Services,SERVICE_ACTIONS,unmanagedStatus}from'./services.mjs';import{continuity,settings,saveSettings,identity,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,videos,commandVideo,globalSettings,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture}from'./data.mjs';import {VoiceLab} from './voice-lab.mjs';
+import{base,paths,privateHost}from'./paths.mjs';import{Services,SERVICE_ACTIONS,unmanagedStatus,localWakePlan}from'./services.mjs';import{continuity,settings,saveSettings,identity,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,videos,commandVideo,globalSettings,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture}from'./data.mjs';import {VoiceLab} from './voice-lab.mjs';
 import {VoiceLibrary} from './voice-library.mjs';
 import{CuriosityError}from'./curiosity-view.mjs';
 import {UserCollections} from '../packages/dsh-social-runtime/user-collections.mjs';
@@ -61,10 +61,10 @@ mime['.mjs']=mime['.js'];
 const consolePolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 // The installed console permits artwork from the source adapters' fixed origins.
 const artworkPolicy = consolePolicy.replace("img-src 'self' blob:", "img-src 'self' blob: " + ARTWORK_ORIGINS.join(' '));
-export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukebox,accounts,qqMusicWebLogin,qzoneReader,readAvatar=createAvatarReader(),guideProvider=createCompanionProvider(),data={continuity,settings,saveSettings,identity,guidePersona,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,retryLurking,videos,commandVideo,globalSettings,contextRenewal,renewContext,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture,oneBot,configureOneBot}}={}){
+export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,songPreviews,jukebox,accounts,qqMusicWebLogin,qzoneReader,readAvatar=createAvatarReader(),guideProvider=createCompanionProvider(),data={continuity,settings,saveSettings,identity,guidePersona,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,retryLurking,videos,commandVideo,globalSettings,contextRenewal,renewContext,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture,oneBot,configureOneBot}}={}){
  if(!paths.root)throw Error('请将 SOCIAL_CONSOLE_DEPLOYMENT 指向已初始化的部署文件');
  const managed=paths.managed;
- const externalAgent=createAgentBridge(paths.admin,{identity:()=>data.identity(),plannerRoot:paths.root});
+ const externalAgent=createAgentBridge(paths.admin,{readUsage:readAgentUsage,identity:()=>data.identity(),plannerRoot:paths.root});
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
  voiceLibrary??=new VoiceLibrary(paths.admin);
@@ -324,7 +324,16 @@ export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukeb
     if(!file)return json(404,{error:'这段试听目前不可用'});
     return streamSong(file,req,res);
    }
-   if(route==='/api/status')return json(200,{managedServices:managed,services:managed?await services.status():unmanagedStatus(),qqConnection:data.oneBot?.()??null,runtime:data.runtime(),job:managed?services.job:null,events:managed?services.history:[]});
+   if(route==='/api/status'){
+    const wake=localWakePlan(paths);
+    let home={reply:null,wake:{...wake,launchers:null}};
+    try{
+      const {reply,launchers}=externalAgent.overview();
+      home={reply,wake:{...wake,launchers:managed?launchers:[]}};
+    }catch{/* Keep the other service readings available if the Agent settings cannot be read. */}
+    home.voiceEnabled=data.settings?.()?.voiceEnabled;
+    return json(200,{home,managedServices:managed,services:managed?await services.status():unmanagedStatus(),qqConnection:data.oneBot?.()??null,runtime:data.runtime(),job:managed?services.job:null,events:managed?services.history:[]});
+   }
    if(oneBotRoute)return json(200,data.oneBot());
    if(route==='/api/settings')return json(200,{settings:data.settings()});
    if(route==='/api/continuity'){
@@ -406,9 +415,9 @@ export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukeb
    const controlled=error instanceof SongError||error instanceof MusicAccountError||error instanceof CuriosityError||error instanceof GroupCultureError||error instanceof LurkingRetryError||error instanceof OneBotConfigError;const message=controlled?error.message:/^\/api\/onebot(?:\?|$)/.test(req.url??'')?'QQ 连接设置未保存，请检查输入格式或本机配置文件':routeError(error);if(!res.headersSent)json(controlled?error.status:400,{error:message});else res.end();}
  });
  let supervisor;
- if(managed)server.on('listening',()=>{supervisor=setInterval(()=>services.supervise().catch(()=>{}),20000);supervisor.unref();});
+ if(managed)server.on('listening',()=>{externalAgent.startMonitor();supervisor=setInterval(()=>services.supervise().catch(()=>{}),20000);supervisor.unref();});
  server.on('close',()=>{
-  clearInterval(supervisor);
+  clearInterval(supervisor);externalAgent.stopMonitor();
   if(managed){accounts.dispose?.();void qqMusicWebLogin.dispose();}
   if(paths.standalone)void services.dispose?.();
  });

@@ -27,6 +27,29 @@ function blocked(policy,current,report,now) {
   const reserve=policy.reserves?.[current];
   return fresh(report,current,now) && (report.remaining===0 || reserve?.unit===report.unit && report.remaining<=reserve.value);
 }
+
+// Record a stop across process restarts. Recovery needs fresh readings for both
+// subscription windows, or the API account window. An elapsed reset is not evidence.
+export function nextBoundAgent(policy,previous,readings,{now=Date.now(),rejected}={}){
+  const agents=[policy.primary,...policy.fallbacks];
+  const stopped={...previous.stopped};
+  for(const agent of agents){
+    const windows=agent==='antigravity'?['five-hour','weekly']:['account'];
+    const valid=readings[agent].filter(r=>windows.includes(r.window)&&fresh(r,agent,now));
+    if(agent===rejected){
+      stopped[agent]=now;
+    }else if(valid.some(r=>blocked(policy,agent,r,now))){
+      const newest=Math.max(...valid.filter(r=>blocked(policy,agent,r,now)).map(r=>r.observedAt));
+      stopped[agent]=Math.max(stopped[agent]??0,newest);
+    }else if(stopped[agent]!==undefined && windows.every(w=>valid.some(r=>r.window===w&&r.observedAt>stopped[agent]))){
+      delete stopped[agent];
+    }
+  }
+  let active=agents.includes(previous.active)?previous.active:policy.primary;
+  if(policy.returnWhenReady&&stopped[policy.primary]===undefined)active=policy.primary;
+  if(stopped[active]!==undefined && policy.autoSwitch)active=agents.find(id=>stopped[id]===undefined)??active;
+  return {active,stopped,paused:stopped[active]!==undefined};
+}
 export function quotaDecision(policy,current,report,tried = [],now=Date.now()) {
   if (report?.kind === 'exhausted' || blocked(policy,current,report,now)) {
     const next = policy.autoSwitch && [policy.primary,...policy.fallbacks].find(id=>id!==current&&!tried.includes(id));

@@ -5,6 +5,12 @@ import {oneBotView} from './onebot-view.mjs';
 import {localServiceController} from './managed-local.mjs';
 const exec=promisify(execFile),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export const SERVICE_ACTIONS=Object.freeze(['start-all','start-dsh','stop-dsh','restart-dsh','start-napcat','start-voice','restart-voice','stop-voice']);
+export function localWakePlan(host=paths){
+ if(!host.managed)return {actions:[],voice:[]};
+ if(!host.standalone)return {actions:['start-napcat','start-voice','start-dsh'],voice:['tts','asr']};
+ const voice=['tts','asr'].filter(id=>host.commands[id]);
+ return {actions:['start-dsh',...(host.commands.qq?['start-napcat']:[]),...(voice.length?['start-voice']:[])],voice};
+}
 export async function ps(action){
  if(!paths.managed)throw Error('未配置受管本机服务');
  const{stdout}=await exec('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',paths.serviceScript,'-Action',action],{windowsHide:true,timeout:25000,maxBuffer:262144});
@@ -16,7 +22,7 @@ const listening=port=>new Promise(resolve=>{const s=net.connect({port,host:'127.
 export class Services{
  constructor({seedReadiness=new SeedReadiness(),command,now=Date.now,delay=sleep,probeHttp=probe,probeTcp=listening,connection=()=>oneBotView(paths.admin).connection}={}){
   this.local=paths.standalone&&!command?localServiceController(paths):null;
-  this.voiceServices=paths.standalone?['tts','asr'].filter(name=>paths.commands[name]):['tts','asr'];
+  this.wakePlan=localWakePlan();this.voiceServices=this.wakePlan.voice;
   this.seedReadiness=seedReadiness;this.command=command??this.local?.command??ps;this.now=now;this.delay=delay;this.probeHttp=probeHttp;this.probeTcp=probeTcp;this.connection=connection;this.job=null;this.history=[];this.cache=null;this.pending=null;this.nativeCache=null;this.nativePending=null;this.seedPending=null;this.managed=false;this.voiceDesired=true;this.fails=0;this.recoveries=[];
  }
  dispose(){return this.local?.dispose();}
@@ -58,8 +64,8 @@ export class Services{
    void this.prepareSinging();
   }
   if(action==='start-all'){
-   this.managed=true;this.voiceDesired=true;job.stage='分别启动聊天、QQ 客户端和语音；文字聊天无需等语音加载';
-   const actions=paths.standalone?['start-dsh',...(paths.commands.qq?['start-napcat']:[]),...(this.voiceServices.length?['start-voice']:[])]:['start-napcat','start-voice','start-dsh'];
+   this.managed=true;this.voiceDesired=true;job.stage='正在唤醒已配置的本机服务';
+   const actions=this.wakePlan.actions;
    const extra = Promise.resolve().then(()=>this.wakeExternalAgent?.()).catch(()=> '外部 Agent 启动器未能启动，请检查「Agent 与额度」中的路径。');
    const [results,external] = await Promise.all([Promise.allSettled(actions.map(action=>Promise.resolve().then(()=>this.command(action)))),extra]);
    if(external)this.event(external,external.includes('未能')?'warning':'info');

@@ -66,10 +66,11 @@ export function installedConsoleHost({deployment, root, admin, input, canonical}
     if (Array.isArray(env) || typeof env !== 'object' || Object.entries(env).some(([key,value]) =>
       !/^[A-Z_][A-Z0-9_]{0,40}$/i.test(key) || reserved.includes(key.toUpperCase()) ||
       typeof value !== 'string' || value.length > 4096 || /[\0\r\n]/.test(value))) throw Error('无效的服务环境字段');
-    if (entry.health) endpoints[name] = localHealth(entry.health);
-    if (name !== 'qq' && !endpoints[name]) throw Error('语音服务须提供本机健康地址');
-    commands[name] = {executable, args:entry.args ?? [], cwd, env,
-      port:endpoints[name] ? Number(new URL(endpoints[name]).port) : undefined};
+    const health=entry.health?localHealth(entry.health):null;
+    if (name !== 'qq' && !health) throw Error('语音服务须提供本机健康地址');
+    const port=health?Number(new URL(health).port):undefined;
+    if (health) endpoints[name]=name==='qq'?port:health;
+    commands[name] = {executable, args:entry.args ?? [], cwd, env, port};
   }
   const art = {};
   keys(config.art ?? {}, ['background','profile'], '无效的本机外观字段');

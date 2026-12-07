@@ -6,9 +6,9 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.36-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.36-preview.1/SHA256SUMS.txt)　·　[1.70.36 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.36-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.37-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.37-preview.1/SHA256SUMS.txt)　·　[1.70.37 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.37-preview.1)
 
-**[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**
+**[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**　｜　**[用氢聊天与查看额度](docs/EXTERNAL_AGENTS.md)**
 
 ## 我需要装什么？
 
@@ -16,10 +16,11 @@ Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识�
 | --- | --- |
 | **逛控制台** | Windows、Node.js 22（含 npm）、浏览器。初始化时填本人和角色两个不同的 QQ 号，就能在本机逛界面、问向导。免登录 QQ，免配模型。 |
 | **QQ 文字** | 在上面基础上，按手册安装 DeepSeek Harness（DSH，配套版本 0.2.1-rc.2），授权自己的模型服务。可在全局设置分别选择 QQ 聊天和后台整理使用的模型。用 NapCatQQ 等支持 OneBot 11 正向 WebSocket 的工具登录角色号。 |
+| **用订阅里的氢回私聊** | 保留 DSH 和 QQ 连接，另接已登录的官方 Antigravity CLI。用同一个 CLI 就能查看五小时和周额度。只用 DSH 的朋友可跳过。[CLI 安装与登录](https://antigravity.google/docs/cli/tutorial/) |
 | **聊天语音** | 在文字聊天基础上任选 **GPT-SoVITS 或 CosyVoice 3**，备好对应的运行环境、模型权重和有权使用的参考录音。QQ 连接工具需支持发送语音。 |
 | **角色翻唱** | 歌声另用 **Seed-VC V1**、配套 Python 和歌声权重，需要导唱与音色参考。想直接拿成品歌曲点唱，还要 FFmpeg、FFprobe 和 GPT-SoVITS 的人声分离环境与模型。 |
 
-只打算打字，装到第二行就可以开聊。想找各工具的下载地址，或让角色也能听懂你发来的语音，按需查这里。[依赖、录音和模型说明](docs/DEPENDENCIES.md)
+用 DSH 打字，准备好前两行就可以开聊。想找各工具的下载地址，或让角色也能听懂你发来的语音，按需查这里。[依赖、录音和模型说明](docs/DEPENDENCIES.md)
 
 ## 她有自己的一天
 
@@ -56,13 +57,21 @@ $env:SOCIAL_CONSOLE_DEPLOYMENT = ($result | ConvertFrom-Json).deployment
 node .\console\server.mjs
 ```
 
-先点右下角向导，问她 **「能让她有点自己的看法吗？」**，跟着按钮去看「角色与称呼」里的原开关。也可以先改个名字，点「保存身份与称呼」，看看控制台怎样称呼你的伙伴。[向导还能回答什么](docs/CONSOLE_GUIDE_KNOWLEDGE.md)
+打开「今日总览」，先看谁负责 QQ 私聊，再看「一键唤醒」会打开哪些服务。想改回复者、启动器或语音，首页每个入口下方都写着该点哪个确认按钮。点顶栏的「使用向导」，问她 **「能让她有点自己的看法吗？」**，跟着按钮去看「角色与称呼」里的原开关。也可以先改个名字，点「保存身份与称呼」，看看控制台怎样称呼你的伙伴。[向导还能回答什么](docs/CONSOLE_GUIDE_KNOWLEDGE.md)
+
+![今日总览显示 DSH 负责日常聊天，本次唤醒将启动 QQ 宿主与本机 QQ 客户端](screenshots/console.png)
 
 ## 接入我的 QQ
 
 1. **先把角色跑起来。** 完成[控制台路线](#先逛控制台)的前两步。如果正在逛控制台，在原窗口按 Ctrl+C 停下它。按手册第 3 节安装并启动 DSH，授权自己的模型服务，再用第二个窗口打开控制台。[启动角色和控制台](docs/USER_GUIDE.md#3-启动-dsh-与控制台)
 2. **让两个 QQ 号见面。** 在 NapCatQQ 等连接工具登录角色号，打开 OneBot 11 正向 WebSocket，记下地址与访问令牌。在控制台 **「服务与诊断」** 填入同一地址和令牌，启用并点 **「保存连接」**。[NapCatQQ](https://github.com/NapNeko/NapCatQQ) · [QQ 接入步骤](docs/USER_GUIDE.md#4-让角色接入-qq)
 3. **打声招呼。** 看到 **「已连接并确认 QQ 身份」**，核对下面的号码是角色号，就用自己的 QQ 发一句「以后叫我小满吧」。初装只放行你自己的私聊。想换一种相处方式，可以编辑安装时数据目录里的 `persona/ROLE_CARD.md`，写进你喜欢的人设。[角色卡的位置](docs/USER_GUIDE.md#2-初始化自己的角色)
+
+### 想让氢回私聊，额度用完怎么办？
+
+只用 DSH 可以直接开聊。也用 Antigravity 订阅的话，先在「Agent 与额度」选已登录的官方 CLI，点「刷新额度」核对五小时和本周两个余额。开启后台监测并确认后，控制台服务会定时查询，关掉浏览器也能继续。
+
+你可以让额度到线后暂停，也可以为指定的文字私聊选择 DSH 接着回。愿意用 DSH 时，先在「QQ 私聊回复者」确认这段会话，在下方选额度到线时怎么处理、恢复后要不要切回来，再点「确认私聊额度策略」。回「今日总览」可以看到谁会回下一条。[连接、额度监测与自动切换](docs/EXTERNAL_AGENTS.md)
 
 ## 熟了以后，还能一起做什么？
 

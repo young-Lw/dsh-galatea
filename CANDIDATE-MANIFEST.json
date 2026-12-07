@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.36",
+  "packageVersion": "1.70.37",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "7dba7d9aabe392da6891498fde8b33415cade6fa15dc09e1f5ab452e7fbef4ab",
-      "bytes": 10322
+      "sha256": "2c52727e6e825f28d5c26be3d946aa91cb95b3cc736aaab138b0ce29901c8dde",
+      "bytes": 11714
     },
     {
       "path": "config/asr.example.json",
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "0f543e9a595f1bdb583723e818ffe6e137e5d6daafe13e4c0ee93ddfeed75fa5",
+      "sha256": "9efa0667f84a3805d721259617f6955970ee603e147d7ef927118c6d92c112af",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "e4daeef5b1b17f4626cf6be6cb38c3e05927127c4935204b57e4bf34adc6815b",
+      "sha256": "0b3ca4f81fa3e1db6f3abfcd9a92e4ef440c791726d855635461dccf69a71d64",
       "bytes": 162
     },
     {
@@ -66,13 +66,13 @@
     },
     {
       "path": "console/agent-bridge.mjs",
-      "sha256": "040522efdb2d6c668017ddbcf4d606164c3beb56a0ee0a02483e42d4120b3105",
-      "bytes": 15225
+      "sha256": "92742acc0e35836d38e08988a22775012a67c4276c7ed127aaf4e9a66a302bea",
+      "bytes": 19569
     },
     {
       "path": "console/antigravity-quota.mjs",
-      "sha256": "5fba0cd7400803ba71325c525a0b2d36608712e17a886247f92d8fdaac5096a4",
-      "bytes": 2274
+      "sha256": "66c7dc5b3d04b6204f99bcd4a1277599b2be9f697a16e91f6b6400c00bbc6c60",
+      "bytes": 6612
     },
     {
       "path": "console/assets/bundled-companion/atlas.png",
@@ -206,8 +206,8 @@
     },
     {
       "path": "console/managed-local.mjs",
-      "sha256": "ac84f7b09237887279189d2ede994dd39caaeec1eb2b927a5f244cf2fb692b16",
-      "bytes": 8486
+      "sha256": "f9f2e968b72317bace4e0861e9af83eeb1d84e9f7339050f7345790271dcff79",
+      "bytes": 8517
     },
     {
       "path": "console/music-accounts-qq-requirements.txt",
@@ -286,8 +286,8 @@
     },
     {
       "path": "console/public/app.js",
-      "sha256": "d6d4e32c4f218a9dc406235fe28a379744562d6d1f4f498fc7792b0456299cd6",
-      "bytes": 12827
+      "sha256": "23d08def4b5d344bec19ab77eb5048fad4e69476b9def17b6e92d241ad53d792",
+      "bytes": 16065
     },
     {
       "path": "console/public/companion-guide.css",
@@ -296,8 +296,8 @@
     },
     {
       "path": "console/public/companion-guide.js",
-      "sha256": "e3e8513c152ed919571a0709c21e14144bed5c6d4bcd1c68fc289fed42467dcf",
-      "bytes": 28143
+      "sha256": "54a362a4e0c6fe10ef3718930dc4750fea3934e51630f883d9df2b603affcb78",
+      "bytes": 28144
     },
     {
       "path": "console/public/companion-idle.js",
@@ -306,8 +306,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "dbd082b564788291af34ba8d6d7eed4e70e06306ea4ef61429d46589858dfada",
-      "bytes": 79142
+      "sha256": "9413db48a40ea2c7f7eb4870bdfc3115c196cc61c9e0c8d32beb4b0a6a3538cc",
+      "bytes": 83235
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -371,8 +371,8 @@
     },
     {
       "path": "console/public/external-agent.js",
-      "sha256": "719326000bf0f470336039c659e9c50d7f0bac85910b7f4891bcde924d6d1be8",
-      "bytes": 14712
+      "sha256": "de8c8f4c64048c40f4c5698630f62e044a6cfe17d9e6d0fef6d34b0f12b888e8",
+      "bytes": 20227
     },
     {
       "path": "console/public/global-settings.js",
@@ -396,8 +396,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "9cc1183a9de74a42d10e2499562b82920172066ab927e8e8036c80d2012cfcd6",
-      "bytes": 96547
+      "sha256": "a39ea4e4ae4cb104016812d8fdc4e8f4419856eb0fb03c751d4df1e005fbb93a",
+      "bytes": 99514
     },
     {
       "path": "console/public/jukebox.css",
@@ -486,8 +486,8 @@
     },
     {
       "path": "console/public/styles.css",
-      "sha256": "9413e434d56a63fa20d3bb61469ffa0adbcbbc2882001b8ec06a961148ee60bb",
-      "bytes": 35939
+      "sha256": "38f6d98fdf6a96f59452c60b67b4fd779bf32da024498a6e2d3131137ed3c7fe",
+      "bytes": 41122
     },
     {
       "path": "console/public/video.css",
@@ -551,13 +551,13 @@
     },
     {
       "path": "console/server.mjs",
-      "sha256": "c8b6ecac822d540c181a119da8337b986f6f0467bec108f0efce59b624eb71f0",
-      "bytes": 32345
+      "sha256": "41658e59bcc7848432303857662c7fe3a1167f7cfbf6d6be57c0fe2faeb859ef",
+      "bytes": 32859
     },
     {
       "path": "console/services.mjs",
-      "sha256": "22227ac4c1042c612be578f1ec505e2a8429508743453f68a031417a542034bf",
-      "bytes": 9404
+      "sha256": "4460169ed37f760318d50b8c3c7c296da947f50bfef7bacfde537a0524f8d950",
+      "bytes": 9558
     },
     {
       "path": "console/song-length.mjs",
@@ -611,8 +611,8 @@
     },
     {
       "path": "docs/COMPANION_APPEARANCE.md",
-      "sha256": "baa17c5247d3bdc88638a8859e528371338adf125732a4cad6dfb85e6a646de8",
-      "bytes": 3891
+      "sha256": "84140c3dacedabc331752e14706fba0e1c2580165191b3483c861cc970b9c405",
+      "bytes": 3909
     },
     {
       "path": "docs/COMPANION_LEARNING_PLAN.md",
@@ -621,13 +621,13 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "215981cabf6fa191936ba70db8ff2e26cc4fe060ca63e550f996ff384315f24e",
-      "bytes": 101211
+      "sha256": "0d1f26dd397a4f4d38218bf5fb89caf9b553ee5a975460c0399c99f0f4dff47a",
+      "bytes": 104469
     },
     {
       "path": "docs/DEPENDENCIES.md",
-      "sha256": "97db8c8aad2cd7b7ef8b90c176941f89c2a99a753376b47191c3e5c85d843ffb",
-      "bytes": 9926
+      "sha256": "b0ee321b7163b4cacc5c9d45ca18339eac26920c18356ab1233b143864442a62",
+      "bytes": 10343
     },
     {
       "path": "docs/EVENT_NOTICE_REGRESSION.md",
@@ -636,8 +636,8 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "bb77458c507a894c32976279ebfcc0461b8ae448e54a2f5f1246ebc00ef8fdec",
-      "bytes": 9085
+      "sha256": "6936f92b4ed610fac91cd06c2cb6d25988908aa6a8807b44041c4dce37c348a0",
+      "bytes": 11039
     },
     {
       "path": "docs/PLANNER_OCCURRENCES.md",
@@ -651,8 +651,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "c2fcc1cfa53b39f4741c4ed7c351e72bbc707a97cb623109516b612e60ff9ac1",
-      "bytes": 17227
+      "sha256": "5d87c94f68849caeed7eeee55d11fa18424846efb97dc5016a199637fe072af4",
+      "bytes": 18089
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -801,7 +801,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/acp-session.mjs",
-      "sha256": "3746faabfdbc579799c6f0e47b7a201f90f0e5eface1089f09be3a6b3be6f5df",
+      "sha256": "8e725125eabf9641f8aa942dc5f4d6e32fbf42d661ffaaa4956e7548a551baee",
       "bytes": 5788
     },
     {
@@ -816,8 +816,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/agent-routing.mjs",
-      "sha256": "1c0ef37942b448253fe470f210d4acf81a17de9a2caf3bad23e2803404ca022c",
-      "bytes": 3902
+      "sha256": "4e60975d30be521cfda472174969a1915424a243b75fe21dd1b86d60d8f9a512",
+      "bytes": 5212
     },
     {
       "path": "packages/dsh-social-runtime/agreements.mjs",
@@ -1196,8 +1196,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/manual-handoff.mjs",
-      "sha256": "74febd67f887e748d0ac1ce39a194dd7c0baef4b29c2b78c1704e12866bcbb39",
-      "bytes": 10040
+      "sha256": "23c7fbc468149742a25bac2d74aa09378bebf2d45b7bdf6060b1fe40ce961c30",
+      "bytes": 13758
     },
     {
       "path": "packages/dsh-social-runtime/media-lookup-offer.mjs",
@@ -1316,7 +1316,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "5e01d6789d60da02d3e2eac6464264e91a33a9b0f39ebbae7c21bdae4f1c16d0",
+      "sha256": "51e2624038c48f3bb1d1eb4264d6e9f05d31e78e7dd62b32cd23f6ccf7532c71",
       "bytes": 4953
     },
     {
@@ -1621,8 +1621,8 @@
     },
     {
       "path": "screenshots/console.png",
-      "sha256": "b6ba6176c1c10937127d8a211ceff55c372809ed818b118bb7fd550827b530b6",
-      "bytes": 354873
+      "sha256": "bc762f975725f3250332052dfc9e463738f9321a527fbdcae6476f1788a6b309",
+      "bytes": 459099
     },
     {
       "path": "screenshots/galatea-cover.png",
