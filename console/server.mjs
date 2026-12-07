@@ -189,7 +189,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
     }
     const input=JSON.parse((body+decoder.end())||'{}');
     if(agentRoute){
-     if(!managed&&!['save','policy','preferences','rehearse'].includes(input?.action))return json(503,{error:'请在已初始化的受管控制台检查外部 Agent'});
+     if(!managed&&!['save','policy','preferences','rehearse','global-routing'].includes(input?.action))return json(503,{error:'请在已初始化的受管控制台检查外部 Agent'});
      return json(200,await externalAgent.command(input));
     }
     if(guideRoute){

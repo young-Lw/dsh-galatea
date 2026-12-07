@@ -39,6 +39,7 @@ function renderHome(data,services){
  const model=data.runtime?.model?.model;
  let scope='请刷新或检查 Agent 设置。';
  if(reply?.scope==='all')scope='日常私聊和群聊'+(model&&services.dsh.ready?' · '+model:'');
+ if(reply?.scope==='global')scope='全局文字回复。收到获准接话的私聊或群消息时，按最新额度决定是否换人或暂停。'+(reply.suspendedPrivate?'原有的单个私聊设置已暂存。':'');
  if(reply?.scope==='owner')scope='你的下一条文字私聊。其他会话沿用 DSH。';
  if(reply?.scope==='selected')scope='尾号 '+reply.peerTail+' 的下一条文字私聊。其他会话沿用 DSH。';
  if(reply?.paused)scope=names[reply.agent]+' 已到额度限制。'+scope;

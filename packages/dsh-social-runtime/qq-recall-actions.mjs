@@ -70,11 +70,11 @@ export function hasRecalledInput(turn, id) {
 
 // Rebuild before dispatch. A legacy merged job has no per-message media map,
 // so omit its attachments when any source was withdrawn.
-export function retainQQInputs(job, excluded, cfg, now = Date.now()) {
+export function retainQQInputs(job, excluded, cfg, now = Date.now(), {preserveQuotes = false} = {}) {
   const keep = row => !excluded.has(String(row?.messageId));
   const incoming = job.sources ?? (job.source ? [job.source] : []);
   const kept = incoming.filter(keep);
-  const lostQuote = row => excluded.has(row?.replyToMessageId);
+  const lostQuote = row => !preserveQuotes && excluded.has(row?.replyToMessageId);
   if (kept.length === incoming.length && !kept.some(lostQuote)) return true;
   if (!kept.length) return false;
   if (job.packets) {

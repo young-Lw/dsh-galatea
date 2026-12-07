@@ -87,8 +87,8 @@
       const next=await api(requestOfficial?{action:'refresh-antigravity-quota'}:undefined);
       if(id!==refreshId)return;
       if(!state){initialize(next);return;}
-      state.quota=next.quota;state.handoff=next.handoff;state.monitor=next.monitor;
-      showQuota();showManual(next.handoff);
+      state.quota=next.quota;state.handoff=next.handoff;state.monitor=next.monitor;state.globalRouting=next.globalRouting;
+      showQuota();showGlobal();showManual(next.handoff);
       say(quotaStatus,requestOfficial?'已完成本次 Antigravity 官方额度查询。':'');
     }catch(error){
       if(id!==refreshId)return;
@@ -106,6 +106,53 @@
   });
   setInterval(()=>{if(state&&document.getElementById('view-agents').classList.contains('active')&&!document.hidden)void refreshQuota();},30000);
 
+  const globalFields=find('[data-global-fields]'),globalPrimary=find('#external-global-primary'),globalMode=find('#external-global-mode');
+  const globalReturn=find('#external-global-return'),globalFeedback=find('[data-global-feedback]');
+  const qqAgentName=id=>id==='antigravity'?'氢':'DSH';
+  let globalDraft=false,globalSaving=false,globalRevision=null;
+  function showGlobal(){
+    const current=state.globalRouting||{enabled:false},legacy=state.handoff?.agent&&state.handoff.agent!=='off';
+    if(!globalDraft&&!globalSaving){
+      globalRevision=current.revision??null;
+      globalPrimary.value=current.enabled?current.primary:'off';
+      globalMode.value=current.autoSwitch?'switch':'pause';
+      globalReturn.checked=current.enabled&&current.autoSwitch?current.returnWhenReady:true;
+    }
+    const chosen=globalPrimary.value,on=chosen!=='off',switching=on&&globalMode.value==='switch';
+    const active=current.activeAgent||current.primary;
+    const brief=current.enabled?'全局首选 '+qqAgentName(current.primary)+'。'+(current.routePaused?'当前记录为额度暂停。':'当前选择 '+qqAgentName(active)+'。')+'来信时按最新额度决定。':
+      '正在沿用原有聊天方式。'+(legacy?'已有单个私聊选择，其他会话由 DSH 回复。':'日常 QQ 由 DSH 回复。');
+    say(find('[data-global-current]'),brief);
+    globalFields.disabled=globalSaving;
+    find('[data-global-routing-fields]').hidden=!on;
+    find('[data-global-return-row]').hidden=!switching;
+    const backup=find('[data-global-backup]');
+    backup.hidden=!switching;say(backup,switching?(chosen==='antigravity'?'备用 DSH 会使用其已配置模型的额度。':'备用氢会使用 Antigravity 已登录账号的额度。'):'');
+    const scope=on?'适用于获准的普通私聊文字，以及达到原有接话条件的群聊文字。'+(legacy?'现有的单个私聊设置将暂存。':''):
+      (legacy?'沿用已保存的单个私聊设置，其他会话由 DSH 回复。':'日常私聊、群聊沿用 DSH。');
+    say(find('[data-global-scope]'),scope);
+    const permission=find('[data-global-authorization]'),external=on&&(chosen==='antigravity'||switching);
+    permission.hidden=!external;
+    find('[data-global-connection]').hidden=!external;
+    say(permission,external?'确认后，当氢接话时，当前文字和本会话中近期已送达的对话会交给 Antigravity。私人角色卡、其他会话和附件不随全局设置发送。':'');
+  }
+  for(const control of [globalPrimary,globalMode,globalReturn])control.addEventListener('change',()=>{
+    globalDraft=true;showGlobal();say(globalFeedback,'尚未保存。');
+  });
+  find('#external-global-save').addEventListener('click',async()=>{
+    const primary=globalPrimary.value,enabled=primary!=='off',autoSwitch=globalMode.value==='switch';
+    const routing=enabled?{enabled,primary,autoSwitch,fallbacks:autoSwitch?[primary==='dsh'?'antigravity':'dsh']:[],returnWhenReady:autoSwitch&&globalReturn.checked}:{enabled:false};
+    globalSaving=true;globalFields.disabled=true;
+    try{
+      state.globalRouting=await api({action:'global-routing',routing,expectedRevision:globalRevision});
+      refreshId++;
+      globalDraft=false;say(globalFeedback,enabled?'已保存。下一条符合条件的 QQ 文字会使用这套设置。':'已恢复原有聊天方式。');
+      if(!enabled&&state.handoff?.taskId)void loadItems(state.handoff.taskId).catch(e=>say(manualFeedback,e.message));
+      void poll();
+    }catch(error){say(globalFeedback,'未保存。'+error.message);}
+    finally{globalSaving=false;showGlobal();showManual(state.handoff);}
+  });
+
   const manualFields=find('[data-manual-fields]'),manual=find('#external-manual-agent'),apply=find('#external-manual-save');
   const peer=find('#external-manual-peer'),item=find('#external-planner-item'),manualFeedback=find('[data-manual-feedback]');
   const liveMode=find('#external-live-mode'),liveRecover=find('#external-live-recover'),liveFields=find('[data-live-fields]'),liveFeedback=find('[data-live-status]');
@@ -116,7 +163,7 @@
     find('[data-live-recover-row]').hidden=!switching;
     say(find('[data-live-scope]'),active?'这个私聊的首选是'+first+'。'+(switching?'达到额度限制后改由'+backup+'回复。':'达到额度限制后暂停。'):'先选择 DSH 或氢并确认私聊回复者。');
     if(active&&switching)say(find('[data-live-scope]'),'本私聊的首选是'+first+'。达到限制后，'+backup+'会接到当前来信、最近八轮已送达文字，以及你已为此私聊选中的手账和对应公开卡。');
-    liveFields.disabled=!active||liveSaving;
+    liveFields.disabled=!active||liveSaving||state.globalRouting?.enabled===true;
   }
   function showLive(h){
     if(liveRun!==h?.run||liveRevision!==h?.routing?.revision){
@@ -140,11 +187,14 @@
     finally{liveSaving=false;liveHint();}
   });
   const clearItems=()=>item.replaceChildren(new Option('只共享文字',''));
-  let itemRequest=0;
+  let itemRequest=0,manualSaving=false;
   function showManual(h){
     const names={off:'日常聊天',dsh:'DSH',antigravity:'氢'},last=h?.latest;
     const status={ready:'已保存手账，等候送达',generating:'正在写回复',sending:'正在发送',delivered:'已送达',unconfirmed:'送达待核',cancelled:'已取消',failed:'本轮失败','text-only':'仅支持文字',auth:'需要登录',quota:'额度已用完',timeout:'已超时','model-unavailable':'模型不可用','quota-reserve':'已到额度保留线'};
-    say(find('[data-manual-status]'),(h?.routePaused?'此私聊已因额度暂停。':'当前使用'+names[h?.activeAgent||h?.agent||'off']+'。')+(last?'上次由'+names[last.agent]+'回复，'+(status[last.status]||'待核')+(last.receipt?'，QQ 消息号 '+last.receipt:'')+'。':''));
+    const global=state.globalRouting?.enabled===true;
+    manualFields.disabled=global||manualSaving;
+    const saved=global?'全局设置正在生效。选「沿用原有聊天方式」并确认后，可使用这里的设置。':h?.routePaused?'此私聊已因额度暂停。':'当前使用'+names[h?.activeAgent||h?.agent||'off']+'。';
+    say(find('[data-manual-status]'),saved+(last?'上次由'+names[last.agent]+'回复，'+(status[last.status]||'待核')+(last.receipt?'，QQ 消息号 '+last.receipt:'')+'。':''));
     showLive(h);
   }
   const manualEdited=()=>say(manualFeedback,'尚未应用到 QQ 私聊。');
@@ -160,12 +210,12 @@
   }
   find('#external-planner-load').addEventListener('click',()=>loadItems(item.value).catch(e=>say(manualFeedback,e.message)));
   apply.addEventListener('click',async()=>{
-    manualFields.disabled=true;
+    manualSaving=true;manualFields.disabled=true;
     try{
       state.handoff=await api({action:'manual',agent:manual.value,peerQQ:peer.value.trim(),taskId:item.value});
       showManual(state.handoff);say(manualFeedback,'已应用，从下一条文字私聊开始。');
     }catch(error){say(manualFeedback,'未能应用。'+error.message);}
-    finally{manualFields.disabled=false;}
+    finally{manualSaving=false;manualFields.disabled=state.globalRouting?.enabled===true;}
   });
 
   const routing=find('[data-routing]'),policyStatus=find('[data-routing-result]'),preview=find('[data-preview-result]');
@@ -298,22 +348,24 @@
     state=next;
     options(field('agent'),state.agents);field('agent').value=state.selected;
     options(field('quotaAgent'),available());field('quotaAgent').value=state.preferences.primary||'dsh';
-    field('quotaAgent').disabled=false;showQuota();showChoice();loadPolicy();
+    field('quotaAgent').disabled=false;showQuota();showChoice();loadPolicy();showGlobal();
     manual.value=state.handoff?.agent||'off';peer.value=state.handoff?.peerQQ||'';
-    showManual(state.handoff);if(state.handoff?.taskId)void loadItems(state.handoff.taskId).catch(e=>say(manualFeedback,e.message));
+    showManual(state.handoff);if(!state.globalRouting?.enabled&&state.handoff?.taskId)void loadItems(state.handoff.taskId).catch(e=>say(manualFeedback,e.message));
     say(find('[data-agent-question]'),state.sample);
-    connection.disabled=false;manualFields.disabled=false;apply.disabled=false;
+    connection.disabled=false;apply.disabled=false;
   }
   function load(){
     if(!state&&!loading)loading=api().then(initialize).catch(error=>say(quotaStatus,'设置读取失败。'+error.message)).finally(()=>{loading=false;});
     return loading;
   }
+  window.agentConnections={ready:load};
   document.addEventListener('click',async event=>{
     const link=event.target.closest('[data-home-agent-target]');
     if(!link)return;
     go('agents');
     await load();
     if(!state||!document.getElementById('view-agents').classList.contains('active'))return;
+    if(link.dataset.connectionAgent){field('agent').value=link.dataset.connectionAgent;showChoice();}
     focusConsoleControl(document.getElementById(link.dataset.homeAgentTarget));
   });
   document.addEventListener('social-view-changed',({detail})=>{if(detail==='agents')void load();});
