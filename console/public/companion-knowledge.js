@@ -19,15 +19,21 @@
   const entries = [
     card({
       id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'agents',pageTitle:'Agent 与额度',scope:'本机个人试用',
-      aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径','额度用完能不切换吗'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen','接班演练'],
-      controls:{choice:id('external-agent-choice','外部 Agent'),save:id('external-agent-save','保存 Agent 设置'),check:id('external-agent-check','检查 ACP 连接'),sample:id('external-agent-sample','发送虚构来信')},landing:'choice',
+      aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen'],
+      controls:{choice:id('external-agent-choice','外部 Agent'),save:id('external-agent-save','确认连接设置'),check:id('external-agent-check','检查连接'),sample:id('external-agent-sample','发送示例消息')},landing:'choice',
       explanation:'选好{choice}，填写 ACP 程序和桌面启动器。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点击{save}，核对将一起打开的 Agent 名单。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，私聊回复者可另选。'
     }),
     card({
       id:'manual-agent',question:'怎么让氢和 DSH 在同一个 QQ 私聊接班？',title:'切换本人私聊的下轮回复者',page:'agents',pageTitle:'Agent 与额度',scope:'本人 QQ 私聊',
       aliases:['氢用哪个工作目录','怎么切回 DSH 看颜色','怎么看换 Agent 的 QQ 回执'],searchTerms:['手动接班','回复者','私聊','工作目录','消息号'],
-      controls:{choice:id('external-manual-agent','下轮回复者'),save:id('external-manual-save','应用到本人私聊')},landing:'choice',
-      explanation:'在{choice}选 DSH 或氢，点击{save}。',steps:['在原 QQ 私聊发纯文字，等答复送达后再切换。','在控件下查看实际回复者和 QQ 消息号。','选结束接班并应用，回到日常聊天。'],note:'选择一个单次安排，两边就用同一张公开测试卡，可在 QQ 按事项名改时间。额度状态栏可稍后再接。'
+      controls:{choice:id('external-manual-agent','下轮回复者'),save:id('external-manual-save','确认私聊回复者')},landing:'choice',
+      explanation:'在{choice}选 DSH 或氢，点击{save}。',steps:['在原 QQ 私聊发纯文字，等答复送达后再切换。','在卡片顶部查看实际回复者和 QQ 消息号。','选「沿用日常聊天」并确认，可回到平时的聊天。'],note:'选择一个单次安排，两边就用同一张公开测试卡，可在 QQ 按事项名改时间。额度状态栏可稍后再接。'
+    }),
+    card({
+      id:'agent-quota-preferences',question:'怎么保存首选 Agent 和低额度提醒？',title:'设置额度提醒和保留量',page:'agents',pageTitle:'Agent 与额度',scope:'本机控制台',
+      aliases:['剩余额度提醒在哪里确认','怎么给氢留一点额度','额度用完能不切换吗','首选 Agent 改完怎么确认'],searchTerms:['额度','首选','确认保存','低余额','10%','保留量','自动切换'],
+      controls:{primary:id('external-agent-primary','首选 Agent'),warn:id('external-agent-warn-low','剩余 10% 时在本页提醒我'),save:id('external-agent-policy','确认保存额度设置')},landing:'primary',
+      explanation:'选好{primary}，按需勾选{warn}并点{save}。',steps:['需要给 Agent 留一点额度时，选择保留方式并填写数值。','保存后，有效百分比降至 10% 或更低时，本页顶部会显示提醒。','要立刻换 QQ 回复者，在「QQ 私聊回复者」中另行选择并确认。'],note:'自动换用备用 Agent 目前可查看示例结果。氢的 QQ 文字回复和外部 Agent 的示例试答已使用保存的保留量。'
     }),
     card({
       id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
@@ -343,7 +349,7 @@
       privacy:'向导在本页用鼠标相对形象的位置计算眼睛的方向。移动轨迹只用于当前动画，既不会保存，也不会发到 QQ 群或交给模型。',
       controls:{mode:{...id('companion-skin-mode','向导外观'),options:{book:'书签伙伴',static:'静态书签',private:'本机角色'}}}, landing:'mode',
       steps:['在「控制台外观」找到{mode}。有角色美术时可选「本机角色」，也可以选「书签伙伴」。选「静态书签」可关闭指针跟随。系统开启减少动态效果后，本机角色用原画显示。'],
-      explanation:'带角色美术的安装包会在首次打开时显示动态人物，书签版默认显示书签伙伴。选「本机角色」会优先显示这台电脑单独安装的外观。动画由浏览器绘制，无法启用 WebGL 时显示角色原画。选好后立即生效，这个浏览器会记住选择。每种外观都能用鼠标或键盘打开问答、跳转到设置。',
+      explanation:'带角色美术的安装包会在首次打开时显示动态人物，书签版默认显示书签伙伴。选「本机角色」会优先显示这台电脑单独安装的外观。动画由浏览器绘制，无法启用 WebGL 时显示角色原画。选好后立即生效，这个浏览器会记住选择。在「声音实验室」和「Agent 与额度」页，从顶栏点「使用向导」。每种外观都能用鼠标或键盘打开问答、跳转到设置。',
       note:'跟随只在前台使用鼠标并靠近向导时启动。若双眼没动，检查是否选了静态书签、系统是否开启减少动态效果，以及是否有对话框挡住控制台。',
     }),
     card({
@@ -626,5 +632,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:55, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:56, entries, settings, get, search, rank});
 })();
