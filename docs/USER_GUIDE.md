@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.39**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.40**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -12,8 +12,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.39
-Set-Location .\Galatea-1.70.39
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.40
+Set-Location .\Galatea-1.70.40
 ```
 
 ## 2. 初始化自己的角色
@@ -116,6 +116,12 @@ node .\console\server.mjs
 向导输入“开启陪读”可定位选页共享开关。其他设置的详细操作卡可直接在解压目录阅读。[控制台向导完整手册](CONSOLE_GUIDE_KNOWLEDGE.md)
 
 在「Agent 与额度」可以连接官方 CLI、选择桌面启动器，或在「本人 QQ 私聊 · 手动文字接班」让 DSH 和氢接着聊。下一轮回复者、实际答复者和 QQ 消息号都在这里看。[设置步骤与接班计划](EXTERNAL_AGENTS.md)
+
+### 查看角色的日常和调整聊天频率
+
+「生活与心情」里的作息、近期生活和长期经历都可以点整行展开。改过生活开关后，点页面底部的「保存设置」。「主动与群聊」打开后先选一个现有私聊或群，点「每天」或「每周」，填写平均机会数，再点「保存这个对象」。按钮旁会显示是否保存成功；同页的好友转达回执可直接看到。
+
+这两页收起问答时，角色停在侧栏，可随时点她提问。先前拖动过角色时会沿用你放的位置。
 
 ## 6. 升级或回退
 

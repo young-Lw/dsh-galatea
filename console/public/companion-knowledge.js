@@ -205,12 +205,12 @@
       page:'personality', pageTitle:'主动与群聊', scope:'选定的会话',
       controls:{
         who:id('target-select','选择已有群聊或私聊'), allow:id('target-proactive','允许对这个对象主动开口'),
-        period:{...id('target-unit','平均周期'),options:{day:'每天',week:'每周'}},
+        period:id('target-unit','平均周期'),
         count:id('target-mean','平均机会数'), save:id('target-save','保存这个对象'),
       }, landing:'who',
       steps:[
         '在{who}里选中要调整的私聊或群，打开{allow}。',
-        '先看{period}是每天还是每周。在同一周期内调高{count}，再点{save}。',
+        '在{period}点「每天」或「每周」。在同一周期内调高{count}，点{save}，看按钮旁的保存结果。',
       ],
       explanation:'先选要调整的会话。按同一个{period}调高{count}，这个会话就会更常有开口的机会；今天已经排好的机会照旧。',
       note:'下个检查周期会采用新设置，今天已经排好的机会不会重抽。到了机会，角色也可以选择安静。',
@@ -658,5 +658,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:59, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:60, entries, settings, get, search, rank});
 })();

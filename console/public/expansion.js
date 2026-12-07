@@ -92,11 +92,12 @@ function renderLurkingRetry(r){
  if(r.status!=='paused')return'<p class="muted">这批摘要的来源未核对完整，暂未保存；连续两次未通过会暂停，避免重复消耗后台额度。</p>';
  return`<p class="muted">这批摘要的来源连续两次未核对完整，已暂停自动整理。原聊天记录和已有记忆都保留，尚未跳过这批。</p><button type="button" data-lurking-retry ${r.retryPending?'disabled':''}>${r.retryPending?'已申请一次重试':'重试这批一次'}</button><small>只在下一个符合原预算和空闲条件的周期尝试一次；不会立即调用模型，失败不会自动续试。</small>`;
 }
-function showExpansionTarget(){const t=expansionData?.targets.find(t=>t.scope===$('#target-select').value);if(!t){$('#target-statistics').textContent='';$('#target-focus').textContent='';$('#proactive-slots').innerHTML='';return;}const p=t.policy;
+function showExpansionTarget(){const t=expansionData?.targets.find(t=>t.scope===$('#target-select').value);if(!t){$('#target-statistics').textContent='';$('#target-focus').textContent='';$('#proactive-slots').innerHTML='';$('#lurking-status').textContent='有会话后即可查看整理状态。';return;}const p=t.policy;
  if(targetDraftScope!==t.scope){
   $('#target-proactive').checked=p.proactive;
   $('#target-mean').value=p.mean;
-  $('#target-unit').value=p.unit;
+  const selectedPeriod=$('#target-unit input[value="'+(p.unit==='week'?'week':'day')+'"]');
+  selectedPeriod.checked=true;
   $('#target-aliases').value=p.aliases.join('，');
   $('#target-lurking').value=p.lurkingMinutes??'';
  }
@@ -107,23 +108,26 @@ function showExpansionTarget(){const t=expansionData?.targets.find(t=>t.scope===
 }
 $('#lurking-status').addEventListener('click',async e=>{const button=e.target.closest('[data-lurking-retry]');if(!button)return;const t=expansionData?.targets.find(row=>row.scope===$('#target-select').value);if(!t?.lurking?.retry||button.disabled)return;button.disabled=true;try{await json('lurking-retry',{scope:t.scope,revision:t.lurking.retry.revision});await loadExpansion();toast('已申请在原预算内重试这批一次。');}catch(error){toast(error.message);button.disabled=false;}});
 async function loadExpansion(){if(expansionBusy)return;expansionBusy=true;try{expansionData=await json('expansion');renderExpansion();}catch(e){toast(e.message);}finally{expansionBusy=false;}}
-$('#target-select').addEventListener('change',()=>{targetDraftScope=null;targetEditRevision++;showExpansionTarget();});
+$('#target-select').addEventListener('change',()=>{targetDraftScope=null;targetEditRevision++;$('#target-save-feedback').textContent='';showExpansionTarget();});
 $('#target-form').addEventListener('input',e=>{
  if(e.target.id==='target-select')return;
  targetDraftScope=$('#target-select').value;
  targetEditRevision++;
+ $('#target-save-feedback').textContent='尚未保存';
 });
 $('#target-form').addEventListener('submit',async e=>{
  e.preventDefault();
- const button=$('#target-save'),scope=$('#target-select').value,revision=targetEditRevision;
+ const button=$('#target-save'),feedback=$('#target-save-feedback'),scope=$('#target-select').value,revision=targetEditRevision;
+ if(button.disabled||!scope)return;
  button.disabled=true;
+ feedback.textContent='正在保存…';
  try{
   const period=$('#target-lurking').value.trim();
-  await json('social-targets',{scope,proactive:$('#target-proactive').checked,mean:Number($('#target-mean').value),unit:$('#target-unit').value,aliases:scope.startsWith('private:')?aliasArray($('#target-aliases').value):[],...(scope.startsWith('group:')&&period?{lurkingMinutes:Number(period)}:{})});
+  await json('social-targets',{scope,proactive:$('#target-proactive').checked,mean:Number($('#target-mean').value),unit:$('#target-unit input:checked').value,aliases:scope.startsWith('private:')?aliasArray($('#target-aliases').value):[],...(scope.startsWith('group:')&&period?{lurkingMinutes:Number(period)}:{})});
   if(revision===targetEditRevision)targetDraftScope=null;
   await loadExpansion();
-  toast('对象设置已保存，下个检查周期接入；已安排的今日候选不会重抽。');
- }catch(e){toast(e.message);}finally{button.disabled=false;}
+  if($('#target-select').value===scope&&revision===targetEditRevision)feedback.textContent='已保存。下个检查周期生效。';
+ }catch(e){if($('#target-select').value===scope&&revision===targetEditRevision)feedback.textContent='未保存。'+e.message;}finally{button.disabled=false;}
 });
 $('#refresh-expansion').addEventListener('click',loadExpansion);
 $('#refresh-participation').addEventListener('click',loadExpansion);
