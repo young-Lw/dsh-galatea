@@ -21,7 +21,13 @@
       id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'global',pageTitle:'全局设置',scope:'本机个人试用',
       aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径','额度用完能不切换吗'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen','接班演练'],
       controls:{choice:id('external-agent-choice','外部 Agent'),save:id('external-agent-save','保存 Agent 设置'),check:id('external-agent-check','检查 ACP 连接'),sample:id('external-agent-sample','发送虚构来信')},landing:'choice',
-      explanation:'选好{choice}，分别填写 ACP 程序和桌面启动器。想一起启动时勾选随一键唤醒。',steps:['点击{save}，设置立即保存在本机。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'试答只用界面上的虚构来信。当前 QQ 回复继续使用 DSH。'
+      explanation:'选好{choice}，分别填写 ACP 程序和桌面启动器。想一起启动时勾选随一键唤醒。',steps:['点击{save}，设置立即保存在本机。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'试答只用界面上的虚构来信。本人私聊另有手动文字接班。'
+    }),
+    card({
+      id:'manual-agent',question:'怎么让氢和 DSH 在同一个 QQ 私聊接班？',title:'切换本人私聊的下轮回复者',page:'global',pageTitle:'全局设置',scope:'本人 QQ 私聊',
+      aliases:['氢用哪个工作目录','怎么切回 DSH 看颜色','怎么看换 Agent 的 QQ 回执'],searchTerms:['手动接班','回复者','私聊','工作目录','消息号'],
+      controls:{choice:id('external-manual-agent','下轮回复者'),save:id('external-manual-save','应用到本人私聊')},landing:'choice',
+      explanation:'在{choice}选 DSH 或氢，点击{save}。',steps:['在原 QQ 私聊发纯文字，等答复送达后再切换。','在控件下查看实际回复者和 QQ 消息号。','选结束接班并应用，回到日常聊天。'],note:'氢只读本次文字问答，每轮有独立工作目录。额度状态栏可稍后再接。'
     }),
     card({
       id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
@@ -620,5 +626,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:51, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:53, entries, settings, get, search, rank});
 })();

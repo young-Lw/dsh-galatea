@@ -100,6 +100,12 @@
 <details><summary>试一条虚构来信</summary><p data-agent-question></p><p class="muted">点击后将这条示例发给当前 Agent，可能消耗所选账号额度。</p>
 <button class="text-button" type="button" id="external-agent-sample" data-agent-action="sample">发送虚构来信</button></details>
 </fieldset><p class="muted" role="status" aria-live="polite"></p>
+<fieldset><legend>本人 QQ 私聊 · 手动文字接班</legend>
+<p class="muted">开启后，从下一轮本人发来的纯文字开始。两个 Agent 只共享这次接班已送达的问答。氢使用独立临时目录，收不到私人角色卡、附件和旧聊天。结束后恢复日常工具和人设。</p>
+<label class="field">测试用的另一个 QQ（选填）<input id="external-manual-peer" inputmode="numeric" maxlength="15" placeholder="留空使用主人 QQ"></label>
+<label class="field">下轮回复者<select id="external-manual-agent"><option value="off">结束接班，恢复日常聊天</option><option value="dsh">DSH</option><option value="antigravity">Antigravity · 氢</option></select></label>
+<button class="text-button" type="button" id="external-manual-save" disabled>应用到本人私聊</button>
+<p class="muted" data-manual-status aria-live="polite"></p></fieldset>
 <fieldset data-routing disabled><legend>接班演练</legend>
 <p class="muted">可以手动换首选 Agent，预演明确耗尽、余量低和余量未知。这里的选择只用于演练。</p>
 <label class="field">首选 Agent<select name="primary" id="external-agent-primary"></select></label>
@@ -564,6 +570,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="51"></div>
+<div id="companion-guide" data-companion-knowledge="53"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>
