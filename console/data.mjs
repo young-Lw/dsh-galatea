@@ -127,7 +127,7 @@ export function runtime(){
  const {level,basis,used}=r.lastCultureExpression??{};
  const lastCultureExpression=['understand','respond','initiate'].includes(level)&&['local','forum','both'].includes(basis)&&
   typeof used==='boolean'&&!(level==='understand'&&used)?{level,basis,used}:null;
- return{selfExpression,lastCultureExpression,version:r.version??'—',startedAt:r.startedAt,stoppedAt:r.stoppedAt,turns:r.turns??0,media:r.media??{},usage:r.usage??{},voiceFailure:r.lastVoiceFailure??null,lastVoiceReason:r.lastVoiceReason??null,lastVoiceStyle:r.lastVoiceStyle??null,settingsAppliedAt:r.consoleSettingsAppliedAt??null,identityAppliedAt:r.identityAppliedAt??null,model:r.chatRoute??null,roleCard:r.roleCard,waiting:r.waitingReplies??0,life,mealMotionUntil,mood:emotion.valence,emotion,proactive:r.proactive?{sent:r.proactive.sent,reason:r.proactive.lastReason}:null};
+ return{selfExpression,lastCultureExpression,version:r.version??'—',startedAt:r.startedAt,stoppedAt:r.stoppedAt,turns:r.turns??0,media:r.media??{},usage:r.usage??{},voiceFailure:r.lastVoiceFailure??null,lastVoiceReason:r.lastVoiceReason??null,lastVoiceStyle:r.lastVoiceStyle??null,settingsAppliedAt:r.consoleSettingsAppliedAt??null,identityAppliedAt:r.identityAppliedAt??null,model:r.chatRoute??null,backgroundModel:r.backgroundRoute??null,roleCard:r.roleCard,waiting:r.waitingReplies??0,life,mealMotionUntil,mood:emotion.valence,emotion,proactive:r.proactive?{sent:r.proactive.sent,reason:r.proactive.lastReason}:null};
 }
 const galleryRoot=()=>path.join(paths.root,'media/memes');const id=name=>'c'+crypto.createHash('sha256').update(name).digest('hex').slice(0,20);
 function manualGallery(){const dir=galleryRoot(),meta=read(path.join(dir,'catalog.json'));if(!fs.existsSync(dir))return[];

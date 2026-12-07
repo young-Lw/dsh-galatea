@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.21**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.32**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -55,7 +55,13 @@ if ($LASTEXITCODE -ne 0) { throw 'DSH 配置检查失败' }
 & $dsh --profile $profileName --host 127.0.0.1 --port 3221
 ```
 
-使用 DSH 启动时给出的本机入口，根据宿主提示选择并授权自己的模型服务。保留这个窗口。DSH 的登录与模型提供方配置由你使用的宿主版本管理。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+使用 DSH 启动时给出的本机入口，根据宿主提示选择并授权自己的模型服务。保留这个窗口。
+
+**选择聊天和后台模型。** 打开 Galatea 控制台的「全局设置 → 聊天与后台模型」。普通安装两栏留空时，QQ 跟随 DSH 默认模型，后台跟随 QQ。要只换聊天，在第一栏填写已授权的 `提供商ID/模型ID`，第二栏填原来的模型，例如 `deepseek-account/deepseek-flash`。点「保存设置」，核对当前聊天和后台显示的名称。人物、日程和历史仍在原来的部署里；你选的服务商会处理相应聊天或后台资料。
+
+QQ 文字、工具调用、图片输入和后台结构化回答需分别确认模型能力。可先用虚构消息试一次普通问答，再建一项测试提醒并核对手账。DSH 的 OpenAI 兼容提供商可使用 Google 公布的接口和模型 ID。[Google 接入说明](https://aistudio.google.com/docs/openai)
+
+DSH 的登录与模型提供方配置由你使用的宿主版本管理。[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
 再到**同一个安装包的解压目录**打开第二个 PowerShell 窗口。若使用了自定义安装位置，将下面的 `$base` 和 profile 名称改成自己的；也可以直接把 `$env:SOCIAL_CONSOLE_DEPLOYMENT` 设为上一步输出的 `deployment` 完整路径。
 

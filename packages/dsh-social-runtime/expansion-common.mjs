@@ -1,3 +1,4 @@
+import {backgroundOptions} from './model-route.mjs';
 import fs from'node:fs';import crypto from'node:crypto';import readline from'node:readline';
 export const TZ='Asia/Hong_Kong',HOUR=3600000,DAY=86400000;
 export const dateKey=(at=Date.now(),zone=TZ)=>new Date(at).toLocaleDateString('sv-SE',{timeZone:zone});
@@ -27,7 +28,7 @@ export function parseJSON(result){const value=JSON.parse(String(result?.text??re
 export async function generateJSON(ctx,route,system,payload,signal,observe,images=[]){
  const input=JSON.stringify(payload);if(input.length>18000)throw new Error('BACKGROUND_INPUT_LIMIT');
  const{BlockAssembler,createUserMessage}=await import('@deepseek-ai/dsh-llm');const a=new BlockAssembler();
- const request={provider:route.provider,model:route.model,reasoningEffort:'off',system,messages:[createUserMessage({content:[{type:'text',text:input},...images],source:{kind:'plugin:social-background'}})],maxTokens:4096,signal};observe?.(request);
+ const request={provider:route.provider,model:route.model,...backgroundOptions(route),system,messages:[createUserMessage({content:[{type:'text',text:input},...images],source:{kind:'plugin:social-background'}})],maxTokens:4096,signal};observe?.(request);
  for await(const chunk of ctx.llm.stream(request))a.push(chunk);
  if(['aborted','error'].includes(a.finish.kind))throw new Error('BACKGROUND_MODEL_FAILED');return{text:a.blocks().filter(b=>b.type==='text').map(b=>b.text??'').join(''),usage:a.usage};
 }

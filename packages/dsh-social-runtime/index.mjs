@@ -84,10 +84,8 @@ const deployments = new Set();
 const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 const SETTINGS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'deployment.json');
 function settings() { return JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); }
-export function socialCall(call,cfg={}){
-  const reasoningEffort=['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max';
-  return {...call,provider:'deepseek-account',model:'deepseek-flash',reasoningEffort,maxTokens:Math.max(8192,Math.min(16384,Number(cfg.maxTokens)||8192))};
-}
+export {socialCall} from './model-route.mjs';
+import {socialCall, modelSelection} from './model-route.mjs';
 export function rolePrompt(root,identity,controls) {
   const p = safePath(root, 'persona', 'ROLE_CARD.md');
   const card = fs.readFileSync(p, 'utf8');
@@ -361,9 +359,9 @@ export function apply(ctx) {
     }});
   ctx.on('agent/request', async (_payload, next) => {
     const call = await next();
-    // Only social replies: Flash with high/max, independently of the coding DSH.
+    // DSH has assembled the route for this turn. Apply only matching model preferences.
     return socialCall(call,cfg);
-  });
+  }, {prepend:true});
   function refreshDelivery(sid) {
     for (const rt of deployments) {
       const keys=new Set([...rt.delivered].filter(([,checkpoint])=>checkpoint.sessionId===sid).map(([key])=>key));
@@ -434,7 +432,7 @@ export class SocialRuntime {
     this.inboundContent=new InboundContent({conn:bridge.opts.conn,selfId:cfg.botQQ});this.forwardMedia=new WeakMap();
     this.actions=new SocialActions({adminRoot:cfg.adminRoot,botQQ:cfg.botQQ,ownerQQ:cfg.ownerQQ,life:this.life,psyche:this.psyche,conn:bridge.opts.conn,config:cfg.socialActions??{}});
     this.extractions = new Map(); this.extractionTimers = new Map(); this.extractionAttempts = new Map(); this.closed = false;
-    this.health = { version: VERSION, startedAt: new Date().toISOString(), roleCard: 'pending',chatRoute:{provider:'deepseek-account',model:'deepseek-flash',reasoningEffort:['high','max'].includes(cfg.reasoningEffort)?cfg.reasoningEffort:'max'},
+    this.health = { version: VERSION, startedAt: new Date().toISOString(), roleCard: 'pending',
       turns: 0, memoryUpdates: 0, memoryFailures: 0, memoryOmissions: 0, memoryExtractionRequests: 0, memoryExtractionFailures: 0, blockedImages: 0, lastError: null, verifiedTools: [] };
     this.expansion=cfg.expansion?.enabled?new SocialExpansion(this):null;
     this.memeLibrary=new MemeLibrary(this);this.memes.library=this.memeLibrary;
@@ -451,7 +449,11 @@ export class SocialRuntime {
       this.status({identitySettingsError:'身份设置无效，沿用上一份'});
     }
   }
+  chatModel() { return socialCall(modelSelection(this.bridge.opts,this.cfg),this.cfg); }
   status(extra = {}) {
+    const selection=modelSelection(this.bridge.opts,this.cfg);
+    this.health.chatRoute=selection ? socialCall(selection,this.cfg) : null;
+    this.health.backgroundRoute=modelSelection(this.bridge.opts,this.cfg,true) ?? null;
     Object.assign(this.health, extra);this.health.compaction=socialCompactionStatus();
     this.health.learningDiagnosticsWriteOK=this.learning?.lastWriteOK??null;this.health.learningReceipts=this.store.results.snapshot();
     try {
@@ -702,9 +704,8 @@ export class SocialRuntime {
     job.promise = (async () => {
       const timeout = setTimeout(() => controller.abort(), 60000);
       try {
-        const ctx = this.bridge.opts.ctx, configured = this.bridge.opts.config ?? {};
-        const route = { ...ctx.agentDefaultModel?.currentSelection?.(),
-          ...(configured.provider ? { provider: configured.provider } : {}), ...(configured.model ? { model: configured.model } : {}) };
+        const ctx = this.bridge.opts.ctx;
+        const route = modelSelection(this.bridge.opts,this.cfg,true);
         if (!route?.provider || !route?.model || !ctx.llm) throw new Error('后台记忆模型路由不可用');
         this.health.memoryExtractionRequests++;
         const result = await extractBatch(this.store, key, batch.records.map(e => e.id), {
@@ -840,7 +841,7 @@ export class SocialRuntime {
       '如有适用更正，correctionsReviewed 列已核对的更正编号。引述、网页内容和对此页的答复仅供本次陪读。';
     let delta;
     const result = await generatePanelReply(this, turn, {
-      chat, source, route:socialCall({},this.cfg),
+      chat, source, route:this.chatModel(),
       system:() => rolePrompt(this.cfg.root,this.identity,this.cfg.controls) +
         '\n[兴趣与表达习惯] '+(this.selfMemory?.compact(this.renewals?.boundary(key) ?? null) ?? '') +
         browserEmotionContext(this,key,{question}) + memoryNote,
@@ -1038,7 +1039,7 @@ export class SocialRuntime {
     const key = chat.ref.key, activity = pending.activity;
     let reason = 'done', text = '';
     const current = () => this.activityTurnCurrent(chat, pending);
-    const route = socialCall({}, this.cfg);
+    const route = this.chatModel();
     const previous = pending.job?.activityStats;
     pending.activityProvider = route.provider;
     try {
@@ -1117,7 +1118,7 @@ export class SocialRuntime {
       }
       void answerBrowserShare(this, key, job, shareQuestion, {
         system: () => rolePrompt(this.cfg.root, this.identity, this.cfg.controls) + browserEmotionContext(this,key,shareQuestion,job.timing),
-        route: socialCall({}, this.cfg),
+        route: this.chatModel(),
       }).catch(() => {
         this.status({webShareReply:{status:'failed',delivered:false,at:Date.now()}});
         this.pump(key);
@@ -1566,7 +1567,7 @@ export function installBridge(bridge, cfg = settings()) {
     reply: ({ key, chat, request, ...callbacks }) => answerBrowserShare(rt, key, { chat }, request, {
       ...callbacks, system: () => rolePrompt(rt.cfg.root, rt.identity, rt.cfg.controls) +
         '\n[当前兴趣与表达习惯，按相关性参考] ' + (rt.selfMemory?.compact(rt.renewals?.boundary(key) ?? null) ?? '') +
-        browserEmotionContext(rt,key,request), route: socialCall({}, rt.cfg),
+        browserEmotionContext(rt,key,request), route: rt.chatModel(),
     }),
   });
   rt.browserShare = new BrowserShare({
@@ -1608,7 +1609,7 @@ export function installBridge(bridge, cfg = settings()) {
   if(rt.expansion){rt.expansionTimer=setInterval(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},30000);rt.expansionTimer.unref?.();rt.expansionStart=setTimeout(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},1200);rt.expansionStart.unref?.();}
   if(rt.video){rt.videoTimer=setInterval(()=>void rt.video.tick().catch(()=>rt.status({videoError:'VIDEO_TICK_FAILED'})),5000);rt.videoTimer.unref?.();}
   rt.status({features:{curatedMemes:rt.memes.curated().length,imageCollection:bridge.opts.config.imageCache==='all',proactiveEnabled:Boolean(bridge.opts.config.proactiveEnabled),affection:'source-bound-program-ledger'},media:rt.memes.counts});
-  rt.status({ backgroundModelReady: Boolean(bridge.opts.ctx?.llm && bridge.opts.ctx?.agentDefaultModel?.currentSelection?.()) });
+  rt.status({ backgroundModelReady: Boolean(bridge.opts.ctx?.llm && modelSelection(bridge.opts,cfg,true)) });
   rt.actionTimer=setInterval(()=>{
     if(rt.closed||bridge.stopped||!bridge.opts.config.enabled)return;
     void rt.actions.tick().then(result=>{if(result.length)rt.status({lastSocialActions:result});}).catch(()=>rt.status({lastSocialActionError:'生活动态发布未获确认，请查看本地状态'}));

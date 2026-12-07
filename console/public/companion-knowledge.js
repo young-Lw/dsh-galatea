@@ -18,6 +18,15 @@
 
   const entries = [
     card({
+      id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
+      aliases:['怎么接 Gemini','怎么让后台继续用 DeepSeek','哪里切换聊天模型','怎么查看正在使用的模型'],
+      searchTerms:['换模型','聊天模型','后台模型','提供商','Gemini'],
+      controls:{chat:setting('chatModelRoute','QQ 聊天模型'),background:setting('backgroundModelRoute','后台任务模型'),save:sharedSave},landing:'chat',
+      explanation:'先在 DSH 配置并授权提供商。在{chat}填提供商ID/模型ID，或留空沿用部署选择。{background}留空跟随聊天，也可以填另一组。',
+      steps:['在 DSH 确认模型可以使用。','在全局设置填写模型，点{save}。','核对两项当前选择，再试一条文字消息和一个需要工具的委托。'],
+      note:'保存后新请求使用新模型，已经发出的请求用原模型完成。记忆整理和论坛阅读可用后台模型，会话压缩沿用当前聊天上下文的模型。识图需要模型接受图片。',
+    }),
+    card({
       id:'wake-local-services', question:'怎么一键唤醒 DSH 和本机服务？', title:'启动已配置的本机服务',
       page:'services', pageTitle:'服务与诊断', scope:'已初始化的独立安装或受管安装',
       aliases:['怎么启动 DSH','控制台怎么启动 QQ 和语音','一键唤醒要先装什么'],
@@ -605,5 +614,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:49, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:50, entries, settings, get, search, rank});
 })();

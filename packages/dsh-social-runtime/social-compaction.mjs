@@ -1,3 +1,4 @@
+import {backgroundOptions} from './model-route.mjs';
 // Only mounted in the social preset. The host owns locking, selection, durability,
 // overflow recovery and strict shrinking. We replace its coding-summary hook only.
 import {BasicCompactionEngine} from '@deepseek-ai/dsh-compaction-basic';
@@ -99,7 +100,7 @@ export default class SocialCompactionEngine extends BasicCompactionEngine{
  }
  async summarize(input,agent,signal){
   const target=agent.session.requestHeader()?.config??agent.options,assembler=new BlockAssembler(),start=Date.now(),catalog=prepareCompactionSources(input.messages);
-  const request={provider:target.provider,model:target.model,reasoningEffort:'off',maxTokens:this.config.maxTokens,messages:[...input.messages,{role:'user',content:[{type:'text',text:socialCompactionInstruction(input.messages,catalog)}]}],...(input.tools===undefined?{}:{tools:[...input.tools]}),toolHistory:agent.session.toolHistory(),sessionId:agent.session.id,purpose:'compaction',signal};
+  const request={provider:target.provider,model:target.model,...backgroundOptions(target),maxTokens:this.config.maxTokens,messages:[...input.messages,{role:'user',content:[{type:'text',text:socialCompactionInstruction(input.messages,catalog)}]}],...(input.tools===undefined?{}:{tools:[...input.tools]}),toolHistory:agent.session.toolHistory(),sessionId:agent.session.id,purpose:'compaction',signal};
   const note=value=>{if(!this.diagnosticMuted)noteCompaction(value);};
   note({calls:socialCompactionStatus().calls+1});
   try{for await(const chunk of this.ctx.llm.stream(request))assembler.push(chunk);

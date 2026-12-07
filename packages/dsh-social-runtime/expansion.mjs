@@ -1,3 +1,4 @@
+import {modelSelection} from './model-route.mjs';
 import crypto from'node:crypto';
 import{backgroundBudget}from'./background-budget.mjs';
 import{emotionOpportunity}from'./emotion-social.mjs';
@@ -37,9 +38,10 @@ export class SocialExpansion{
  canRun(kind){this.data.calls=this.data.calls.filter(t=>this.now()-t<48*HOUR);return this.budget(kind).allowed;}
  async run(kind,system,payload,signal,images=[]){
   this.data.calls=this.data.calls.filter(t=>this.now()-t<48*HOUR);const budget=this.budget(kind);if(!budget.allowed)throw Object.assign(new Error('BACKGROUND_BUDGET_OR_BACKOFF'),{backgroundBudget:budget});
-  if(!this.generate&&!this.rt.bridge.opts.ctx?.llm)throw new Error('BACKGROUND_MODEL_NOT_READY');
+  const route=modelSelection(this.rt.bridge.opts,this.rt.cfg,true);
+  if(!this.generate&&(!route||!this.rt.bridge.opts.ctx?.llm))throw new Error('BACKGROUND_MODEL_NOT_READY');
   const abort=AbortSignal.any([this.abort.signal,AbortSignal.timeout(60000),...(signal?[signal]:[])]);abort.throwIfAborted();this.data.calls.push(this.now());this.save();
-  try{const route={provider:'deepseek-account',model:'deepseek-flash'},result=await(this.generate?this.generate(kind,system,payload,abort,images):generateJSON(this.rt.bridge.opts.ctx,route,system,payload,abort,undefined,images));abort.throwIfAborted();
+  try{const result=await(this.generate?this.generate(kind,system,payload,abort,images):generateJSON(this.rt.bridge.opts.ctx,route,system,payload,abort,undefined,images));abort.throwIfAborted();
    const u=this.data.usage[kind]??={calls:0,inputTokens:0,outputTokens:0,cacheReadTokens:0};u.calls++;for(const key of['inputTokens','outputTokens','cacheReadTokens'])u[key]+=Number(result.usage?.[key])||0;delete this.data.failures[kind];this.save();return result;
   }catch(error){if(!this.closed){this.data.failures[kind]=this.now();this.save();}throw error;}
  }

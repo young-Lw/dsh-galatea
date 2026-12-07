@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.31",
+  "version": "1.70.32",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -89,6 +89,7 @@
     "memory-corrections.mjs",
     "messages.mjs",
     "model-effects.mjs",
+    "model-route.mjs",
     "music-recognition-media.mjs",
     "music-recognition-tool.mjs",
     "music-recognition.mjs",

@@ -1,3 +1,4 @@
+import {backgroundOptions} from './model-route.mjs';
 import crypto from 'node:crypto';
 import {unavailableQQSources} from './user-collections.mjs';
 import{discussionFingerprint}from'./discussion-threads.mjs';
@@ -13,7 +14,7 @@ export async function generateExtraction(ctx, route, user, signal) {
   const { BlockAssembler, createUserMessage } = await import('@deepseek-ai/dsh-llm');
   const assembler = new BlockAssembler();
   for await (const chunk of ctx.llm.stream({ provider: route.provider, model: route.model,
-    ...(['deepseek-account', 'deepseek'].includes(route.provider) ? { reasoningEffort: 'off' } : {}),
+    ...backgroundOptions(route),
     system: EXTRACTION_PROMPT, messages: [createUserMessage({ content: [{ type: 'text', text: user }], source: { kind: 'plugin:social-extraction' } })],
     maxTokens: 2048, signal })) assembler.push(chunk);
   const usage = assembler.usage;

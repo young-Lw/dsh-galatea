@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.31-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.31-preview.1/SHA256SUMS.txt)　·　[1.70.31 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.31-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.32-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.32-preview.1/SHA256SUMS.txt)　·　[1.70.32 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.32-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**
 
@@ -15,7 +15,7 @@ Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识�
 | 玩法 | 需要准备 |
 | --- | --- |
 | **逛控制台** | Windows、Node.js 22（含 npm）、浏览器。初始化时填本人和角色两个不同的 QQ 号，就能在本机逛界面、问向导。免登录 QQ，免配模型。 |
-| **QQ 文字** | 在上面基础上，按手册安装 DeepSeek Harness（DSH，配套版本 0.2.1-rc.2），授权自己的模型服务。用 NapCatQQ 等支持 OneBot 11 正向 WebSocket 的工具登录角色号。 |
+| **QQ 文字** | 在上面基础上，按手册安装 DeepSeek Harness（DSH，配套版本 0.2.1-rc.2），授权自己的模型服务。可在全局设置分别选择 QQ 聊天和后台整理使用的模型。用 NapCatQQ 等支持 OneBot 11 正向 WebSocket 的工具登录角色号。 |
 | **聊天语音** | 在文字聊天基础上任选 **GPT-SoVITS 或 CosyVoice 3**，备好对应的运行环境、模型权重和有权使用的参考录音。QQ 连接工具需支持发送语音。 |
 | **角色翻唱** | 歌声另用 **Seed-VC V1**、配套 Python 和歌声权重，需要导唱与音色参考。想直接拿成品歌曲点唱，还要 FFmpeg、FFprobe 和 GPT-SoVITS 的人声分离环境与模型。 |
 
