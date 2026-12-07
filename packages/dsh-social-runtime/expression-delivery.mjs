@@ -68,7 +68,15 @@ export async function sendVoice(rt,chat,p,text,{signal,advice,tool=false}={}){
   const r=await rt.voice.say(chat,text,send,{signal,force:p.voice.forced===true,style:options.style,speed:options.speed,pause:options.pause,language,timing});
   if(!r?.sent&&!chat.socialVoiceSent)throw Error('Voice result not confirmed');d.voiceOutcome='sent';
   const timingOutcome=rt.bridge.opts?.config?.dryRun?'dry-run':d.voiceOutcome;
-  rt.status?.({lastVoiceReason:p.voice.reason??'tool',lastVoiceStyle:options.style,lastVoiceLanguage:language,lastVoiceError:null,lastVoiceFailure:null,lastVoiceTiming:voiceTimingStatus(timing,timingOutcome)});return{sent:true,status:'sent',seconds:r?.seconds,style:options.style,language};
+  const completed=voiceTimingStatus(timing,timingOutcome);
+  if(ordinaryChat && timingOutcome==='sent' && Number.isFinite(p.source?.receivedAt) && chat.socialLastSentMessageId){
+    completed.inputId=p.source.messageId;
+    completed.receiptId=String(chat.socialLastSentMessageId);
+    completed.receivedAt=p.source.receivedAt;
+    completed.acknowledgedAt=timing.acknowledgedAt??Date.parse(completed.at);
+    completed.fromInputMs=completed.acknowledgedAt-p.source.receivedAt;
+  }
+  rt.status?.({lastVoiceReason:p.voice.reason??'tool',lastVoiceStyle:options.style,lastVoiceLanguage:language,lastVoiceError:null,lastVoiceFailure:null,lastVoiceTiming:completed});return{sent:true,status:'sent',seconds:r?.seconds,style:options.style,language};
  }catch(error){
   const code=voiceFailureCode(error);
   const cancelled=signal?.aborted||rt.closed||rt.active.get(key)!==p;

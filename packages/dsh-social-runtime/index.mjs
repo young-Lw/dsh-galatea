@@ -428,7 +428,10 @@ export class SocialRuntime {
     this.web=new SocialWeb({controls:()=>this.cfg.controls,search:(query,signal,{agent,provider})=>officialSearch(this.bridge.opts.ctx,agent,query,signal,provider)});
     this.feedWorker = new FeedWatchWorker(this,new FeedReader(this.web));
     const {seedInterests,publicSelfSearchTerms}=this.interestProfile;
-    this.life=new LifeState(cfg.root,{profile:cfg.lifeProfile});this.memes=new MemeStore(this.store,{food:this.life.profile.food});this.voice=new ChatVoiceAdapter(cfg.voice??{},{admin:cfg.adminRoot});this.psyche=new Psyche(cfg.root,{seedInterests,lifeProfile:this.life.profile});this.selfMemory=new SelfMemory(cfg.root,{ownerQQ:cfg.ownerQQ,seedInterests,imageSearchTerms:publicSelfSearchTerms});this.psyche.selfMemory=this.selfMemory;this.selfMemory.corrections=this.store.corrections;this.selfMemory.curiosityBoundary=this.store.contextBoundary;
+    this.life=new LifeState(cfg.root,{profile:cfg.lifeProfile});this.memes=new MemeStore(this.store,{food:this.life.profile.food});
+    this.voice=new ChatVoiceAdapter(cfg.voice??{},{admin:cfg.adminRoot,
+      onCosyState:(state,device,diagnostic)=>this.status({cosyChatWorker:{state,device,diagnostic,at:new Date().toISOString()}})});
+    this.psyche=new Psyche(cfg.root,{seedInterests,lifeProfile:this.life.profile});this.selfMemory=new SelfMemory(cfg.root,{ownerQQ:cfg.ownerQQ,seedInterests,imageSearchTerms:publicSelfSearchTerms});this.psyche.selfMemory=this.selfMemory;this.selfMemory.corrections=this.store.corrections;this.selfMemory.curiosityBoundary=this.store.contextBoundary;
     this.learning=new LearningDiagnostics(cfg.root,{enabled:()=>this.cfg.controls?.learningDiagnosticsEnabled!==false});this.continuity=new Continuity(cfg.root,{controls:()=>this.cfg.controls,diagnostics:this.learning,corrections:this.store.corrections,results:this.store.results});this.store.continuity=this.continuity;this.selfMemory.continuityControls=()=>this.cfg.controls;this.selfMemory.diagnostics=this.learning;this.store.learning=this.learning;this.store.results.diagnostics=this.learning;this.conversationCuriosity=new ConversationCuriosity(this);
     this.voiceInbox=new VoiceInbox({config:cfg.asr??{},conn:bridge.opts.conn});this.inboundVoice=new WeakMap();this.replyTimers=new Map();this.quoteCache=new Map();
     this.inboundContent=new InboundContent({conn:bridge.opts.conn,selfId:cfg.botQQ});this.forwardMedia=new WeakMap();
@@ -736,7 +739,7 @@ export class SocialRuntime {
     clearInterval(this.expansionTimer);clearTimeout(this.expansionStart);this.memeLibrary?.close();this.expansion?.close();
     for(const held of this.waitingTurns.values())clearTimeout(held.timer);this.waitingTurns.clear();
     for(const controller of this.inboundControllers)controller.abort();this.pendingInbound.clear();this.sourceCache.clear();
-    this.voiceInbox.close();this.inboundContent.close();for(const turn of this.active.values())turn.controller?.abort();
+    const voiceShutdown=this.voice?.worker?.close();this.voiceInbox.close();this.inboundContent.close();for(const turn of this.active.values())turn.controller?.abort();
     for(const timer of this.replyTimers.values())clearTimeout(timer);this.replyTimers.clear();
     clearInterval(this.songTimer);clearInterval(this.renewalTimer);clearInterval(this.actionTimer);clearInterval(this.controlTimer);clearInterval(this.identityTimer);
     this.web.close();this.browserCompanion?.close();this.browserShare?.close();this.learning?.close();
@@ -744,6 +747,7 @@ export class SocialRuntime {
     this.extractionTimers.clear();
     for(const timer of this.proactiveTimers.values())clearTimeout(timer);this.proactiveTimers.clear();
     const media=[...this.mediaJobs];for(const job of media)job.controller.abort();
+    await voiceShutdown;
     const jobs = [...this.extractions.values()];
     for (const job of jobs) job.controller.abort();
     await Promise.allSettled([...jobs,...media].map(job => job.promise).concat(this.reminderDelivery.stop(),this.feedWorker.stop()));
@@ -1216,6 +1220,7 @@ export class SocialRuntime {
       const permitMeme=this.bridge.opts.config?.memeEnabled!==false&&((this.behavior(key).repliesSinceMeme??2)>=(this.cfg.controls?.memeGap??1)||/表情包|来张图|发张图/.test(job.source?.text??''));
       const memeCandidates=permitMeme?this.memes.candidates(key,job.source?.text??job.text):[];
       const choice=job.proactive?{use:false,reason:'proactive'}:voiceChoice({text:(job.sources??[job.source]).map(directText).join("\n"),source:{...job.source,voice:Boolean(job.hasVoice??job.source?.voice)},seed:this.life.data.seed,enabled:chatVoiceEnabled(this),proactive:job.proactive,lastAt:this.voice.lastAt.get(key)??0,chance:this.cfg.controls?.voiceChance??.008});
+      if(choice.use)this.voice.prewarm?.();
       const effectToken=(this.cfg.modelEffects?.enabled||this.selfMemory)&&!job.proactive&&!job.internalVideo&&job.source?crypto.randomBytes(8).toString('hex'):null;
       const pending = { generation:boundary?.generation??null, memoryRevision:this.store.corrections.revision(key,Object.keys(this.store.ensure(key).data.people)),correctionRevision:this.store.corrections.revision(key,[job.source?.qq]), expressionToken:crypto.randomBytes(8).toString('hex'),settlementMode:settlementOn(this.cfg.controls)?'source-model':'legacy',emotionOpportunityId:emotionalId,emotion:job.emotion,evidence: deliveredIds, visible:[...assembled.visible.recent,...assembled.visible.quoted],topicSources:assembled.topicSources,visibleTopics:assembled.visible.social?.topics??[],visibleFeedback:assembled.visible.social?.feedbackPosts??[],visibleConcerns:assembled.visible.social?.concerns??[],visibleEpisodes:assembled.visible.sharedExperiences??[],visibleImpressions:assembled.visible.relationshipImpressions??[],visibleCuriosity:assembled.perspective?.binding?[assembled.perspective.binding]:assembled.visible.curiosity??[],episodeBoundary:boundary,proactiveJob:job.proactive?job:null,startedAt: Date.now(),controller:new AbortController(), proactive: job.proactive,intentContext,internalVideo:job.internalVideo,soft:job.soft, source:job.source,sources:job.sources,job:job.packets?job:null,effectToken,voice:choice,interactionCue:job.timing?.cue,urgent:job.timing?.urgent,publication, maintenance: assembled.maintenance, memeIds:new Set(memeCandidates.map(e=>e.id)) };
       pending.cultureMaterial=assembled.cultureMaterial;
@@ -1628,6 +1633,7 @@ export function installBridge(bridge, cfg = settings()) {
   let controlHash='';const reloadControls=()=>{try{rt.memeLibrary?.commands();const controls=loadControls(cfg.adminRoot),hash=JSON.stringify(controls);if(controls&&hash!==controlHash){applyControls(rt,controls);controlHash=hash;}else rt.browserShare.reconfigure();}catch{rt.status({consoleSettingsError:'控制台设置无效，沿用上一份设置'});}};
   const readModelCatalog=dshModelCatalogWorker(cfg.adminRoot,bridge.opts.ctx?.llm,()=>rt.closed);
   reloadControls();rt.controlTimer=setInterval(()=>{reloadControls();void readModelCatalog();},3000);rt.controlTimer.unref?.();
+  if (bridge.opts.config.enabled && !bridge.opts.config.dryRun && chatVoiceEnabled(rt)) rt.voice.prewarm();
   rt.identityTimer=setInterval(()=>rt.refreshIdentity(),3000);rt.identityTimer.unref?.();
   if(rt.expansion){rt.expansionTimer=setInterval(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},30000);rt.expansionTimer.unref?.();rt.expansionStart=setTimeout(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},1200);rt.expansionStart.unref?.();}
   if(rt.video){rt.videoTimer=setInterval(()=>void rt.video.tick().catch(()=>rt.status({videoError:'VIDEO_TICK_FAILED'})),5000);rt.videoTimer.unref?.();}
@@ -1714,7 +1720,7 @@ export function installBridge(bridge, cfg = settings()) {
     if(current?.ordinaryMotive&&!bridge.opts.config.dryRun&&rt.expansion.motives.ordinary.beforeWire(current.ordinaryMotive,segments,chat.socialVoiceText)===false)return false;
     chat.socialLastSentMessageId='';let ok;
     const deliveryStarted=voiceTiming&&!bridge.opts.config.dryRun?performance.now():null;
-    try{ok=await oldSend(chat,segments);}
+    try{ok=await oldSend(chat,segments);if(deliveryStarted!==null && ok && chat.socialLastSentMessageId)voiceTiming.acknowledgedAt=Date.now();}
     catch(e){afterTransport(current,segments,{ok:false,dryRun:bridge.opts.config.dryRun,collectionImage});if(!collectionImage&&segments.some(s=>s.type==='image')&&!bridge.opts.config.dryRun)rt.memeLibrary?.recordSend(chat.ref.key,chat.socialMemeTrace,'unconfirmed');throw e;}
     finally{if(deliveryStarted!==null)voiceTiming.deliveryMs=performance.now()-deliveryStarted;}
     if(current?.socialSlot?.eventMotive?.fromOrdinary&&!chat.socialLastSentMessageId)ok=false;

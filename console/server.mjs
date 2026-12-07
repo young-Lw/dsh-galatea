@@ -67,10 +67,11 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
  const externalAgent=createAgentBridge(paths.admin,{readUsage:readAgentUsage,identity:()=>data.identity(),plannerRoot:paths.root});
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
+ const usesCosy=()=>voiceLab.snapshot?.().chatEngine==='cosyvoice3';
  voiceLibrary??=new VoiceLibrary(paths.admin);
  qzoneReader??=new QzoneReader(paths);
  if(managed){
-  services??=new Services();
+  services??=new Services({usesCosy});
   services.wakeExternalAgent=()=>externalAgent.wakeSelected();
   songPreviews??=new SongPreviews();
   jukebox??=new Jukebox({previews:songPreviews});
@@ -325,7 +326,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
     return streamSong(file,req,res);
    }
    if(route==='/api/status'){
-    const wake=localWakePlan(paths);
+    const wake=localWakePlan(paths,usesCosy());
     let home={reply:null,wake:{...wake,launchers:null}};
     try{
       const {reply,launchers}=externalAgent.overview();
