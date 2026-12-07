@@ -1,3 +1,8 @@
+import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
+import {atomicJson,safePath} from './store.mjs';
+
 // Credentials and endpoints belong to the DSH provider. Store only its registered IDs.
 export function parseModelRoute(value) {
   if (typeof value !== 'string' || value.length > 320) throw Error('请填写 DSH 的提供商ID/模型ID，或留空跟随默认模型');
@@ -34,4 +39,68 @@ export function socialCall(call, cfg = {}) {
 
 export function backgroundOptions(route) {
   return originalFlash(route) ? {reasoningEffort: 'off'} : {};
+}
+
+export async function dshModelChoices(llm) {
+  if (typeof llm?.listProviders !== 'function' || typeof llm.listModels !== 'function') {
+    return {choices:[],unavailable:[],status:'unsupported'};
+  }
+  const providers=llm.listProviders().slice(0,32);
+  const results=await Promise.all(providers.map(async provider=>{
+    const id=provider.id;
+    try {
+      const models=await llm.listModels(id);
+      const choices=[];
+      for (const model of models.slice(0,200)) {
+        const route=id+'/'+model.id;
+        if (model.inputModalities && !model.inputModalities.includes('text')) continue;
+        try { if (!parseModelRoute(route)) continue; } catch { continue; }
+        const label=String(model.name||model.id).replace(/[\p{C}]/gu,'').trim().slice(0,150);
+        choices.push({id:route,label:label||route});
+      }
+      return {choices};
+    } catch { return {choices:[],unavailable:/^[\w.-]{1,80}$/.test(id)?id:undefined}; }
+  }));
+  const choices=[...new Map(results.flatMap(r=>r.choices).map(r=>[r.id,r])).values()].slice(0,200);
+  return {choices,unavailable:results.flatMap(r=>r.unavailable?[r.unavailable]:[]),status:choices.length?'models':'empty'};
+}
+
+function readCatalogFile(admin,name) {
+  try {
+    const file=safePath(admin,name);
+    if (fs.statSync(file).size<=65536) return JSON.parse(fs.readFileSync(file,'utf8'));
+  } catch {}
+  return null;
+}
+
+export function dshModelCatalogSnapshot(admin) {
+  return readCatalogFile(admin,'dsh-model-catalog.json');
+}
+
+export async function requestDshModelCatalog(admin) {
+  const id=randomUUID(),at=Date.now();
+  atomicJson(safePath(admin,'dsh-model-catalog-request.json'),{id,at});
+  while (Date.now()-at<15000) {
+    const result=dshModelCatalogSnapshot(admin);
+    if (result?.id===id) return result;
+    await delay(350);
+  }
+  return {choices:[],status:'offline',unavailable:[]};
+}
+
+// Run on the existing control timer; the only input is an expiring local request ID.
+export function dshModelCatalogWorker(admin,llm,isClosed) {
+  let active=false, last;
+  return async ()=>{
+    if (active || !admin || isClosed()) return;
+    const request=readCatalogFile(admin,'dsh-model-catalog-request.json');
+    if (!request || request.id===last || !/^[a-f0-9-]{36}$/.test(request.id) ||
+        !Number.isFinite(request.at) || request.at>Date.now() || Date.now()-request.at>30000) return;
+    last=request.id;active=true;
+    try {
+      const result=await dshModelChoices(llm);
+      if (!isClosed()&&readCatalogFile(admin,'dsh-model-catalog-request.json')?.id===last)
+        atomicJson(safePath(admin,'dsh-model-catalog.json'),{id:last,...result});
+    } catch {} finally { active=false; }
+  };
 }

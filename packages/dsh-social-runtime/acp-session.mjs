@@ -7,6 +7,42 @@ export class AcpError extends Error {
   constructor(kind) { super(kind); this.kind = kind; }
 }
 
+function modelConfig(session) {
+  return Array.isArray(session?.configOptions) ? session.configOptions.find(option =>
+    option?.type === 'select' && (option.category === 'model' || option.id === 'model')) : undefined;
+}
+
+export function acpModelCatalog(session) {
+  const config = modelConfig(session);
+  const rows = config
+    ? (Array.isArray(config.options) ? config.options : []).flatMap(option => Array.isArray(option?.options) ? option.options : [option])
+      .map(option => ({id:option?.value,label:option?.name}))
+    : (Array.isArray(session?.models?.availableModels) ? session.models.availableModels : []).map(option => ({id:option?.modelId,label:option?.name}));
+  const id = value => typeof value === 'string' && /^[\p{L}\p{N}._:@/() +\-]{1,150}$/u.test(value);
+  const choices = new Map();
+  for (const row of rows) {
+    if (!id(row.id) || choices.has(row.id)) continue;
+    const label = typeof row.label === 'string' ? row.label.replace(/[\p{C}]/gu,'').trim().slice(0,150) : '';
+    choices.set(row.id,{id:row.id,label:label || row.id});
+    if (choices.size === 200) break;
+  }
+  const current = config?.currentValue ?? session?.models?.currentModelId;
+  return {choices:[...choices.values()],current:id(current)?current:''};
+}
+
+// The official Gemini pool is shared across these model families. An
+// unrecognized model or an orchestrator has no proven pool for routing.
+export function antigravityQuotaPool(model) {
+  return /^gemini[ -](?:4[ -](?:neon|carbon|argon|hydrogen)|3\.(?:8|7|6)[ -]flash|3\.1[ -]pro)(?:[ -]\(?(?:low|medium|high|extra|xhigh)\)?)?$/i.test(model||'')
+    ? 'gemini-shared' : '';
+}
+
+export function quotaMatchesModel(row, agent, model) {
+  if (!model) return false;
+  if (row.pool) return agent === 'antigravity' && row.pool === antigravityQuotaPool(model);
+  return row.model === model || agent === 'antigravity' && row.model === 'gemini-4-hydrogen' && /^gemini[ -]4[ -]hydrogen(?:[ -].+)?$/i.test(model);
+}
+
 export function acpConnection(profile, cwd, {timeoutMs = 45000, env = process.env} = {}) {
   const child = spawn(profile.executable, profile.args, {cwd, env, shell:false, windowsHide:true, stdio:'pipe'});
   const pending = new Map();
@@ -77,7 +113,7 @@ export function acpConnection(profile, cwd, {timeoutMs = 45000, env = process.en
   }
   return {
     async initialize() {
-      const result = await request('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'galatea',title:'Galatea',version:'1.70.40'}});
+      const result = await request('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'galatea',title:'Galatea',version:'1.70.41'}});
       if (result?.protocolVersion !== 1) throw new AcpError('protocol');
       return {protocol:1, name:String(result.agentInfo?.name || profile.label).slice(0,100)};
     },
@@ -88,10 +124,8 @@ export function acpConnection(profile, cwd, {timeoutMs = 45000, env = process.en
       return result;
     },
     async selectModel(session, requested) {
-      const config = session.configOptions?.find(option => option.type === 'select' && (option.category === 'model' || option.id === 'model'));
-      const choices = config ? (config.options ?? []).flatMap(x => Array.isArray(x.options) ? x.options : [x]).map(x => ({id:x.value,label:x.name})) :
-        (session.models?.availableModels ?? []).map(x => ({id:x.modelId,label:x.name}));
-      const current = config?.currentValue ?? session.models?.currentModelId;
+      const config = modelConfig(session);
+      const {choices,current} = acpModelCatalog(session);
       if (!requested) return String(current ?? '').slice(0,150);
       // Preset Hydrogen resolves only a reported Hydrogen option, never the default model by accident.
       const match = choices.find(x => x.id === requested) ?? (requested === 'gemini-4-hydrogen' ?
@@ -101,7 +135,10 @@ export function acpConnection(profile, cwd, {timeoutMs = 45000, env = process.en
         if (config) {
           const result = await request('session/set_config_option',{sessionId,configId:config.id,value:match.id});
           if (result?.configOptions?.find(x => x.id === config.id)?.currentValue !== match.id) throw new AcpError('model-unavailable');
-        } else await request('session/set_model',{sessionId,modelId:match.id});
+        } else {
+          const result = await request('session/set_model',{sessionId,modelId:match.id});
+          if (result?.currentModelId && result.currentModelId !== match.id) throw new AcpError('model-unavailable');
+        }
       }
       return match.id;
     },

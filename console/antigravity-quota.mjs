@@ -14,7 +14,7 @@ export function statusLineQuota(payload,now=Date.now()) {
     if(!Number.isFinite(resetAt) && Number.isFinite(entry.reset_in_seconds) && entry.reset_in_seconds>=0)
       resetAt=now+entry.reset_in_seconds*1000;
     if(Number.isFinite(resetAt)&&resetAt<=now)continue;
-    windows.push({kind:'available',authoritative:true,agent:'antigravity',model:'gemini-4-hydrogen',window,unit:'percent',
+    windows.push({kind:'available',authoritative:true,agent:'antigravity',pool:'gemini-shared',window,unit:'percent',
       remaining:fraction*100,observedAt:now,validUntil:Math.min(now+300000,Number.isFinite(resetAt)?resetAt:Infinity),
       ...(Number.isFinite(resetAt)?{resetAt}:{})});
   }
@@ -70,7 +70,7 @@ export function createQuotaMonitor(admin,query,{now=Date.now,setTimer=setTimeout
       try{
         const available=await query(signal);
         if(signal.aborted||startedGeneration!==generation)return;
-        if(!available)throw Error('官方 CLI 未提供氢的有效余量。');
+        if(!available)throw Error('官方 CLI 未提供有效的 Gemini 共享余量。');
         saved.lastSuccessAt=now();saved.failures=0;saved.lastError='';
       }catch(error){
         if(signal.aborted)return;

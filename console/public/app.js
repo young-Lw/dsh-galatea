@@ -34,9 +34,9 @@ async function save(){const button=$('#save-settings');button.disabled=true;try{
 function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未启动'];}
 function renderHome(data,services){
  const reply=data.home?.reply,wake=data.home?.wake,managed=data.managedServices;
- const names={off:'DSH',dsh:'DSH',antigravity:'Antigravity · 氢'};
+ const names={off:'DSH',dsh:'DSH',antigravity:'Antigravity'};
  $('#home-reply-name').textContent=reply?.paused?'额度暂停':(names[reply?.agent]||'暂时读不到');
- const model=data.runtime?.model?.model;
+ const model=reply?.modelLabel||data.runtime?.model?.model;
  let scope='请刷新或检查 Agent 设置。';
  if(reply?.scope==='all')scope='日常私聊和群聊'+(model&&services.dsh.ready?' · '+model:'');
  if(reply?.scope==='global')scope='全局文字回复。收到获准接话的私聊或群消息时，按最新额度决定是否换人或暂停。'+(reply.suspendedPrivate?'原有的单个私聊设置已暂存。':'');
@@ -44,10 +44,11 @@ function renderHome(data,services){
  if(reply?.scope==='selected')scope='尾号 '+reply.peerTail+' 的下一条文字私聊。其他会话沿用 DSH。';
  if(reply?.paused)scope=names[reply.agent]+' 已到额度限制。'+scope;
  else if(reply?.primary&&reply.primary!==reply.agent)scope='首选 '+names[reply.primary]+'，已用备用接续。'+scope;
+ if(reply?.scope!=='all'&&model)scope='模型 '+model+'。'+scope;
  $('#home-reply-scope').textContent=scope;
  const delivered=names[reply?.lastDelivered],receipt=$('#home-last-reply');
  receipt.hidden=!delivered;
- receipt.textContent=delivered?'最近确认送达的回复由 '+delivered+' 生成':'';
+ receipt.textContent=delivered?'最近确认送达的回复由 '+delivered+(reply.deliveredModel?' · '+(reply.deliveredModel===reply.model?reply.modelLabel:reply.deliveredModel):'')+' 生成':'';
  const qq=$('#home-qq-status');
  const hostPending=managed&&!services.dsh.ready;
  qq.dataset.ready=String(Boolean(services.napcat.ready&&!hostPending));

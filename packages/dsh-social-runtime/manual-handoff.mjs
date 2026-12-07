@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {safePath,atomicJson} from './store.mjs';
-import {acpConnection} from './acp-session.mjs';
+import {acpConnection,antigravityQuotaPool,quotaMatchesModel} from './acp-session.mjs';
 import {directText,isForwarded} from './inbound-content.mjs';
 import {automaticHistoryRow} from './context.mjs';
 import {isPlannerChatRequest} from './reminder-tool.mjs';
@@ -71,7 +71,7 @@ export function configureHandoffRouting(admin,identity,input){
 function poolReadings(admin,id,model,epoch=0,after=0){
   const snapshot=read(safePath(admin,'agent-quota-'+id+'.json'),null);
   return (snapshot?.windows??[snapshot]).filter(row=>{
-    if(!model||row?.model!==model||row.agent!==id||row.kind!=='available'||row.authoritative!==true)return false;
+    if(!row||!quotaMatchesModel(row,id,model)||row.agent!==id||row.kind!=='available'||row.authoritative!==true)return false;
     if(id==='antigravity'&&epoch)return row.source==='official-usage'&&row.connectionEpoch===epoch&&row.observedAt>=Math.max(epoch,after);
     return row.observedAt>Math.max(epoch,after);
   });
@@ -90,7 +90,7 @@ function boundSelection(rt,cfg,dir,rejected){
     const choice=settings.choices?.[id]||{},epoch=settings.quotaChangedAt?.[id]||0;
     const route=id==='dsh'?rt.chatModel?.()??read(safePath(admin,'runtime-status.json'),{})?.chatRoute:null;
     const model=id==='antigravity'?(choice.model||'gemini-4-hydrogen'):route?.model;
-    const key=digest(JSON.stringify([model,route?.provider,choice.executable,choice.proxy,epoch]));
+    const key=digest(JSON.stringify([id==='antigravity'?antigravityQuotaPool(model)||model:model,route?.provider,choice.executable,choice.proxy,epoch]));
     const old=current.pools?.[id];
     const changed=old&&old.key!==key;
     pools[id]={key,after:changed?(id==='antigravity'&&epoch?epoch:Date.now()):old?.after??0};
@@ -203,7 +203,6 @@ export async function hydrogenReply(admin,scope,prompt,signal,{connect=acpConnec
   const prefs=read(safePath(admin,'acp-preview.json'),{}), choice=prefs.choices?.antigravity??{};
   const executable=choice.executable||path.join(process.env.LOCALAPPDATA??os.homedir(),'agy','bin','agy.exe');
   const model=choice.model||'gemini-4-hydrogen';
-  if(model!=='gemini-4-hydrogen')throw Error('hydrogen-model-required');
   for(const row of poolReadings(admin,'antigravity',model,prefs.quotaChangedAt?.antigravity)){
     if(['switch','pause'].includes(quotaDecision(prefs.policy??{},'antigravity',row).action))throw Error('quota-reserve');
   }

@@ -87,7 +87,7 @@ const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta
 const SETTINGS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'deployment.json');
 function settings() { return JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); }
 export {socialCall} from './model-route.mjs';
-import {socialCall, modelSelection} from './model-route.mjs';
+import {socialCall, modelSelection, dshModelCatalogWorker} from './model-route.mjs';
 export function rolePrompt(root,identity,controls) {
   const p = safePath(root, 'persona', 'ROLE_CARD.md');
   const card = fs.readFileSync(p, 'utf8');
@@ -1626,7 +1626,8 @@ export function installBridge(bridge, cfg = settings()) {
     requireMention: true, warmupImages: false, archiveEvery: 0, memeDirs: path.join(cfg.root, 'media', 'memes') });
   enforce();
   let controlHash='';const reloadControls=()=>{try{rt.memeLibrary?.commands();const controls=loadControls(cfg.adminRoot),hash=JSON.stringify(controls);if(controls&&hash!==controlHash){applyControls(rt,controls);controlHash=hash;}else rt.browserShare.reconfigure();}catch{rt.status({consoleSettingsError:'控制台设置无效，沿用上一份设置'});}};
-  reloadControls();rt.controlTimer=setInterval(reloadControls,3000);rt.controlTimer.unref?.();
+  const readModelCatalog=dshModelCatalogWorker(cfg.adminRoot,bridge.opts.ctx?.llm,()=>rt.closed);
+  reloadControls();rt.controlTimer=setInterval(()=>{reloadControls();void readModelCatalog();},3000);rt.controlTimer.unref?.();
   rt.identityTimer=setInterval(()=>rt.refreshIdentity(),3000);rt.identityTimer.unref?.();
   if(rt.expansion){rt.expansionTimer=setInterval(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},30000);rt.expansionTimer.unref?.();rt.expansionStart=setTimeout(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},1200);rt.expansionStart.unref?.();}
   if(rt.video){rt.videoTimer=setInterval(()=>void rt.video.tick().catch(()=>rt.status({videoError:'VIDEO_TICK_FAILED'})),5000);rt.videoTimer.unref?.();}
