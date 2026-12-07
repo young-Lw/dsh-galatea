@@ -65,10 +65,10 @@
       id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'agents', pageTitle:'Agent 与额度', scope:'本机角色使用的 DSH 模型',
       aliases:['怎么接 Gemini','怎么让后台继续用 DeepSeek','哪里切换聊天模型','怎么查看正在使用的模型'],
       searchTerms:['换模型','聊天模型','后台模型','提供商','Gemini'],
-      controls:{catalog:id('dsh-models','读取 DSH 可用模型'),chat:setting('chatModelRoute','QQ 聊天模型'),background:setting('backgroundModelRoute','后台任务模型'),save:sharedSave},landing:'chat',
-      explanation:'先在 DSH 配置并授权提供商。点{catalog}，把选中的模型用作 QQ 聊天或后台，也可以在{chat}填准确的提供商ID/模型ID。{background}留空跟随聊天，也可以填另一组。',
-      steps:['在 DSH 确认模型可以使用。','在 Agent 与额度填写 DSH 模型，点{save}。','核对两项当前选择，再试一条文字消息和一个需要工具的委托。'],
-      note:'保存后新请求使用新模型，已经发出的请求用原模型完成。记忆整理和论坛阅读可用后台模型，会话压缩沿用当前聊天上下文的模型。识图需要模型接受图片。',
+      controls:{catalog:id('dsh-models','读取 DSH 可用模型'),chat:setting('chatModelRoute','DSH 文字模型'),background:setting('backgroundModelRoute','DSH 后台模型'),save:sharedSave},landing:'chat',
+      explanation:'先在 DSH 配置并授权提供商。点{catalog}，把选中的模型用作 DSH 文字或后台，也可以在{chat}填准确的提供商ID/模型ID。{background}留空跟随聊天，也可以填另一组。',
+      steps:['在 DSH 确认模型可以使用。','在 Agent 与额度的「DSH 模型」填写设置，点{save}。','核对两项当前选择，再试一条文字消息和一个需要工具的委托。'],
+      note:'配置 DSH 模型不会切换 QQ 回复者。保存后，DSH 新请求使用新模型，已经发出的请求用原模型完成。记忆整理和论坛阅读可用后台模型，会话压缩沿用当前聊天上下文的模型。识图需要模型接受图片。',
     }),
     card({
       id:'wake-local-services', question:'怎么一键唤醒 DSH 和本机服务？', title:'启动已配置的本机服务',
@@ -216,6 +216,12 @@
       note:'下个检查周期会采用新设置，今天已经排好的机会不会重抽。到了机会，角色也可以选择安静。',
     }),
     card({
+      id:'quiet-hours',question:'怎么调整所有聊天的静默时段？',title:'给所有会话设置安静时间',page:'global',pageTitle:'全局设置',scope:'所有私聊和群聊',
+      aliases:['夜里不想收主动消息','手账通知的安静时间在哪改'],searchTerms:['静默时段','静默时间','夜间免打扰'],
+      controls:{hours:setting('quietHours','主动发言和手账通知的静默时段'),save:id('save-quiet','保存静默时段')},landing:'hours',
+      explanation:'在{hours}填写起止时间，按 UTC+8，可以跨午夜。',steps:['例如填 22:30-07:30，然后点{save}。','在输入框下核对已保存的时间。'],note:'主动发言和手账通知共用这个时段。用户发来的普通文字仍可照常接话。'
+    }),
+    card({
       id:'global-proactive', question:'所有会话都不主动', title:'检查所有会话的主动交流总控',
       page:'global', pageTitle:'全局设置', scope:'所有会话',
       controls:{
@@ -223,7 +229,7 @@
         gap:setting('proactiveCooldown','两次主动发言至少间隔'), max:setting('proactiveMax','每小时主动发言上限'), save:sharedSave,
       }, landing:'allow',
       steps:[
-        '在主动交流总控中核对{allow}，再看当前时间是否落在{quiet}。',
+        '在主动交流总控中核对{allow}。静默时间在本页顶部单独保存。',
         '如果开关已开，再检查{gap}（分钟）和{max}；确需调整时，修改后点{save}。',
       ],
       explanation:'这个开关管所有会话。如果已经打开，先看看现在是否落在{quiet}里，再看两次开口之间要等多久。',
@@ -658,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:62, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:63, entries, settings, get, search, rank});
 })();

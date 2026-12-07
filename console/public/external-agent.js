@@ -2,6 +2,18 @@
   const panel=document.getElementById('external-agent-panel');
   if(!panel)return;
   const find=selector=>panel.querySelector(selector);
+  function openSection(key){
+    for(const pane of panel.querySelectorAll('[data-agent-pane]'))pane.hidden=pane.dataset.agentPane!==key;
+    for(const button of panel.querySelectorAll('.agent-sections [data-agent-open]'))button.setAttribute('aria-pressed',String(button.dataset.agentOpen===key));
+    dirty();
+  }
+  panel.addEventListener('click',event=>{
+    const button=event.target.closest('[data-agent-open]');
+    if(button){
+      openSection(button.dataset.agentOpen);
+      if(button.closest('.agent-glance')&&state){field('quotaAgent').value=currentQQAgent();showQuota();}
+    }
+  });
   const field=name=>find('[name="'+name+'"]');
   const api=body=>json('external-agent',body);
   const options=(select,rows)=>select.replaceChildren(...rows.map(r=>new Option(r.label,r.id)));
@@ -11,6 +23,16 @@
   const agentName=id=>available().find(a=>a.id===id)?.label||id;
   const windowName=id=>({'five-hour':'五小时','weekly':'本周','account':'账户'}[id]||'账户');
   const isFresh=(r,now)=>r.observedAt<=now&&now-r.observedAt<=300000&&r.validUntil>now;
+  const currentQQAgent=()=>status?.home?.reply?.agent==='antigravity'?'antigravity':'dsh';
+  function updateGlance(reply){
+    if(!state||!reply)return;
+    const id=currentQQAgent(),now=Date.now();
+    const short=(state.quota?.[id]||[]).filter(r=>isFresh(r,now)).map(r=>windowName(r.window)+' '+Number(r.remaining.toFixed(2))+(r.unit==='percent'?'%':' token'));
+    if(id==='antigravity'&&short.length){
+      for(const window of ['five-hour','weekly'])if(!state.quota[id].some(r=>r.window===window&&isFresh(r,now)))short.push(windowName(window)+'未知');
+    }
+    say(find('[data-quota-glance]'),agentName(id)+' · '+(short.join(' / ')||'余量未知'));
+  }
   const minute=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const quotaStatus=find('[data-quota-status]'),warning=find('[data-low-quota]');
   const monitorBox=find('#external-monitor-enabled'),monitorFields=find('[data-monitor-fields]'),monitorLink=find('#external-monitor-view');
@@ -69,6 +91,7 @@
     const quotaPool=rows.some(r=>r.pool==='gemini-shared')?'Gemini 共享额度 · ':'';
     const quotaModel=id==='antigravity'&&selected?(selected.modelLabel||selected.model)+'。':'';
     say(find('[data-agent-quota]'),quotaModel+quotaPool+(readings.join('。')||(id==='dsh'?'提供商尚未上报剩余 token。':'暂时没有账户余量读数。')));
+    updateGlance(status?.home?.reply);
     find('[data-quota-help]').hidden=id!=='antigravity';
     field('statusline').value=state.statusLineCommand?'/statusline '+state.statusLineCommand:'';
 
@@ -140,7 +163,7 @@
     say(permission,external?'确认后，当 Antigravity 接话时，当前文字和本会话中近期已送达的对话会交给 Antigravity。私人角色卡、其他会话和附件不随全局设置发送。':'');
   }
   for(const control of [globalPrimary,globalMode,globalReturn])control.addEventListener('change',()=>{
-    globalDraft=true;showGlobal();say(globalFeedback,'尚未保存。');
+    globalDraft=true;showGlobal();say(globalFeedback,'尚未确认，QQ 继续使用已保存的回复设置。');
   });
   find('#external-global-save').addEventListener('click',async()=>{
     const primary=globalPrimary.value,enabled=primary!=='off',autoSwitch=globalMode.value==='switch';
@@ -395,7 +418,7 @@
     if(!state&&!loading)loading=api().then(initialize).catch(error=>say(quotaStatus,'设置读取失败。'+error.message)).finally(()=>{loading=false;});
     return loading;
   }
-  window.agentConnections={ready:load};
+  window.agentConnections={ready:load,open:openSection,updateGlance};
   document.addEventListener('click',async event=>{
     const link=event.target.closest('[data-home-agent-target]');
     if(!link)return;

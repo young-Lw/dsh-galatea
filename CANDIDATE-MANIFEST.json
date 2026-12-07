@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.42",
+  "packageVersion": "1.70.43",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "fdaa49fa029de19491a2a3cf9b440d6e0ce82baec9eb85b3cca03bc4834d62db",
-      "bytes": 11712
+      "sha256": "237b80cde7d4cddd62b262a80da80b7bde13e4389d9a92cd8492191d08863118",
+      "bytes": 11703
     },
     {
       "path": "config/asr.example.json",
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "457bdcf04e810b479598212703eef108cc677fd0741ff40264897d5221bce7f5",
+      "sha256": "e5e84cc265ffbfe466bdf1f4d8152d74466437751f7fac483d5e9cb3cfe94524",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "bf955ee77515b24acb50702d22185120897ca7e183e57dfa9360f18beed63704",
+      "sha256": "630312d0f2f230f28d7881fd0c9678ef09a6084ae822514aab8d4f911796ca6e",
       "bytes": 162
     },
     {
@@ -161,8 +161,8 @@
     },
     {
       "path": "console/data.mjs",
-      "sha256": "1360da8077f65f708cda16fd68d891e86a8dcab77ce7fc515f07f3dc0404756a",
-      "bytes": 13440
+      "sha256": "b7878b771a0a4d1a37897088adb322eeb0a68cd82664a2688d8c4854c3e8b350",
+      "bytes": 13916
     },
     {
       "path": "console/expansion-view.mjs",
@@ -286,8 +286,8 @@
     },
     {
       "path": "console/public/app.js",
-      "sha256": "c11108ff8b28d978a710b7dcc2aade789163bd253561cbb94e306e6fad191cec",
-      "bytes": 18780
+      "sha256": "5dd288efe9e2597c41981f5ae703fd1f9248e1656dc420f3f414ec01f05c3cae",
+      "bytes": 19908
     },
     {
       "path": "console/public/companion-guide.css",
@@ -306,8 +306,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "afaeedc3ee525e89127a5d72310379202af42d478de4f543ce0f23ac8b3b5737",
-      "bytes": 83400
+      "sha256": "1b851e7ff164d01f6a22cdb27c09bc1c15ea6514f84189daf59db57c50d6adf1",
+      "bytes": 84258
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -321,8 +321,8 @@
     },
     {
       "path": "console/public/companion-settings.js",
-      "sha256": "1e055727db2e3270cfe344ba909dc12f5bc8d0fe0a81322ffd90013c98d0da26",
-      "bytes": 33239
+      "sha256": "9d73c1107299e97f2477cad8c7d8fac5ea7348264b84ff3a398441d2fb6d98b2",
+      "bytes": 33364
     },
     {
       "path": "console/public/companion-skin.css",
@@ -336,13 +336,13 @@
     },
     {
       "path": "console/public/companion-stage.css",
-      "sha256": "a57a680907bb003d917979b00d5a06b0ce5ee3ccf5f82c81b9b72690de028d86",
-      "bytes": 15864
+      "sha256": "18aab33e324f228a2ab874fe67bd988ce95426890c75fea6af44f4323bb83cfe",
+      "bytes": 16040
     },
     {
       "path": "console/public/companion-topics.js",
-      "sha256": "b659b34f5ac1ccdcafad4e830162533426e255f1cff84e24af44ae7ced315294",
-      "bytes": 28723
+      "sha256": "514d4a14dab3ed8b286c295c20aed86b5dd1ab18430bc189b664336a0e846bd4",
+      "bytes": 29340
     },
     {
       "path": "console/public/context-renewal.js",
@@ -371,13 +371,13 @@
     },
     {
       "path": "console/public/external-agent.js",
-      "sha256": "3518611006a4d0b4d051b6e9781a7af0ed81a0024ddfccbeba340a6f7d1b38c6",
-      "bytes": 27124
+      "sha256": "594f1a8cea2e005c95ef00d67e153c08fc798488e6d533c1d7cee9f6e764dd0f",
+      "bytes": 28494
     },
     {
       "path": "console/public/global-settings.js",
-      "sha256": "d5ff2adff2ee2557facc933320ab4301a2bc74679f8654646adf028fb791b442",
-      "bytes": 9022
+      "sha256": "1bfffa74558420d97abd547e919ab780d2c09e7a9f689fa7714822c0214c4ccb",
+      "bytes": 9108
     },
     {
       "path": "console/public/help.css",
@@ -386,8 +386,8 @@
     },
     {
       "path": "console/public/help.js",
-      "sha256": "5a2c0cee020caab8df84deaeb7d0b64947d4f510adf240f5f31f537f6dbc8ac5",
-      "bytes": 28636
+      "sha256": "8cdf5f3597b6229c3d3da91790c29169515e7644eff869ca7180033e0b4e7949",
+      "bytes": 28659
     },
     {
       "path": "console/public/icons.svg",
@@ -396,8 +396,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "3156f6c37d337356b787b5d5e41d1d20b5a57dd8bc57f99b00e60402f91a99c1",
-      "bytes": 103320
+      "sha256": "9631164556c8bcf3f5bfb82c99523cbae1fdea5fe301fdbdbdf7989dce309eec",
+      "bytes": 106747
     },
     {
       "path": "console/public/jukebox.css",
@@ -446,8 +446,8 @@
     },
     {
       "path": "console/public/people.js",
-      "sha256": "02d64f5e8f9c92cc5e93c22a4157e54425c5ca3596b1c214c57414330da9884c",
-      "bytes": 10634
+      "sha256": "a0ed3f8e22a007ff088b186d37fcf1a7aacd7e30446acd57ccd77c96ee1c31bd",
+      "bytes": 12128
     },
     {
       "path": "console/public/planner.css",
@@ -486,8 +486,8 @@
     },
     {
       "path": "console/public/styles.css",
-      "sha256": "dd8ed3c18a77892bb5b397602b97f17efac86761e3ce001f8943e14dd594a6ae",
-      "bytes": 40008
+      "sha256": "a8309464c11769e4d40013930629027c3ec9759f7b8ee048cca6104ffaacdc20",
+      "bytes": 43617
     },
     {
       "path": "console/public/video.css",
@@ -621,8 +621,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "83f27ee3976834bb99ad8abe13e4a5f2753be137f52f970f65479c0db7e4a1e1",
-      "bytes": 105019
+      "sha256": "d809c7038224d716782dc1f2e8621e4db8a9822280f21eff86bf939075d123ba",
+      "bytes": 106334
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -636,8 +636,8 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "69bfedb32381c46b3b71b0275a175e982eea54f663f7e50a204ca7105aface19",
-      "bytes": 11837
+      "sha256": "03453c0b7e5ad22c024f7646b5825891641d1a357525fef9c8bbb73ec13995e5",
+      "bytes": 12132
     },
     {
       "path": "docs/PLANNER_OCCURRENCES.md",
@@ -651,8 +651,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "0caa85d16f4c812f166da2a1d2f5b09cf5da8977b08af966b5cf2d7e632eeb6e",
-      "bytes": 19986
+      "sha256": "53f4bda7793b2b1f346c4080c78d78fe63412b17ecef128e85c33f8c72700482",
+      "bytes": 20483
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -801,7 +801,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/acp-session.mjs",
-      "sha256": "4650b571a9243bff3159980661ebcaff6a82f0236cbc62e00ac15c7bc463d28a",
+      "sha256": "fe8e94d1c37e9ca1d4ecc15f056a82e01907f56ab9a0d647cac8974459b8282a",
       "bytes": 7539
     },
     {
@@ -1316,7 +1316,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "2603e5663f82cfa3e6688da6cdde4ccb4c5129923b3be8b48cd7154a875ff0ae",
+      "sha256": "1ba17edd00a9dfd9e98e7ca89c463f605a5811077c78f28385fc7c80c31c518e",
       "bytes": 4953
     },
     {

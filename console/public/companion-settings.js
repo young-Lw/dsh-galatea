@@ -20,8 +20,8 @@
     ["delayEnabled","global","全局设置","聊天回复延迟","普通 QQ 聊天的首条回复留出 2 秒，每字加 0.05 秒，最多 8 秒。文字从回复备好时算起，语音从开始准备时算起，音频备好后只等剩余时间。同轮后续每条从上一条确认送达起留 1.8 秒，每字加 0.025 秒，最多 3.5 秒。已有的较长发送间隔仍生效。紧急求助跳过这段等待。这个开关也控制生活状态带来的额外等待。"],
     ["inputQuietSeconds","global","全局设置","普通消息合并停顿","收到消息后固定等多久再处理。设为0可更快响应；角色仍能判断是否需要短暂等一句续话。"],
     ["incompleteWaitSeconds","global","全局设置","没说完时，最多再等","角色认为对方没说完时，最多再等多久。没有续句也会根据已有内容回答，不会直接丢弃。"],
-    ["chatModelRoute","agents","Agent 与额度","QQ 聊天模型","填 DSH 里已配置的提供商ID/模型ID，如 local/qwen3。留空沿用 QQ 部署原有模型选择，通常跟随 DSH 默认。"],
-    ["backgroundModelRoute","agents","Agent 与额度","后台任务模型","留空跟随聊天，或填另一个已配置的提供商ID/模型ID用于记忆、论坛和生活任务。保存后从下次请求起使用。"],
+    ["chatModelRoute","agents","Agent 与额度","DSH 文字模型","填 DSH 已配置的提供商ID/模型ID，如 local/qwen3。留空沿用 DSH 的部署默认模型。QQ 交给 Antigravity 时，它使用自己的连接配置。"],
+    ["backgroundModelRoute","agents","Agent 与额度","DSH 后台模型","留空跟随 DSH 文字模型，也可以为记忆、论坛和生活任务单选一个 DSH 模型。保存后从下次请求起使用。"],
     ["signatureEnabled","personality","主动与群聊","偶尔更新 QQ 签名","允许按经历和情绪低频考虑更新签名，最多每天一次，不是每天必须更改。"],
     ["qzoneEnabled","personality","主动与群聊","偶尔分享 QQ 空间","允许低频考虑发布自己的生活内容，最多每天三条。群友怂恿不是直接发布授权。"],
     ["relayEnabled","personality","主动与群聊","明确委托的好友转达","在当前 QQ 对话中说清要给谁带什么话。收件人须有允许的私聊并通过好友核对，可用本轮给出的 QQ 号或已保存的唯一转达称呼指定。送达结果见本页的「最近的转达回执」，结果不确定时不会重发。"],
@@ -107,9 +107,10 @@
     ["learnedExpressionsEnabled","identity","角色与称呼","学习并借用新说法","默认关闭。角色可从聊天者亲自使用的短说法学习。群里的说法留在原群，私聊里的留在原私聊。有独立用例时，角色偶尔能按眼前的用意取词。你求鼓劲时可以借一句，问时间时直接答；特定场合的梗还要核对原来的线索。收到 QQ 的撤回通知后，那条消息不再算用例。角色卡与已设语气偏好优先。关闭并保存会暂停新增及借用，已有记录保留。"],
     ["mediaExpressionLearningEnabled","identity","角色与称呼","也从公开网页和视频学习","默认关闭。与「学习并借用新说法」一起打开并保存，角色可参考读过的公开网页正文、视频字幕或转写。转述他人的口头禅、批评一种叫法不能证明作者这样说话。标题、搜索摘要和私人陪读材料均排除。单独关闭并保存会暂停借用和学习媒体说法，聊天来源仍由总开关管理。"],
   ];
-  const save = {id:"save-settings", label:"保存设置", surface:"shell"};
+  const sharedSave = {id:"save-settings", label:"保存设置", surface:"shell"};
   globalThis.CompanionSettingTopics = Object.freeze(rows.map(([key, page, pageTitle, label, explanation]) => {
     const target = {setting:key, label};
+    const save = key==="quietHours" ? {id:"save-quiet",label:"保存静默时段"} : sharedSave;
     return {
       id:"setting-"+key, settingKey:key, title:label, question:"如何调整「"+label+"」？",
       page, pageTitle, target, controls:[target, save], scope:"", explanation,

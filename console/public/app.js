@@ -10,6 +10,7 @@ async function api(route,body,signal){const response=await fetch('/api/'+route,b
 async function json(route,body,signal){return(await api(route,body,signal)).json();}
 function go(view) {
  if (!Object.hasOwn(labels,view)) return;
+ if(location.hash!=='#'+view)$('#toast').classList.add('hidden');
  $$('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+view));
  $$('nav [data-view]').forEach(button=>{
   const active=button.dataset.view===view;
@@ -51,19 +52,26 @@ function renderSettings(){for(const e of $$('[data-setting]')){const v=draft[e.d
 function pageChanges(){
  const changes={};
  for(const input of $$('.view.active [data-setting]')){
+  if(input.id==='global-quiet'||input.closest('[data-agent-pane][hidden]'))continue;
   const k=input.dataset.setting;
   if(draft[k]!==saved[k])changes[k]=draft[k];
  }
  return changes;
 }
+let settingsSaving=false;
 function dirty(){
  const count=Object.keys(pageChanges()).length;
  $('#savebar').classList.toggle('hidden',!count);
  $('#draft-scope').textContent=$('#page-name').textContent+' · '+count+' 项待保存';
+ const quietChanged=draft.quietHours!==saved.quietHours;
+ $('#save-quiet').disabled=settingsSaving||!quietChanged;
+ $('#quiet-receipt').textContent=saved.quietHours===undefined?'正在读取已保存时段…':
+  '已保存 · '+saved.quietHours+(quietChanged?'　当前修改待保存':'　适用于所有私聊和群聊');
 }
-async function save(){
- const changes=pageChanges(),pageName=$('#page-name').textContent;
- if(!Object.keys(changes).length)return;
+async function save(changes=pageChanges()){
+ const pageName=$('#page-name').textContent;
+ if(settingsSaving||!Object.keys(changes).length)return;
+ settingsSaving=true;dirty();
  const button=$('#save-settings');button.disabled=true;
  try{
   const result=await json('settings',changes);
@@ -72,8 +80,8 @@ async function save(){
   }
   saved=result.settings;renderSettings();
   if(location.hash==='#planner')window.plannerHandbook?.activate();
-  toast(pageName+'的设置已保存。');
- }catch(e){toast(e.message);}finally{button.disabled=false;}
+  toast(Object.hasOwn(changes,'quietHours')?'已保存所有会话的静默时段。':pageName+'的设置已保存。');
+ }catch(e){toast(e.message);}finally{settingsSaving=false;button.disabled=false;dirty();}
 }
 function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未启动'];}
 function renderRepairs(data,services){
@@ -101,7 +109,7 @@ function renderHome(data,services){
  const reply=data.home?.reply,wake=data.home?.wake,managed=data.managedServices;
  const names={off:'DSH',dsh:'DSH',antigravity:'Antigravity'};
  $('#home-reply-name').textContent=reply?.paused?'额度暂停':(names[reply?.agent]||'暂时读不到');
- const model=reply?.modelLabel||data.runtime?.model?.model;
+ const model=reply?.modelLabel||reply?.model||(['off','dsh'].includes(reply?.agent)&&data.runtime?.model?.model);
  let scope='请刷新或检查 Agent 设置。';
  if(reply?.scope==='all')scope='日常私聊和群聊'+(model&&services.dsh.ready?' · '+model:'');
  if(reply?.scope==='global')scope='全局文字回复。收到获准接话的私聊或群消息时，按最新额度决定是否换人或暂停。'+(reply.suspendedPrivate?'原有的单个私聊设置已暂存。':'');
@@ -109,8 +117,13 @@ function renderHome(data,services){
  if(reply?.scope==='selected')scope='尾号 '+reply.peerTail+' 的下一条文字私聊。其他会话沿用 DSH。';
  if(reply?.paused)scope=names[reply.agent]+' 已到额度限制。'+scope;
  else if(reply?.primary&&reply.primary!==reply.agent)scope='首选 '+names[reply.primary]+'，已用备用接续。'+scope;
+ const scopeOnly=scope;
  if(reply?.scope!=='all'&&model)scope='模型 '+model+'。'+scope;
  $('#home-reply-scope').textContent=scope;
+ const agentName=names[reply?.agent]||'正在读取…';
+ $('#agent-effective').textContent=(reply?.paused?'已暂停 · ':'')+agentName+(model?' · '+model:'');
+ $('#agent-effective-scope').textContent=reply?.scope==='all'?'日常私聊和群聊':scopeOnly;
+ window.agentConnections?.updateGlance(reply);
  const delivered=names[reply?.lastDelivered],receipt=$('#home-last-reply');
  receipt.hidden=!delivered;
  receipt.textContent=delivered?'最近确认送达的回复由 '+delivered+(reply.deliveredModel?' · '+(reply.deliveredModel===reply.model?reply.modelLabel:reply.deliveredModel):'')+' 生成':'';
@@ -172,7 +185,8 @@ async function scan(){try{memes=(await json('memes')).memes;renderGallery();}cat
 function openMeme(id){selectedMeme=memes.find(e=>e.id===id);if(!selectedMeme)return;$('#meme-dialog-image').src='/meme/'+id;$('#meme-caption').value=selectedMeme.caption;$('#meme-tags').value=selectedMeme.tags.join('，');$('#meme-enabled').checked=selectedMeme.enabled;$('#meme-dialog').showModal();}
 document.addEventListener('click',e=>{const view=e.target.closest('[data-view],[data-go]');if(view){e.preventDefault();go(view.dataset.view??view.dataset.go);}const a=e.target.closest('[data-action]');if(a)action(a.dataset.action);const m=e.target.closest('[data-meme]');if(m)openMeme(m.dataset.meme);});
 document.addEventListener('input',e=>{if(!e.target.dataset.setting)return;const input=e.target,name=input.dataset.setting;draft[name]=input.type==='checkbox'?input.checked:input.type==='range'||input.type==='number'||name==='proactiveMax'?Number(input.value):input.value;for(const other of $$('[data-setting]'))if(other!==input&&other.dataset.setting===name){if(other.type==='checkbox')other.checked=draft[name];else other.value=draft[name];}updateOutputs();dirty();});
-$('#save-settings').addEventListener('click',save);
+$('#save-settings').addEventListener('click',()=>save());
+$('#save-quiet').addEventListener('click',()=>save({quietHours:draft.quietHours}));
 $('#discard').addEventListener('click',()=>{for(const k of Object.keys(pageChanges()))draft[k]=saved[k];renderSettings();});
 for(const button of [$('#refresh'),$('#services-refresh')])button.addEventListener('click',async()=>{if(await poll())toast('状态已刷新');});
 document.addEventListener('click',e=>{

@@ -427,3 +427,49 @@ body:has(#view-voice.active, #view-agents.active) #companion-guide-restore:not([
   :is(#view-voice, #view-agents) summary { border-color: ButtonText; }
   :is(#view-voice, #view-agents) .switch-row input:focus-visible + .switch { outline-color: Highlight; }
 }
+
+/* Settings are grouped by what the person is trying to change. */
+.scope-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; gap:clamp(16px,2vw,30px); }
+.scope-layout > * { min-width:0; }
+.scope-layout .scope-main,.scope-list { padding:clamp(18px,2vw,28px); margin:0; border:1px solid #d7e2ef; border-radius:18px; }
+.scope-layout .scope-main { background:linear-gradient(145deg,#f1f6ff,#fff 58%); }
+.scope-list { background:#fff; }
+.scope-main p,.scope-layout .field { font-size:14px; line-height:1.65; color:#344863; }
+.scope-main .field small,.scope-body .field small,.scope-group summary small { color:#526781; font-size:13px; line-height:1.5; }
+.scope-heading { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.scope-heading svg { flex:none; width:36px; height:36px; padding:6px; color:#4161a6; background:#e1e9fb; border-radius:10px; }
+.scope-heading h2,.scope-list h2 { margin:0; font-size:20px; line-height:1.4; }
+.scope-main .scope-receipt { background:#eaf3ef; color:#275646; padding:10px 14px; border-radius:10px; font-size:14px; overflow-wrap:anywhere; }
+.scope-layout .button { min-height:44px; }
+.scope-layout input:not([type=checkbox]):not([type=range]) { min-height:44px; font-size:16px; }
+.scope-layout .field,.scope-receipt { margin:16px 0; }
+.scope-list h2 { margin-bottom:10px; }
+.scope-list .scope-group { border:0; border-bottom:1px solid #dce5ee; border-radius:0; background:none; margin:0; padding:0; }
+.scope-group > summary { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 4px; min-height:48px; cursor:pointer; color:#243e5c; list-style:none; }
+.scope-group > summary strong,.scope-group > summary small { display:block; }
+.scope-group > summary strong { font-size:15px; }
+.scope-group > summary::after { content:'展开'; color:#456497; font-size:13px; white-space:nowrap; }
+.scope-group[open] > summary::after { content:'收起'; }
+.scope-group > summary::-webkit-details-marker { display:none; }
+.scope-group > summary:hover { background:#f2f6fc; }
+.scope-body { padding:0 4px 16px; }
+#view-identity .continuity-grid { margin-top:20px; }
+#view-agents .agent-glance,#view-agents .agent-sections,#view-agents [data-agent-pane] { grid-column:1/-1; min-width:0; }
+#view-agents [hidden] { display:none !important; }
+.agent-glance { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px; background:#edf5f4; padding:16px 22px; border-radius:16px; color:#263e4a; }
+.agent-glance :is(strong,small,span) { display:block; overflow-wrap:anywhere; }
+.agent-glance strong { font-size:19px; }
+.agent-glance small,.agent-glance span { font-size:13px; }
+.agent-glance button { min-height:44px; text-align:left; border:1px solid #c8ddd9; border-radius:10px; padding:8px 14px; background:#fff; color:#294c48; }
+.agent-glance button strong { font-size:14px; }
+.agent-sections { display:flex; flex-wrap:wrap; gap:6px; }
+.agent-sections button { flex:1 1 120px; min-height:44px; padding:7px 12px; border:1px solid #cdd8ed; border-radius:10px; background:white; color:#344c70; font-size:14px; }
+.agent-sections button[aria-pressed=true] { background:#334f83; color:white; border-color:#334f83; }
+#view-agents [data-agent-pane] > fieldset { max-width:55rem; }
+@media(max-width:900px){.scope-layout{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:520px){
+ .scope-layout { gap:12px; }
+ .scope-layout .scope-main,.scope-list { padding:15px; }
+ .agent-glance { padding:14px; }
+ .agent-sections { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
