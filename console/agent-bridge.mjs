@@ -6,6 +6,7 @@ import {promisify} from 'node:util';
 import {acpConnection, AcpError} from '../packages/dsh-social-runtime/acp-session.mjs';
 import {agentRouting,quotaDecision,recoveryDecision} from '../packages/dsh-social-runtime/agent-routing.mjs';
 import {statusLineCommand} from './antigravity-quota.mjs';
+import {handoffView,selectHandoff} from '../packages/dsh-social-runtime/manual-handoff.mjs';
 import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
 
 const sample = '朋友问你：“决赛海报用的什么字体？”你手上没有那张图。用一句日常中文回应，不用工具。';
@@ -90,7 +91,7 @@ function quotaRows(admin,agent,model) {
     .map(r=>({kind:'available',authoritative:true,agent,window:['five-hour','weekly'].includes(r.window)?r.window:'account',unit:r.unit,
       remaining:r.remaining,observedAt:r.observedAt,validUntil:r.validUntil,...(Number.isFinite(r.resetAt)?{resetAt:r.resetAt}:{})}));
 }
-export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher} = {}) {
+export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher,identity=()=>({})} = {}) {
   const prefs = () => safePath(admin,'acp-preview.json');
   let busy = false, waking, lastWake;
   const defaultPolicy = {primary:'dsh',autoSwitch:false,fallbacks:[],warnLow:false};
@@ -101,7 +102,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id))]));
     return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
       choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id]}])),policy:policy ?? defaultPolicy,sample,
-      quota:summaries,statusLineCommand:statusLineCommand(admin)};
+      quota:summaries,statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity())};
   }
   async function wakeSelected() {
     const {selected,choices} = read();
@@ -118,6 +119,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     return waking;
   }
   async function command(input) {
+    if(input?.action==='manual' && Object.keys(input).every(key=>['action','agent','peerQQ'].includes(key)))return selectHandoff(admin,identity(),input.agent,input.peerQQ);
     if (input?.action === 'policy' || input?.action === 'rehearse') {
       if (Object.keys(input).some(k => !['action','policy'].includes(k))) throw Error('接班设置格式有误');
       const ids=['dsh',...profiles(admin).keys()];

@@ -8,6 +8,18 @@
   const routing=panel.querySelector('[data-routing]');
   const routingResult=panel.querySelector('[data-routing-result]');
   const available = () => [{id:'dsh',label:'DSH'},...state.agents];
+  const manual=panel.querySelector('#external-manual-agent'),apply=panel.querySelector('#external-manual-save');
+  function showManual(h){
+    const labels={off:'日常聊天',dsh:'DSH',antigravity:'氢'};
+    const last=h?.latest;
+    const progress={generating:'生成中',sending:'正在发送',delivered:'已送达',unconfirmed:'送达待核，已停止重发',cancelled:'已取消',failed:'本轮失败','text-only':'接班只支持纯文字',auth:'需要登录',quota:'额度已用完',timeout:'已超时','model-unavailable':'模型不可用','quota-reserve':'已到额度保留线'};
+    panel.querySelector('[data-manual-status]').textContent='下轮使用'+labels[h?.agent||'off']+'。'+(last?'最近一轮由'+labels[last.agent]+'处理，'+(progress[last.status]||'待核')+(last.receipt?'，QQ 消息号 '+last.receipt:'')+'。':'');
+  }
+  apply.addEventListener('click',async()=>{
+    apply.disabled=true;
+    try{state.handoff=await json('external-agent',{action:'manual',agent:manual.value,peerQQ:panel.querySelector('#external-manual-peer').value.trim()});showManual(state.handoff);}
+    catch(e){panel.querySelector('[data-manual-status]').textContent=e.message;}finally{apply.disabled=false;}
+  });
   function showQuota() {
     const id=field('agent').value,now=Date.now(),rows=state.quota?.[id]??[];
     const names={'five-hour':'五小时','weekly':'本周','account':'账户'};
@@ -24,7 +36,7 @@
     field('statusline').value=state.statusLineCommand||'请见使用手册';
   }
   async function updateQuota(){
-    try{const next=await json('external-agent');state.quota=next.quota;showQuota();}catch(e){result.textContent=e.message;}
+    try{const next=await json('external-agent');state.quota=next.quota;showQuota();showManual(next.handoff);}catch(e){result.textContent=e.message;}
   }
   document.getElementById('external-agent-quota').addEventListener('click',updateQuota);
   document.getElementById('external-agent-copy-quota').addEventListener('click',async()=>{
@@ -107,6 +119,7 @@
       field('agent').value = state.selected;
       showChoice();
       showPolicy();
+      manual.value=state.handoff?.agent||'off';panel.querySelector('#external-manual-peer').value=state.handoff?.peerQQ||'';apply.disabled=false;showManual(state.handoff);
       panel.querySelector('[data-agent-question]').textContent = state.sample;
       panel.querySelector('fieldset').disabled = false;
     } catch (error) {result.textContent = error.message;} finally {running = false;}

@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.33**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.34**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -111,7 +111,7 @@ node .\console\server.mjs
 
 向导输入“开启陪读”可定位选页共享开关。其他设置的详细操作卡可直接在解压目录阅读。[控制台向导完整手册](CONSOLE_GUIDE_KNOWLEDGE.md)
 
-在「全局设置 → 外部 Agent」可以保存本机 ACP 程序、桌面启动器和是否随一键唤醒启动，检查连接或发送一条虚构来信。QQ 主聊接管仍在开发计划中。[设置步骤与接班计划](EXTERNAL_AGENTS.md)
+在「全局设置 → 外部 Agent」可以连接官方 CLI、选择桌面启动器，或在「本人 QQ 私聊 · 手动文字接班」让 DSH 和氢接着聊。下一轮回复者、实际答复者和 QQ 消息号都在这里看。[设置步骤与接班计划](EXTERNAL_AGENTS.md)
 
 ## 6. 升级或回退
 

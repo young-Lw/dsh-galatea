@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import{EXPRESSION_PROTOCOL,deliveryAdvice,stripExpression,expressionAdvice,expressionMode,deliveryState,beforeTransport,afterTransport,canTextFallback,sendVoice,finishExpression,speechLanguage}from'./expression-delivery.mjs';
 import { SocialStore, safePath, inside, atomicJson, stripMemoryBlocks } from './store.mjs';
 import { conversationRoot } from './conversation-paths.mjs';
+import { manualRoute,runManualHandoff } from './manual-handoff.mjs';
+import { generateBrowserShareReply as generateTextReply } from './browser-share-reply.mjs';
 import { POLICY, MEMORY_PROTOCOL, LIFE_PROTOCOL, SHARED_PROTOCOL } from './prompts.mjs';
 import { extractBatch, generateExtraction } from './extractor.mjs';
 import {CULTURE_READING_SCHEMA,mentionsCultureTerm} from './culture-readings.mjs';
@@ -558,6 +560,7 @@ export class SocialRuntime {
       this.recallActions.capture(ref.key,event);
       captureCultureStop(this.store,ref.key,event,{enabled:cultureExpressionMode(this.cfg.controls)!=='off'});
       const { raw, ...compact } = event;
+      compact.plainQQText=Array.isArray(msg.message)&&msg.message.every(segment=>segment.type==='text');
       if (activity) this.sourceBrowserActivities.set(compact, activity);
       this.sourceCache.set(ref.key + ':' + event.messageId, compact);
       if(this.sourceCache.size>200)this.sourceCache.delete(this.sourceCache.keys().next().value);
@@ -1104,6 +1107,16 @@ export class SocialRuntime {
       this.settleOpportunity(job.chat,job.socialSlot,'source-withdrawn');this.pump(key);return;
     }
     const slot=job.socialSlot;
+    const handoff=manualRoute(this,job);
+    if(handoff){
+      void runManualHandoff(this,job,handoff,{dsh:async(prompt,signal)=>{
+        const route=this.chatModel();
+        const system=handoff.peerQQ===this.identity.ownerQQ?rolePrompt(this.cfg.root,this.identity,this.cfg.controls):'你是 QQ 里的聊天伙伴，用自然的中文接话。';
+        const answer=await generateTextReply(this.bridge.opts.ctx,{route,signal,system,content:[{type:'text',text:prompt}]});
+        return {model:route.model,answer};
+      }}).catch(()=>this.status({lastManualAgentError:'无法保存手动接班回执'}));
+      return;
+    }
     const unifiedActivity = this.supportsActivityTurn();
     const compatibleActivity = unifiedActivity ? null : this.compatibleBrowserBatch(job);
     if (compatibleActivity || job.browserShareRequest) {
@@ -1593,6 +1606,7 @@ export function installBridge(bridge, cfg = settings()) {
   bridge.onSessionEvent = (session, event) => {
     const scope=bridge.keyForSession(String(session.id));
     if (scope&&!rt.acceptsSession(scope,String(session.id))) return;
+    if (rt.active.get(scope)?.manualHandoff) return;
     if (scope && rt.active.get(scope)?.activity) {
       if (event.type === 'turn/start') rt.active.get(scope).controller.abort();
       return;

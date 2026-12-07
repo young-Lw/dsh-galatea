@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.33",
+  "version": "1.70.34",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -83,6 +83,7 @@
     "lurking-guard.mjs",
     "lurking-results.mjs",
     "lurking.mjs",
+    "manual-handoff.mjs",
     "media-lookup-offer.mjs",
     "media-speech.mjs",
     "meme-image.py",
