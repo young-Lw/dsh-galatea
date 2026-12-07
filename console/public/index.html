@@ -42,7 +42,7 @@
 <button type="button" class="button ghost small" id="refresh"><svg aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新状态</button></div>
 <div class="home-desk">
 <article class="home-reply" aria-labelledby="home-reply-title">
-<h2 id="home-reply-title">QQ 私聊回复者</h2>
+<h2 id="home-reply-title">QQ 文字回复者</h2>
 <p id="home-reply-name">正在读取…</p>
 <p id="home-reply-scope"></p>
 <div class="home-connection"><span id="home-qq-status">正在检查 QQ 连接</span><span id="home-voice-status">读取语音设置中</span></div>
@@ -55,7 +55,7 @@
 <button type="button" id="home-wake" class="button primary" data-action="start-all" disabled><svg aria-hidden="true"><use href="/icons.svg#play"/></svg>一键唤醒</button>
 </article></div>
 <div class="home-settings" aria-label="设置与确认">
-<button type="button" id="home-edit-reply" data-home-agent-target="external-manual-agent"><svg aria-hidden="true"><use href="/icons.svg#persona"/></svg><span><strong>更换回复者</strong><small>改完点「确认私聊回复者」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+<button type="button" id="home-edit-reply" data-home-agent-target="external-global-primary"><svg aria-hidden="true"><use href="/icons.svg#persona"/></svg><span><strong>更换 QQ 回复者</strong><small>改完点「确认全局回复设置」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
 <button type="button" id="home-edit-wake" data-home-agent-target="external-agent-choice"><svg aria-hidden="true"><use href="/icons.svg#play"/></svg><span><strong>调整启动器</strong><small>改完点「确认连接设置」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
 <button type="button" id="home-edit-voice" data-setting-link="voiceEnabled"><svg aria-hidden="true"><use href="/icons.svg#mic"/></svg><span><strong>调整语音</strong><small>改完点底部「保存设置」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
 </div>
@@ -106,7 +106,7 @@
 <p id="companion-skin-note" class="muted" role="status">当前使用静态书签。</p>
 </article></div></section>
 <section class="view" id="view-agents">
-<div class="page-heading"><div><h1>Agent 与额度</h1><p>看看还剩多少额度，挑一个 Agent 回下一条 QQ 私聊。</p></div></div>
+<div class="page-heading"><div><h1>Agent 与额度</h1><p>查看余量，选择谁来回 QQ，以及额度用到哪儿换人。</p></div></div>
 <div id="external-agent-panel" class="agent-page-grid">
 <article id="external-agent-quota-panel" class="panel agent-quota" aria-labelledby="agent-quota-heading">
 <div class="panel-title"><h2 id="agent-quota-heading">剩余额度</h2><button class="button ghost small" type="button" id="external-agent-quota">刷新额度</button></div>
@@ -127,7 +127,21 @@
 <button class="button ghost small" type="button" id="external-agent-copy-quota">复制状态栏命令</button></details></div>
 <p class="muted" data-quota-status role="status"></p></article>
 
-<article class="panel" aria-labelledby="agent-manual-heading"><div class="panel-title"><h2 id="agent-manual-heading">QQ 私聊回复者</h2></div>
+<article class="panel" aria-labelledby="agent-global-heading"><div class="panel-title"><h2 id="agent-global-heading">QQ 文字回复</h2></div>
+<p class="agent-scope-note" data-global-current role="status"></p>
+<fieldset data-global-fields aria-labelledby="agent-global-heading" disabled>
+<label class="field">QQ 首选回复者<select id="external-global-primary"><option value="off">沿用原有聊天方式（默认 DSH）</option><option value="dsh">DSH</option><option value="antigravity">Antigravity · 氢</option></select></label>
+<div data-global-routing-fields hidden>
+<label class="field">达到额度限制时<select id="external-global-mode"><option value="pause">暂停 QQ 文字回复</option><option value="switch">改用备用回复者</option></select></label>
+<p class="muted" data-global-backup hidden></p>
+<label class="switch-row" data-global-return-row hidden><span>首选额度恢复后切回</span><input id="external-global-return" type="checkbox" checked><span class="switch"></span></label>
+</div>
+<p class="muted" data-global-scope></p>
+<p class="agent-scope-note" data-global-authorization hidden></p>
+<div data-global-connection hidden><div class="agent-actions"><button class="button ghost small" type="button" data-home-agent-target="external-agent-executable" data-connection-agent="antigravity">设置并检查氢的连接</button><a href="https://antigravity.google/docs/cli/tutorial/" target="_blank" rel="noopener noreferrer">首次使用？安装并登录官方 CLI ↗</a></div></div>
+<div class="agent-actions"><button class="button primary" type="button" id="external-global-save">确认全局回复设置</button><span class="muted" data-global-feedback role="status"></span></div>
+</fieldset>
+<details><summary id="agent-manual-heading">单个私聊与共享手账</summary>
 <fieldset data-manual-fields aria-labelledby="agent-manual-heading" disabled>
 <p class="agent-scope-note" data-manual-status role="status"></p>
 <label class="field">下轮回复者<select id="external-manual-agent"><option value="off">沿用日常聊天</option><option value="dsh">DSH</option><option value="antigravity">Antigravity · 氢</option></select></label>
@@ -144,7 +158,7 @@
 <label class="switch-row" data-live-recover-row hidden><span>首选额度恢复后切回</span><input id="external-live-recover" type="checkbox" checked><span class="switch"></span></label>
 <p class="muted" data-live-scope></p>
 <button type="button" class="button secondary small" id="external-live-save">确认私聊额度策略</button>
-</fieldset><p class="muted" data-live-status role="status"></p></article>
+</fieldset><p class="muted" data-live-status role="status"></p></details></article>
 
 <article class="panel" aria-labelledby="agent-connect-heading"><div class="panel-title"><h2 id="agent-connect-heading">连接与唤醒</h2></div>
 <fieldset data-connection-fields aria-labelledby="agent-connect-heading" disabled>
@@ -153,7 +167,7 @@
 <label class="field">模型名称或 ID<input name="model" maxlength="150" autocomplete="off"><small>Antigravity 默认用氢。其他 Agent 留空使用默认模型。</small></label>
 </div>
 <details><summary>程序路径与本机代理</summary>
-<label class="field">ACP 程序路径<input name="executable" maxlength="1024" autocomplete="off"><small>Antigravity 使用 agy.exe。</small></label>
+<label class="field">ACP 程序路径<input id="external-agent-executable" name="executable" maxlength="1024" autocomplete="off"><small>Antigravity 使用 agy.exe。</small></label>
 <label class="field">本机代理（选填）<input name="proxy" placeholder="http://127.0.0.1:端口" autocomplete="off"></label>
 </details>
 <label class="switch-row"><span>一键唤醒时打开这个 Agent</span><input name="wake" type="checkbox"><span class="switch"></span></label>
@@ -168,14 +182,14 @@
 <article class="panel agent-wide" aria-labelledby="agent-policy-heading"><div class="panel-title"><h2 id="agent-policy-heading">额度设置</h2></div>
 <fieldset data-routing disabled aria-labelledby="agent-policy-heading">
 <div class="agent-fields">
-<label class="field">首选 Agent<select name="primary" id="external-agent-primary"></select><small>控制台优先显示它的额度，私聊回复者单独选择。</small></label>
+<label class="field">默认查看哪个 Agent 的额度<select name="primary" id="external-agent-primary"></select><small>这里也可给所选 Agent 设置保留量。</small></label>
 <label class="field">额度保留方式<select name="reserveUnit"><option value="">用到额度耗尽</option><option value="percent">保留百分比</option><option value="tokens">保留 token 数</option></select></label>
 <label class="field" data-reserve-input hidden>达到多少时暂停<input name="reserveValue" type="number" min="0" step="1" inputmode="numeric"><small data-reserve-hint></small></label>
 </div>
 <label class="switch-row"><span>剩余 10% 时在本页提醒我</span><input type="checkbox" name="warnLow" id="external-agent-warn-low"><span class="switch"></span></label>
 <p class="muted" data-policy-scope></p>
 <details data-auto-preview><summary>看看额度用完会怎样</summary>
-<p class="agent-scope-note">这里用示例额度试算。要应用到聊天，请到「QQ 私聊回复者」确认私聊额度策略。</p>
+<p class="agent-scope-note">这里用示例额度试算。要应用到聊天，请到「QQ 文字回复」点「确认全局回复设置」。</p>
 <label class="switch-row"><span>用完后改用备用 Agent</span><input type="checkbox" name="autoSwitch"><span class="switch"></span></label>
 <div data-fallback-fields><label class="field">备用 Agent<select name="fallback"></select></label>
 <label class="switch-row"><span>首选额度恢复后切回</span><input type="checkbox" name="returnWhenReady" checked><span class="switch"></span></label></div>
@@ -634,6 +648,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="57"></div>
+<div id="companion-guide" data-companion-knowledge="58"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

@@ -4,7 +4,11 @@ import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {safePath,atomicJson} from './store.mjs';
 import {acpConnection} from './acp-session.mjs';
-import {directText} from './inbound-content.mjs';
+import {directText,isForwarded} from './inbound-content.mjs';
+import {automaticHistoryRow} from './context.mjs';
+import {isPlannerChatRequest} from './reminder-tool.mjs';
+import {retainQQInputs} from './qq-recall-actions.mjs';
+import {conversationConfig} from './turn-batch.mjs';
 import {agentRouting,nextBoundAgent,quotaDecision} from './agent-routing.mjs';
 import {sharedPlannerContext,commitSharedReply,deliverSharedReply,recoverSharedReply} from './shared-planner.mjs';
 
@@ -14,6 +18,29 @@ const qq=/^[1-9]\d{4,14}$/;
 const messageId=/^-?\d{1,24}$/;
 const modes=['dsh','antigravity'];
 const configFile=admin=>safePath(admin,'qq-manual-agent.json');
+const globalFile=admin=>safePath(admin,'global-qq-routing.json');
+const accountBinding=who=>qq.test(who?.ownerQQ)&&qq.test(who?.botQQ)?digest(who.botQQ+'|'+who.ownerQQ):null;
+const globalStateDir=(admin,id)=>safePath(admin,'global-qq-state',id);
+export function globalRoutingView(admin,identity){
+  const cfg=read(globalFile(admin),null),id=accountBinding(identity);
+  if(!id||!cfg?.enabled||cfg.account!==id)return {enabled:false};
+  const state=read(safePath(globalStateDir(admin,id),'routing-state.json'),null),matches=state?.revision===cfg.revision;
+  const {account,...publicCfg}=cfg;
+  return {...publicCfg,activeAgent:matches?state.active:cfg.primary,routePaused:Boolean(matches&&state.paused)};
+}
+export function configureGlobalRouting(admin,identity,input){
+  const account=accountBinding(identity);
+  if(!account||!input||typeof input.enabled!=='boolean')throw Error('请先确认本机 QQ 机器人和本人身份。');
+  if(!input.enabled){atomicJson(globalFile(admin),{enabled:false});return {enabled:false};}
+  if(!input.autoSwitch&&input.fallbacks?.length)throw Error('暂停时无需备用 Agent。');
+  const {primary,autoSwitch,fallbacks,returnWhenReady}=agentRouting({...input,warnLow:false},modes);
+  const old=globalRoutingView(admin,identity),policy={enabled:true,primary,autoSwitch,fallbacks,returnWhenReady};
+  if(old.enabled&&Object.entries(policy).every(([k,v])=>JSON.stringify(old[k])===JSON.stringify(v)))return old;
+  const expanded=old.enabled&&old.primary==='dsh'&&!old.autoSwitch&&(primary==='antigravity'||autoSwitch);
+  const resume=old.enabled&&!expanded;
+  atomicJson(globalFile(admin),{...policy,account,revision:randomUUID(),run:resume?old.run:randomUUID(),startedAt:resume?old.startedAt:Date.now()});
+  return globalRoutingView(admin,identity);
+}
 const binding=({ownerQQ,botQQ},peer)=>qq.test(ownerQQ)&&qq.test(botQQ)&&qq.test(peer)&&peer!==botQQ?digest(botQQ+'|'+ownerQQ+'|private:'+peer):null;
 export function handoffView(admin,identity){
   const cfg=read(configFile(admin),null);
@@ -52,8 +79,11 @@ function poolReadings(admin,id,model,epoch=0,after=0){
 function boundSelection(rt,cfg,dir,rejected){
   if(!cfg.routing)return {active:cfg.agent,paused:false};
   const admin=rt.cfg.adminRoot,settings=read(safePath(admin,'acp-preview.json'),{});
-  const file=safePath(dir,'routing-state.json'),prior=read(file,null);
-  const current=prior?.revision===cfg.routing.revision?prior:{active:cfg.agent,stopped:{}};
+  const stateDir=cfg.global?globalStateDir(admin,accountBinding(rt.identity)):dir;
+  fs.mkdirSync(stateDir,{recursive:true});
+  const file=safePath(stateDir,'routing-state.json'),prior=read(file,null);
+  const current=prior?.revision===cfg.routing.revision?prior:
+    {active:cfg.agent,stopped:cfg.global?prior?.stopped??{}:{},pools:cfg.global?prior?.pools??{}:{}};
   const policy={...cfg.routing,reserves:settings.policy?.reserves??{}};
   const readings={},pools={};
   for(const id of [policy.primary,...policy.fallbacks]){
@@ -69,6 +99,92 @@ function boundSelection(rt,cfg,dir,rejected){
   const next=nextBoundAgent(policy,current,readings,{rejected});
   atomicJson(file,{revision:cfg.routing.revision,...next,pools});
   return next;
+}
+
+function shareable(rt,key,row){
+  return row&&!row.private&&!row.confidential&&!row.hidden&&!row.raw?.private&&!row.raw?.confidential&&!row.raw?.hidden&&
+    !isForwarded(row)&&automaticHistoryRow(row,rt.store.contextBoundary?.(key))&&
+    !rt.store.corrections?.unavailable&&!rt.store.corrections?.history?.(key,row,[row.qq]);
+}
+function needsLocalTools(words){
+  return isPlannerChatRequest(words)||/(?:帮我|给我|请|想听|来|用).{0,10}(?:唱|点歌|语音|播放|查一下|搜一下|找一下|查查|收藏|转告|转达)|追踪|监测|关注.{0,30}(?:更新|活动|发版)|舔屏收藏|https?:\/\//iu.test(words);
+}
+function claimInputs(dir,ids){
+  fs.mkdirSync(dir,{recursive:true});
+  const files=[...new Set(ids)].map(id=>safePath(dir,'in-'+id+'.claim'));
+  if(files.some(file=>fs.existsSync(file)))return false;
+  for(const file of files){
+    try{fs.writeFileSync(file,'',{flag:'wx'});}catch(e){if(e.code==='EEXIST')return false;throw e;}
+  }
+  return true;
+}
+function retainUnclaimed(rt,job,dir,continuing=[]){
+  const duplicates=new Set(job.sources.map(s=>String(s.messageId)).filter(id=>
+    messageId.test(id)&&!continuing.includes(id)&&fs.existsSync(safePath(dir,'in-'+id+'.claim'))));
+  // A replay is not a withdrawal. A fresh message may legitimately quote it.
+  return !duplicates.size||retainQQInputs(job,duplicates,conversationConfig(rt.cfg.conversation),Date.now(),{preserveQuotes:true});
+}
+// Called only after the original QQ bridge has admitted the event, addressed the
+// group turn, and the chat queue has removed recalled inputs.
+export function globalTurnRoute(rt,job){
+  const admin=rt.cfg.adminRoot;
+  if(!admin)return null;
+  const policy=globalRoutingView(admin,rt.identity);
+  if(!policy.enabled)return null;
+  const key=job.chat.ref.key,match=/^(private|group):([1-9]\d{4,14})$/.exec(key);
+  const native={native:true};
+  if(!match||!job.sources?.length||job.proactive||job.internalVideo||job.browserShareRequest||job.browserActivity||
+    job.sources.some(s=>s.direction!=='in'||s.channel!=='qq'||!messageId.test(s.messageId)||!qq.test(s.qq)||
+      (match[1]==='private'&&match[2]!==s.qq)))return native;
+  const account=accountBinding(rt.identity),scope=digest(account+'|'+key);
+  const cfg={global:true,scope,run:policy.run,agent:policy.primary,routing:policy};
+  const preclaimed=job.globalNativeResume||job.resumed||job.revisions?job.globalNativeClaim:null;
+  delete job.globalNativeResume;
+  if(preclaimed&&preclaimed.revision!==policy.revision)return {skip:true};
+  const claims=safePath(admin,'global-qq-claims',scope);
+  if(!retainUnclaimed(rt,job,claims,preclaimed?.ids))return {skip:true};
+  if(match[1]==='private'){
+    const previous=read(configFile(admin),null);
+    if(previous?.peerQQ===match[2]&&previous.scope===binding(rt.identity,match[2])&&modes.includes(previous.agent)){
+      const earlier=safePath(admin,'qq-agent-receipts',previous.scope,previous.run);
+      if(!retainUnclaimed(rt,job,earlier))return {skip:true};
+    }
+  }
+  if(job.hasVoice||job.blocks?.length||job.parts?.length||job.sources.some(s=>
+    s.receivedAt<policy.startedAt||!shareable(rt,key,s)||(!s.plainQQText&&!(match[1]==='group'&&s.taggedQQText))||
+    needsLocalTools(directText(s))))return native;
+  const ids=job.sources.map(s=>s.messageId);
+  if(!claimInputs(claims,ids.filter(id=>!preclaimed?.ids.includes(id))))return {skip:true};
+  job.globalNativeClaim={revision:policy.revision,ids};
+  const dir=safePath(admin,'qq-agent-receipts',scope,cfg.run);
+  fs.mkdirSync(dir,{recursive:true});
+  const route=boundSelection(rt,cfg,dir);
+  if(route.paused)return {skip:true};
+  if(route.active==='dsh')return {...cfg,native:true};
+  return cfg;
+}
+function currentPolicy(rt,cfg){
+  if(!cfg.global)return handoffView(rt.cfg.adminRoot,rt.identity);
+  return globalRoutingView(rt.cfg.adminRoot,rt.identity);
+}
+export function recordGlobalNativeReceipt(rt,chat,pending,segments){
+  const cfg=pending?.globalSelection;
+  if(!cfg||!messageId.test(chat.socialLastSentMessageId)||!segments.some(s=>s.type==='text')||
+    !segments.every(s=>['text','reply','at'].includes(s.type)))return;
+  const dir=safePath(rt.cfg.adminRoot,'qq-agent-receipts',cfg.scope,cfg.run);
+  const payload={inputIds:pending.sources.map(s=>s.messageId),agent:'dsh',model:rt.chatModel()?.model,at:Date.now()};
+  sharedRecord(dir,payload,'delivered',String(chat.socialLastSentMessageId));
+}
+export function recordGlobalNativeQuota(rt,pending,error){
+  const cfg=pending?.globalSelection;
+  if(!cfg||!quotaError(error)||currentPolicy(rt,cfg).revision!==cfg.routing.revision)return false;
+  const dir=safePath(rt.cfg.adminRoot,'qq-agent-receipts',cfg.scope,cfg.run);
+  boundSelection(rt,cfg,dir,'dsh');
+  return true;
+}
+function quotaError(error){
+  const codes=['quota','quota-reserve','insufficient_quota','insufficient_balance'];
+  return [error?.code,error?.kind,error?.message,error?.error?.code,error?.cause?.code].some(code=>codes.includes(code));
 }
 export function selectHandoff(admin,identity,agent,peerQQ=identity.ownerQQ,taskId=''){
   if(![...modes,'off'].includes(agent))throw Error('未知的私聊回复者');
@@ -128,6 +244,7 @@ export function manualRoute(rt,job){
 }
 
 function sharedRecord(dir,payload,status,receipt){
+  fs.mkdirSync(dir,{recursive:true});
   const {inputIds,agent,model,at}=payload;
   const entry={inputIds,agent,model,at,status,...(receipt?{receipt}:{})};
   if(receipt){
@@ -150,21 +267,22 @@ export async function resumeHandoff(rt){
 // The OneBot host holds the deployment's existing exclusive QQ writer lease.
 // Claim each input before generation. An uncertain wire result is never retried.
 export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
-  const {chat,sources}=job, key=chat.ref.key, admin=rt.cfg.adminRoot;
+  const {chat}=job, key=chat.ref.key, admin=rt.cfg.adminRoot;
   const dir=safePath(admin,'qq-agent-receipts',cfg.scope,cfg.run);
+  if(!cfg.global&&!retainUnclaimed(rt,job,dir)){rt.pump(key);return;}
+  const {sources}=job;
   const ctl=new AbortController(),pending={source:job.source,sources,controller:ctl,manualHandoff:true,urgent:true};
   rt.active.set(key,pending);
   const ids=sources.map(s=>s.messageId);
   let historyRows=[],entry,claimed=false;
   const latest=()=>{atomicJson(safePath(dir,'latest.json'),entry);};
   const current=()=>!ctl.signal.aborted&&!rt.closed&&!rt.bridge.stopped&&rt.active.get(key)===pending&&
-    handoffView(admin,rt.identity).run===cfg.run&&![...sources,...historyRows].some(s=>rt.isWithdrawnQQSource(key,s.messageId,s));
+    currentPolicy(rt,cfg).run===cfg.run&&(!cfg.global||currentPolicy(rt,cfg).revision===cfg.routing.revision)&&
+    ![...sources,...historyRows].some(s=>rt.isWithdrawnQQSource(key,s.messageId,s)||cfg.global&&!shareable(rt,key,s));
   try{
     if(!ids.length||ids.some(id=>!messageId.test(id)))return;
     fs.mkdirSync(dir,{recursive:true});
-    for(const id of new Set(ids)){
-      try{fs.writeFileSync(safePath(dir,'in-'+id+'.claim'),'',{flag:'wx'});}catch(e){if(e.code==='EEXIST')return;throw e;}
-    }
+    if(!cfg.global&&!claimInputs(dir,ids))return;
     entry={agent:cfg.agent,inputIds:ids,status:'generating',at:Date.now()};claimed=true;latest();
     const historyFile=safePath(dir,'confirmed.json');
     const history=read(historyFile,[]);
@@ -173,19 +291,21 @@ export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
     for(const turn of history){
       const batch=turn.inputIds.map(id=>recent.get('in:'+id));
       const reply=recent.get('out:'+turn.receipt);
-      if(!reply || batch.some(s=>!s) || [...batch,reply].some(s=>rt.isWithdrawnQQSource(key,s.messageId,s)))continue;
+      if(!reply || batch.some(s=>!s) || [...batch,reply].some(s=>rt.isWithdrawnQQSource(key,s.messageId,s)||cfg.global&&!shareable(rt,key,s)))continue;
       historyRows.push(...batch,reply);
       lines.push({from:'对方',text:batch.map(directText).join('\n')},{from:'你',text:reply.text});
     }
     const literal=sources.map(s=>recent.get('in:'+s.messageId));
-    if(literal.some(row=>!row)||sources.some(row=>row.plainQQText!==true)){
+    if(literal.some(row=>!row||cfg.global&&!shareable(rt,key,row))||sources.some(row=>!row.plainQQText&&!(cfg.global&&row.taggedQQText))){
       entry.status='text-only';return;
     }
     if(!current()){entry.status='cancelled';return;}
     const note='你在同一个 QQ 私聊里接话。用中文回应这一条，直接说你会发出去的话。';
     const letters=literal.map(directText);
     const context=cfg.taskId?sharedPlannerContext(rt,cfg,letters.join('\n')):null;
-    const prompt=note+'\n'+JSON.stringify({...context?.material,最近已送达:lines,本次来信:letters});
+    const instructions=cfg.global?(key.startsWith('group:')?'在当前 QQ 群里回复本条消息。未点名的续聊若不需参与只答 __SKIP__。':'在当前 QQ 私聊里回复本条消息。')+
+      '仅能用文字聊天。没有任何工具执行结果，不声称已修改日程、发出通知或完成联网操作。直接给出回复正文。':note;
+    const prompt=instructions+'\n'+JSON.stringify({...context?.material,最近已送达:lines,本次来信:letters});
     let route=boundSelection(rt,cfg,dir);
     entry.agent=route.active;
     if(route.paused){entry.status='quota-reserve';return;}
@@ -193,11 +313,18 @@ export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
     let result;
     for(let attempt=0;attempt<2;attempt++){
       latest();
+      if(cfg.global&&entry.agent==='dsh'){
+        // No model answer, side effect or wire attempt exists yet. Re-enter the
+        // ordinary DSH pipeline with this input's existing deduplication claim.
+        job.globalNativeResume=true;
+        const queue=rt.jobs.get(key)??[];queue.unshift(job);rt.jobs.set(key,queue);
+        entry.status='queued-native';return;
+      }
       try{result=await generate();break;}
       catch(error){
-        const kind=error.kind??error.code??error.message;
-        if(!cfg.routing||!['quota','quota-reserve','insufficient_quota','insufficient_balance'].includes(kind))throw error;
-        if(!current()||handoffView(admin,rt.identity).routing?.revision!==cfg.routing.revision){entry.status='cancelled';return;}
+        if(!cfg.routing||!quotaError(error))throw error;
+        const policy=currentPolicy(rt,cfg);
+        if(!current()||(cfg.global?policy.revision:policy.routing?.revision)!==cfg.routing.revision){entry.status='cancelled';return;}
         route=boundSelection(rt,cfg,dir,entry.agent);
         if(route.paused||route.active===entry.agent||attempt===1){entry.status='quota-reserve';return;}
         entry.agent=route.active;
@@ -206,6 +333,7 @@ export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
     entry.model=result.model;
     if(!current()){entry.status='cancelled';return;}
     if(typeof result.answer!=='string'||!result.answer.trim()||result.answer.length>4000)throw Error('invalid-answer');
+    if(cfg.global&&/^__SKIP__[。.!！]?$/i.test(result.answer.trim())){entry.status='skipped';return;}
     if(context?.edit){
       const payload={agent:entry.agent,model:result.model,answer:result.answer.trim(),inputIds:ids,historyIds:historyRows.map(r=>r.messageId),at:entry.at};
       const saved=commitSharedReply(rt,cfg,context,payload);

@@ -51,6 +51,13 @@ const opWords = {
 // write to the current speaker's own message; it cannot borrow an attachment,
 // a quoted task, an outgoing message or another group member's instruction.
 const directWords=words=>words.replace(/“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"/gu,'');
+export function isPlannerChatRequest(words){
+  const text=directWords(words);
+  return /提醒|手账|日程|闹钟|闹铃|定时任务|remind(?:er)?|set an alarm/iu.test(text)||
+    opWords.create.test(text)&&/(?:每[天周月年]|明[天早晚]|[几点时分]|到时|更新|报名|发版)/u.test(text)||
+    opWords.list.test(text)&&opWords.week.test(text)||
+    /(?:把|将).{1,60}(?:挪到|调到|改到|推迟到|提前到).{0,12}(?:点|星期|周|明天)/u.test(text);
+}
 function requestedMode(words) {
   const clauses=directWords(words).split(/[，,。；;！!]/u);
   const found=new Set();

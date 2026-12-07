@@ -6,7 +6,7 @@ import {promisify} from 'node:util';
 import {acpConnection, AcpError} from '../packages/dsh-social-runtime/acp-session.mjs';
 import {agentRouting,quotaDecision,recoveryDecision} from '../packages/dsh-social-runtime/agent-routing.mjs';
 import {statusLineCommand,usageQuota,createQuotaMonitor} from './antigravity-quota.mjs';
-import {handoffView,selectHandoff,configureHandoffRouting} from '../packages/dsh-social-runtime/manual-handoff.mjs';
+import {handoffView,selectHandoff,configureHandoffRouting,globalRoutingView,configureGlobalRouting} from '../packages/dsh-social-runtime/manual-handoff.mjs';
 import {ReminderStore} from '../packages/dsh-social-runtime/reminder-store.mjs';
 import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
 
@@ -126,9 +126,10 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
   const wakeIds=s=>s.wakeAgents??(s.choices[s.selected]?.wake?[s.selected]:[]);
   const selectedLaunchers=(settings,all)=>wakeIds(settings).filter(id=>all.has(id));
   function overview(){
-    const who=identity(),handoff=handoffView(admin,who),selected=handoff.agent!=='off';
+    const who=identity(),globalRoute=globalRoutingView(admin,who),handoff=handoffView(admin,who),selected=handoff.agent!=='off';
     const owner=selected&&handoff.peerQQ===who.ownerQQ,latest=handoff.latest;
-    const reply={agent:handoff.activeAgent??handoff.agent,...(handoff.routing?{primary:handoff.agent,paused:handoff.routePaused}:{}),scope:selected?(owner?'owner':'selected'):'all',peerTail:selected&&!owner?handoff.peerQQ.slice(-4):'',
+    const reply=globalRoute.enabled?{agent:globalRoute.activeAgent||globalRoute.primary,primary:globalRoute.primary,paused:globalRoute.routePaused,scope:'global',autoSwitch:globalRoute.autoSwitch,suspendedPrivate:selected,lastDelivered:null}:
+      {agent:handoff.activeAgent??handoff.agent,...(handoff.routing?{primary:handoff.agent,paused:handoff.routePaused}:{}),scope:selected?(owner?'owner':'selected'):'all',peerTail:selected&&!owner?handoff.peerQQ.slice(-4):'',
       lastDelivered:latest?.status==='delivered'&&latest.receipt?latest.agent:null};
     const settings=read(),all=profiles(admin);
     const launchers=selectedLaunchers(settings,all).map(id=>{
@@ -149,7 +150,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     summaries.dsh=dshModel?quotaRows(admin,'dsh',dshModel):[];
     return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
       choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id],wake:wake.includes(id)}])),policy,preferences,sample,
-      quota:summaries,monitor:monitor.status(),statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity())};
+      quota:summaries,monitor:monitor.status(),statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity()),globalRouting:globalRoutingView(admin,identity())};
   }
   async function wakeSelected() {
     if (waking) return waking;
@@ -183,10 +184,20 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     }
     if(input?.action==='live-routing'){
       if(Object.keys(input).some(k=>!['routing','action'].includes(k)))throw Error('私聊额度策略设置格式有误');
+      if(globalRoutingView(admin,identity()).enabled)throw Error('请先将 QQ 全局回复设置恢复为沿用原有聊天方式。');
       return configureHandoffRouting(admin,identity(),input.routing);
+    }
+    if(input?.action==='global-routing'){
+      const {routing,expectedRevision}=input;
+      if(!routing||typeof routing.enabled!=='boolean'||Object.keys(input).some(k=>!['routing','action','expectedRevision'].includes(k))||
+          Object.keys(routing).some(k=>!['enabled','primary','autoSwitch','fallbacks','returnWhenReady'].includes(k)))throw Error('全局回复设置格式有误');
+      const who=identity(),current=globalRoutingView(admin,who);
+      if(expectedRevision!==undefined&&expectedRevision!==(current.revision??null))throw Error('全局回复设置已在另一个窗口修改。请刷新并重新确认。');
+      return configureGlobalRouting(admin,who,routing);
     }
     if(['manual','planner-items'].includes(input?.action) && Object.keys(input).every(key=>['action','agent','peerQQ','taskId'].includes(key))){
       const who=identity(),peer=input.peerQQ||who.ownerQQ;
+      if(globalRoutingView(admin,who).enabled)throw Error('请先将 QQ 全局回复设置恢复为沿用原有聊天方式。');
       const items=()=>plannerRoot?new ReminderStore(plannerRoot).list({account:who.botQQ,owner:peer,scope:'private:'+peer})
         .filter(r=>r.status==='active'&&r.schedule.kind==='once').map(r=>({id:r.id,label:r.text+' · '+r.schedule.date+' '+r.schedule.time})):[];
       if(input.action==='planner-items')return {items:items()};

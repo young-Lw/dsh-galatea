@@ -92,6 +92,7 @@ async function openCompanionGuideTarget(id,signal){
  if(!page || (key && globalSettingsData && globalSettingsData.owners[key]!==entry.page))return false;
  if(!page.classList.contains('active'))await go(entry.page);
  if(entry.page==='voice' && !key && window.voiceLab?.pending)await window.voiceLab.pending;
+ if(entry.page==='agents')await window.agentConnections?.ready();
  // The guide can open after /session while /settings is still in flight.
  // Wait for the existing bootstrap so its first render enables the real control.
  if(key && !Object.hasOwn(saved,key) && page.querySelector('[data-setting="'+CSS.escape(key)+'"]')?.disabled)

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import{EXPRESSION_PROTOCOL,deliveryAdvice,stripExpression,expressionAdvice,expressionMode,deliveryState,beforeTransport,afterTransport,canTextFallback,sendVoice,finishExpression,speechLanguage}from'./expression-delivery.mjs';
 import { SocialStore, safePath, inside, atomicJson, stripMemoryBlocks } from './store.mjs';
 import { conversationRoot } from './conversation-paths.mjs';
-import { manualRoute,runManualHandoff,resumeHandoff } from './manual-handoff.mjs';
+import { manualRoute,runManualHandoff,resumeHandoff,globalTurnRoute,recordGlobalNativeReceipt,recordGlobalNativeQuota } from './manual-handoff.mjs';
 import { generateBrowserShareReply as generateTextReply } from './browser-share-reply.mjs';
 import { POLICY, MEMORY_PROTOCOL, LIFE_PROTOCOL, SHARED_PROTOCOL } from './prompts.mjs';
 import { extractBatch, generateExtraction } from './extractor.mjs';
@@ -561,6 +561,9 @@ export class SocialRuntime {
       captureCultureStop(this.store,ref.key,event,{enabled:cultureExpressionMode(this.cfg.controls)!=='off'});
       const { raw, ...compact } = event;
       compact.plainQQText=Array.isArray(msg.message)&&msg.message.every(segment=>segment.type==='text');
+      compact.taggedQQText=ref.kind==='group'&&Array.isArray(msg.message)&&msg.message.some(s=>s.type==='text')&&
+        msg.message.every(s=>s.type==='text'||s.type==='at'&&String(s.data?.qq)===this.identity?.botQQ);
+      if(msg.private||msg.hidden||msg.confidential)compact.confidential=true;
       if (activity) this.sourceBrowserActivities.set(compact, activity);
       this.sourceCache.set(ref.key + ':' + event.messageId, compact);
       if(this.sourceCache.size>200)this.sourceCache.delete(this.sourceCache.keys().next().value);
@@ -1107,7 +1110,10 @@ export class SocialRuntime {
       this.settleOpportunity(job.chat,job.socialSlot,'source-withdrawn');this.pump(key);return;
     }
     const slot=job.socialSlot;
-    const handoff=manualRoute(this,job);
+    let global;
+    try{global=globalTurnRoute(this,job);}catch{this.status({lastManualAgentError:'无法核对全局回复与额度设置'});this.pump(key);return;}
+    if(global?.skip){this.pump(key);return;}
+    const handoff=global?(global.native?null:global):manualRoute(this,job);
     if(handoff){
       void runManualHandoff(this,job,handoff,{dsh:async(prompt,signal)=>{
         const route=this.chatModel();
@@ -1298,6 +1304,7 @@ export class SocialRuntime {
       }
       if(job.proactive)(this.health.proactive??={considered:0,scheduled:0,modelRequests:0,sent:0,skipped:0,lastReason:null}).modelRequests++;
       pending.chatExpressionSpace=assembled.expression;
+      if(global?.global)pending.globalSelection=global;
       if (activity) void this.runBrowserActivityTurn(job.chat, pending, prompt, bundle?.blocks ?? job.blocks);
       else this.originalDispatch(job.chat, prompt, bundle?.blocks??job.blocks, bundle?.parts??job.parts);
       if(actionHint)this.health.lastQQActionContext={kind:recallHint?'recall':'poke',at:Date.now()};
@@ -1359,6 +1366,7 @@ export class SocialRuntime {
   }
   async finishTurn(chat, event, completion) {
     const key = chat.ref.key, pending = this.active.get(key);
+    if(event.data?.reason?.kind==='error')recordGlobalNativeQuota(this,pending,event.data.reason.error??event.data.reason);
     if ((pending?.activity || completion) && completion?.pending !== pending) return;
     if (!pending?.activity && !this.acceptsSession(key,String(chat.agent?.session?.id))) {chat.buffer=[];return;}
     if(this.closed||this.bridge.stopped||this.bridge.opts.config?.enabled===false){chat.buffer=[];pending?.activity?.release();this.settleOpportunity(chat,pending?.socialSlot,'disabled-or-offline');this.active.delete(key);return;}
@@ -1650,9 +1658,12 @@ export function installBridge(bridge, cfg = settings()) {
     if (!rt.acceptsSession(chat.ref.key,String(chat.agent?.session?.id))) return;
     if(chat.socialScheduledSlot){rt.expansion?.schedule.complete(chat.socialScheduledSlot,'chat-recovered');chat.socialScheduledSlot=null;}
     clearTimeout(rt.replyTimers.get(chat.ref.key));rt.replyTimers.delete(chat.ref.key);
-    rt.active.delete(chat.ref.key); rt.jobs.delete(chat.ref.key);
+    const quota=recordGlobalNativeQuota(rt,rt.active.get(chat.ref.key),error);
+    rt.active.delete(chat.ref.key);if(!quota)rt.jobs.delete(chat.ref.key);
     rt.status({ lastError: '会话恢复：' + String(error?.message ?? error).slice(0, 200) });
-    return oldRecover(chat, error, false);
+    const result=await oldRecover(chat,error,false);
+    if(quota&&!rt.closed)rt.pump(chat.ref.key);
+    return result;
   };
   bridge.mem.readRecent = async (key, count = 12) => {
     const rows = rt.store.recent(key,Math.min(count,12)), revoked = unavailableQQSources(rt.store.root,rt.store.botQQ,key,rows);
@@ -1728,6 +1739,7 @@ export function installBridge(bridge, cfg = settings()) {
       const material=!song&&current?.cultureMaterial;
       const cultureTerm=cultureTermInDelivery(material,segments,chat.socialVoiceText);
       rt.store.sent(chat.ref.key, segments.map(s => s.type === 'image' ? { type: 'image', data: {note:'已发送受控图片',...(chat.socialMemeTrace??{})} } : s.type==='record'?{type:'record',data:{note:'已发送受控语音',transcript:chat.socialVoiceText?.slice(0,160)??''}}:s.type==='file'&&song?{type:'file',data:{name:s.data.name,note:'已发送点歌音频文件'}}:s),{message_id:chat.socialLastSentMessageId},{replyToMessageId:song?.messageId??current?.source?.messageId,cultureTerm});
+      if(current?.globalSelection&&chat.socialLastSentMessageId&&!song)recordGlobalNativeReceipt(rt,chat,current,segments);
       if(material&&rt.active.get(chat.ref.key)===current&&/^-?\d{1,20}$/.test(chat.socialLastSentMessageId)&&
          segments.some(s=>s.type==='text'&&s.data?.text?.trim()||s.type==='record'&&chat.socialVoiceText?.trim())){
         current.usedCultureExpression=Boolean(current.usedCultureExpression||cultureTerm);

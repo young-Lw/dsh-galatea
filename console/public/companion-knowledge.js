@@ -20,15 +20,15 @@
     card({
       id:'home-reply',question:'现在是谁在回 QQ？',title:'从首页查看 QQ 回复者',page:'home',pageTitle:'今日总览',scope:'当前安装的 QQ 聊天',
       aliases:['首页哪里看谁在回 QQ','我现在用的是氢还是 DSH','我只接氢为什么还要启动 DSH'],searchTerms:['今日总览','谁在回','QQ 回复者','只接氢','回复者'],
-      controls:{reply:id('home-edit-reply','更换回复者')},landing:'reply',
-      explanation:'打开「今日总览」，先看 QQ 连接状态，再看回复者负责的会话。氢可以写指定私聊的文字回复，DSH 宿主负责收发 QQ。',
-      steps:['想换下轮文字回复者，点{reply}。','选好后点「确认私聊回复者」，回首页查看结果。'],note:'首选 Agent 是优先显示额度的对象。QQ 回复者在「QQ 私聊回复者」里确认。'
+      controls:{reply:id('home-edit-reply','更换 QQ 回复者')},landing:'reply',
+      explanation:'打开「今日总览」，先看 QQ 的连接状态，再看当前普通文字回复由谁来写。选氢写回复时，DSH 宿主仍负责收发 QQ。',
+      steps:['想换下轮文字回复者，点{reply}。','在「QQ 文字回复」选好后点「确认全局回复设置」，回首页查看结果。'],note:'已有和新开的聊天继承全局选择；群聊沿用自己的接话条件。'
     }),
     card({
       id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'agents',pageTitle:'Agent 与额度',scope:'本机个人试用',
       aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen'],
       controls:{choice:id('external-agent-choice','外部 Agent'),save:id('external-agent-save','确认连接设置'),check:id('external-agent-check','检查连接'),sample:id('external-agent-sample','发送示例消息')},landing:'choice',
-      explanation:'选好{choice}，填写 ACP 程序和桌面启动器。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点击{save}，核对将一起打开的 Agent 名单。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，私聊回复者可另选。'
+      explanation:'选好{choice}，填写 ACP 程序和桌面启动器。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点击{save}，核对将一起打开的 Agent 名单。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，文字回复者可另选。'
     }),
     card({
       id:'antigravity-quota-reading',question:'看氢的额度还要装 agy 吗？',title:'读取 Antigravity 的额度',page:'agents',pageTitle:'Agent 与额度',scope:'本机已登录的官方 Antigravity CLI',
@@ -44,22 +44,22 @@
       explanation:'启用{enabled}并点{save}。保持控制台服务运行，即使关掉浏览器也会继续查询。',steps:['到「剩余额度」开启{enabled}。','点{save}，看上次成功与下次检查时间。'],note:'通常每两分钟查询一次。连接失败会延后重试；超过有效期的余量显示为未知。'
     }),
     card({
-      id:'qq-live-routing',question:'氢用完后怎么让 DSH 接着回 QQ？',title:'为这个 QQ 私聊确认额度策略',page:'agents',pageTitle:'Agent 与额度',scope:'已选的一个 QQ 文字私聊',
-      aliases:['氢额度恢复后自动切回','两种额度里只有五小时恢复会换回氢吗','我只想让这段私聊在额度用完后暂停'],searchTerms:['自动切换','暂停私聊','自动切回','恢复后','额度策略','氢用完'],
-      controls:{mode:id('external-live-mode','私聊达到额度限制时'),save:id('external-live-save','确认私聊额度策略')},landing:'mode',
-      explanation:'先在「QQ 私聊回复者」确认要管理的会话和首选回复者，再在{mode}里选暂停或改用另一位，点{save}。',steps:['想在氢恢复后自动用回它，选择「改用另一位回复者」并勾选「首选额度恢复后切回」。','点{save}。回「今日总览」查看当前回复者或暂停状态。'],note:'氢的五小时和周额度都要有新鲜读数、且都高于保留线，才会在之后的来信切回。选用 DSH 接着回复时，使用你为 DSH 配置的模型服务。'
+      id:'qq-live-routing',question:'氢用完后怎么让 DSH 接着回 QQ？',title:'一次设置 QQ 回复者和额度策略',page:'agents',pageTitle:'Agent 与额度',scope:'已接入的私聊与符合接话条件的群聊',
+      aliases:['氢额度恢复后自动切回','两种额度里只有五小时恢复会换回氢吗','我想在额度用完后暂停 QQ 回复','所有 QQ 聊天可以一起切换吗','为什么要一个个私聊启用','怎么给所有 QQ 聊天设置首选回复者'],searchTerms:['自动切换','暂停私聊','自动切回','恢复后','额度策略','氢用完'],
+      controls:{primary:id('external-global-primary','QQ 首选回复者'),mode:id('external-global-mode','达到额度限制时'),resume:id('external-global-return','首选额度恢复后切回'),save:id('external-global-save','确认全局回复设置')},landing:'primary',
+      explanation:'在「QQ 文字回复」选{primary}，在{mode}选暂停或使用备用，然后点{save}。新私聊直接继承，群聊按原接话规则加入。',steps:['想在氢恢复后自动用回它，选择备用回复者并勾选{resume}。','点{save}。回「今日总览」查看当前回复者或暂停状态。'],note:'氢的五小时和周额度都要有新鲜读数、且都高于保留线，才会在之后的来信切回。选用 DSH 接着回复时，使用你为 DSH 配置的模型服务。'
     }),
     card({
-      id:'manual-agent',question:'怎么让氢和 DSH 在同一个 QQ 私聊接班？',title:'切换本人私聊的下轮回复者',page:'agents',pageTitle:'Agent 与额度',scope:'本人 QQ 私聊',
+      id:'manual-agent',question:'怎么让氢和 DSH 在同一个 QQ 私聊接班？',title:'查看旧版指定私聊的回复与回执',page:'agents',pageTitle:'Agent 与额度',scope:'本人 QQ 私聊',
       aliases:['氢用哪个工作目录','怎么切回 DSH 看颜色','怎么看换 Agent 的 QQ 回执'],searchTerms:['手动接班','回复者','私聊','工作目录','消息号'],
       controls:{choice:id('external-manual-agent','下轮回复者'),save:id('external-manual-save','确认私聊回复者')},landing:'choice',
-      explanation:'在{choice}选 DSH 或氢，点击{save}。',steps:['在原 QQ 私聊发纯文字，等答复送达后再切换。','在卡片顶部查看实际回复者和 QQ 消息号。','选「沿用日常聊天」并确认，可回到平时的聊天。'],note:'选择一个单次安排，两边就用同一张公开测试卡，可在 QQ 按事项名改时间。额度状态栏可稍后再接。'
+      explanation:'旧版指定私聊在高级设置里。启用全局 QQ 回复时，全局选择优先。使用指定私聊时，在{choice}选 DSH 或氢，点击{save}。',steps:['在原 QQ 私聊发纯文字，等答复送达后再切换。','在卡片顶部查看实际回复者和 QQ 消息号。','选「沿用日常聊天」并确认，可回到平时的聊天。'],note:'选择一个单次安排，两边就用同一张公开测试卡，可在 QQ 按事项名改时间。额度状态栏可稍后再接。'
     }),
     card({
       id:'agent-quota-preferences',question:'怎么保存首选 Agent 和低额度提醒？',title:'设置额度提醒和保留量',page:'agents',pageTitle:'Agent 与额度',scope:'本机控制台',
       aliases:['剩余额度提醒在哪里确认','怎么给氢留一点额度','额度用完能不切换吗','首选 Agent 改完怎么确认'],searchTerms:['额度','首选','确认保存','低余额','10%','保留量','自动切换'],
-      controls:{primary:id('external-agent-primary','首选 Agent'),warn:id('external-agent-warn-low','剩余 10% 时在本页提醒我'),save:id('external-agent-policy','确认保存额度设置')},landing:'primary',
-      explanation:'选好{primary}，按需勾选{warn}并点{save}。',steps:['需要给 Agent 留一点额度时，选择保留方式并填写数值。','保存后，有效百分比降至 10% 或更低时，本页顶部会显示提醒。','要立刻换 QQ 回复者，在「QQ 私聊回复者」中另行选择并确认。'],note:'真实私聊要在「QQ 私聊回复者」点「确认私聊额度策略」；「看看额度用完会怎样」可以用示例读数先试一遍。'
+      controls:{primary:id('external-agent-primary','默认查看哪个 Agent 的额度'),warn:id('external-agent-warn-low','剩余 10% 时在本页提醒我'),save:id('external-agent-policy','确认保存额度设置')},landing:'primary',
+      explanation:'选好{primary}，按需勾选{warn}并点{save}。',steps:['需要给 Agent 留一点额度时，选择保留方式并填写数值。','保存后，有效百分比降至 10% 或更低时，本页顶部会显示提醒。','要立刻换 QQ 回复者，到「QQ 文字回复」选择并点「确认全局回复设置」。'],note:'这里保存看谁的额度，以及何时提醒或保留余量。所有会话的回复者在「QQ 文字回复」里确认。'
     }),
     card({
       id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
@@ -658,5 +658,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:57, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:58, entries, settings, get, search, rank});
 })();

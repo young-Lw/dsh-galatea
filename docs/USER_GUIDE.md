@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.37**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.38**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -12,8 +12,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.37
-Set-Location .\Galatea-1.70.37
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.38
+Set-Location .\Galatea-1.70.38
 ```
 
 ## 2. 初始化自己的角色
@@ -85,9 +85,9 @@ node .\console\server.mjs
 
 ## 5. 使用控制台
 
-打开「今日总览」，先看 QQ 是否连好，以及当前为哪个会话选择了谁来回文字。只把氢用于指定私聊时，Galatea 仍通过 DSH 宿主和 OneBot 收发 QQ。首页列出「一键唤醒」这次会带起的服务与 Agent 启动器。核对后再点按钮。
+打开「今日总览」，先看 QQ 是否连好，再看谁负责普通文字回复。即使只用氢来写回复，这套 QQ 接入也需要 DSH 宿主和 OneBot 收发消息。首页列出「一键唤醒」这次会带起的服务与 Agent 启动器。核对后再点按钮。
 
-要换人，点「更换回复者」，选好后点「确认私聊回复者」。要随唤醒打开某个应用或自己的启动脚本，点「调整启动器」，改完点「确认连接设置」。要改 QQ 聊天是否用语音，点「调整语音」，改完点页面底部的「保存设置」。回到首页即可核对已保存的选择。想让控制台持续显示 Antigravity 的五小时和周额度，或按额度暂停、切换这段私聊，可以继续按外部 Agent 手册设置。[在自己电脑上配置订阅监测与切换](EXTERNAL_AGENTS.md)
+要换人，点「更换 QQ 回复者」，在「QQ 文字回复」选择平时用谁、达到额度限制时怎么办，点「确认全局回复设置」。这台电脑上已接入的私聊，以及原本就该接话的群聊，都会继承。新开聊天也生效，每段聊天仍保留自己的上下文。要随唤醒打开某个应用或自己的启动脚本，点「调整启动器」，改完点「确认连接设置」。要改 QQ 聊天是否用语音，点「调整语音」，改完点页面底部的「保存设置」。回到首页即可核对已保存的选择。想让控制台持续显示 Antigravity 的五小时和周额度，或按额度暂停、切换 QQ 文字回复，可以继续按外部 Agent 手册设置。[在自己电脑上配置订阅监测与切换](EXTERNAL_AGENTS.md)
 
 想让角色学朋友说话，又担心她在不合适的时候玩梗，可以从「角色与称呼 → 说话的小习惯」开始。[群内用语、公开阅读和口头习惯的设置](CHAT_STYLE_LEARNING.md)
 
