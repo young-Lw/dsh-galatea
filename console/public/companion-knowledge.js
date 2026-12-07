@@ -375,7 +375,7 @@
       privacy:'向导在本页用鼠标相对形象的位置计算眼睛的方向。移动轨迹只用于当前动画，既不会保存，也不会发到 QQ 群或交给模型。',
       controls:{mode:{...id('companion-skin-mode','向导外观'),options:{book:'书签伙伴',static:'静态书签',private:'本机角色'}}}, landing:'mode',
       steps:['在「控制台外观」找到{mode}。有角色美术时可选「本机角色」，也可以选「书签伙伴」。选「静态书签」可关闭指针跟随。系统开启减少动态效果后，本机角色用原画显示。'],
-      explanation:'带角色美术的安装包会在首次打开时显示动态人物，书签版默认显示书签伙伴。选「本机角色」会优先显示这台电脑单独安装的外观。动画由浏览器绘制，无法启用 WebGL 时显示角色原画。选好后立即生效，这个浏览器会记住选择。在「今日总览」「声音实验室」和「Agent 与额度」页，从顶栏点「使用向导」。每种外观都能用鼠标或键盘打开问答、跳转到设置。',
+      explanation:'带角色美术的安装包会在首次打开时显示动态人物，书签版默认显示书签伙伴。选「本机角色」会优先显示这台电脑单独安装的外观。动画由浏览器绘制，无法启用 WebGL 时显示角色原画。选好后立即生效，这个浏览器会记住选择。打开页面即可看到向导，点她打开问答，收起后她仍在。想暂时隐藏，在问答里点「隐藏悬浮入口」；顶栏「显示使用向导」可叫回她。每种外观都能用鼠标或键盘打开问答、跳转到设置。',
       note:'跟随只在前台使用鼠标并靠近向导时启动。若双眼没动，检查是否选了静态书签、系统是否开启减少动态效果，以及是否有对话框挡住控制台。',
     }),
     card({
@@ -658,5 +658,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:58, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:59, entries, settings, get, search, rank});
 })();

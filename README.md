@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.38-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.38-preview.1/SHA256SUMS.txt)　·　[1.70.38 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.38-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.39-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.39-preview.1/SHA256SUMS.txt)　·　[1.70.39 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.39-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**　｜　**[用氢聊天与查看额度](docs/EXTERNAL_AGENTS.md)**
 
@@ -57,7 +57,7 @@ $env:SOCIAL_CONSOLE_DEPLOYMENT = ($result | ConvertFrom-Json).deployment
 node .\console\server.mjs
 ```
 
-打开「今日总览」，先看谁负责 QQ 私聊，再看「一键唤醒」会打开哪些服务。想改回复者、启动器或语音，首页每个入口下方都写着该点哪个确认按钮。点顶栏的「使用向导」，问她 **「能让她有点自己的看法吗？」**，跟着按钮去看「角色与称呼」里的原开关。也可以先改个名字，点「保存身份与称呼」，看看控制台怎样称呼你的伙伴。[向导还能回答什么](docs/CONSOLE_GUIDE_KNOWLEDGE.md)
+打开「今日总览」，先看谁负责 QQ 私聊，再看「一键唤醒」会打开哪些服务。想改回复者、启动器或语音，首页每个入口下方都写着该点哪个确认按钮。点页面上的角色向导，问她 **「能让她有点自己的看法吗？」**，跟着按钮去看「角色与称呼」里的原开关。也可以先改个名字，点「保存身份与称呼」，看看控制台怎样称呼你的伙伴。[向导还能回答什么](docs/CONSOLE_GUIDE_KNOWLEDGE.md)
 
 ![今日总览显示 DSH 负责日常聊天，本次唤醒将启动 QQ 宿主与本机 QQ 客户端](screenshots/console.png)
 

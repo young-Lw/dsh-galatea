@@ -55,18 +55,12 @@
   let userHidLauncher = false;
 
   function positionGuide() {
-    if (!restore) {
-      skin?.refresh();
-      return;
+    root.hidden = panel.hidden && userHidLauncher;
+    if (restore) {
+      restore.hidden = !root.hidden;
+      restore.setAttribute('aria-controls', panel.id);
+      restore.setAttribute('aria-expanded', String(!panel.hidden));
     }
-    const view = document.querySelector('nav [data-view].active')?.dataset.view;
-    const inToolbar = panel.hidden && ['home','voice','agents'].includes(view);
-    root.toggleAttribute('data-guide-toolbar', inToolbar && !userHidLauncher);
-    root.hidden = panel.hidden && (inToolbar || userHidLauncher);
-    restore.hidden = !root.hidden;
-    restore.textContent = inToolbar && !userHidLauncher ? (resumeCard ? '查看步骤' : '使用向导') : '显示使用向导';
-    restore.setAttribute('aria-controls', panel.id);
-    restore.setAttribute('aria-expanded', String(!panel.hidden));
     skin?.refresh();
   }
 
