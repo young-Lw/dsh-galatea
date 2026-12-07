@@ -1,5 +1,6 @@
 // Adapted from dsh-napcat 0.3.32, Copyright (c) 2026 dsh-napcat contributors.
 // MIT license retained in ONEBOT_THIRD_PARTY.md.
+import { modelSelection, socialCall } from './model-route.mjs';
 import { mkdir } from 'node:fs/promises';
 import { conversationPath } from './conversation-paths.mjs';
 import { chatRefOf, validChatRef, allowAccess, sessionIdForChat } from './onebot-chat.mjs';
@@ -270,22 +271,18 @@ export class OneBotBridge {
         const meta = { cwd };
         if (this.opts.config.agentPreset !== '')
             meta.agentPreset = this.opts.config.agentPreset;
-        const agentOptions = {};
-        // 照 dsh-onebot：优先用宿主默认模型服务；插件配置里的 provider/model 覆盖它
-        const defaultModel = this.opts.ctx.agentDefaultModel;
-        let selection = defaultModel?.currentSelection?.();
-        if (selection !== undefined) {
-            agentOptions.provider = selection.provider;
-            agentOptions.model = selection.model;
-        }
-        if (this.opts.config.provider !== '')
-            agentOptions.provider = this.opts.config.provider;
-        if (this.opts.config.model !== '')
-            agentOptions.model = this.opts.config.model;
-        if (agentOptions.provider !== undefined && agentOptions.model !== undefined) {
-            selection = { provider: agentOptions.provider, model: agentOptions.model, ...(selection?.reasoningEffort === undefined ? {} : { reasoningEffort: selection.reasoningEffort }) };
-        }
-        const selectionRef = selection === undefined ? undefined : { current: selection, assembled: undefined };
+        const readSelection = () => modelSelection(this.opts, this.social?.cfg);
+        const selected = readSelection();
+        const agentOptions = selected ? {provider: selected.provider, model: selected.model} : {};
+        const bridge = this;
+        const selectionRef = {
+            get current() {
+                // DSH snapshots this once per assembly, including for an already open QQ session.
+                const {provider, model, reasoningEffort} = socialCall(readSelection(), bridge.social?.cfg);
+                return {provider, model, ...(reasoningEffort ? {reasoningEffort} : {})};
+            },
+            assembled: undefined
+        };
         // setup：把预设挂进 agent 的 ctx，并安装模型选择（dsh-onebot 同款）
         const presetId = this.opts.config.agentPreset.trim() === '' ? undefined : this.opts.config.agentPreset.trim();
         const presets = this.opts.ctx.agentPresets;
@@ -304,13 +301,7 @@ export class OneBotBridge {
                     if (this.social) throw error;
                 }
             }
-            if (selectionRef === undefined) {
-                this.opts.log('warn', '没有可用模型（agentDefaultModel 缺失或未选择），这一轮可能空跑');
-            }
-            else {
-                this.sdk.installModelSelection(agentCtx, selectionRef);
-                this.opts.log('debug', 'agent 模型: ' + selectionRef.current.provider + '/' + selectionRef.current.model);
-            }
+            this.sdk.installModelSelection(agentCtx, selectionRef);
         };
         if (agentOptions.model === undefined) {
             this.opts.log('warn', '没有可用模型，请在 DSH 模型设置选择模型');
