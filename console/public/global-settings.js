@@ -55,7 +55,10 @@ function renderGlobalSettings(){const d=globalSettingsData;if(!d)return;const b=
 function loadGlobalSettings(){if(globalSettingsPending)return globalSettingsPending;globalSettingsPending=(async()=>{try{globalSettingsData=await json('global-settings');renderGlobalSettings();}catch(e){$('#global-applied').textContent='刷新未完成，保留已读取内容';toast(e.message);}finally{globalSettingsPending=null;}})();return globalSettingsPending;}
 function focusConsoleControl(input){
  if(!input)return false;
- for(let el=input.parentElement;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
+ for(let el=input.parentElement;el;el=el.parentElement){
+  if(el.dataset?.agentPane)window.agentConnections.open(el.dataset.agentPane);
+  if(el.tagName==='DETAILS')el.open=true;
+ }
  input.scrollIntoView({block:'center',behavior:'instant'});
  if(input.disabled || !input.getClientRects().length)return false;
  input.focus({preventScroll:true});

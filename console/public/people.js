@@ -103,31 +103,49 @@ document.addEventListener('social-view-changed',({detail:view})=>{
  if(['expansion','interests','identity'].includes(view)&&status)renderSocialState(status.runtime);
 });
 const aliasArray=value=>value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
-function populateIdentity(){
+const formAliases=$('#identity-form'),formOwner=$('#owner-account-form');
+const aliasFields=()=>({botAliases:aliasArray($('#identity-bot-aliases').value),ownerAliases:aliasArray($('#identity-owner-aliases').value)});
+let identityReady=false,identitySaving=false;
+function identityFeedback(){
+ const aliases=aliasFields();
+ const changed=['botAliases','ownerAliases'].some(k=>JSON.stringify(aliases[k])!==JSON.stringify(identity[k]));
+ $('#save-identity').disabled=!identityReady||!changed||identitySaving;
+ $('#save-owner-account').disabled=!identityReady||identitySaving||$('#identity-owner-qq').value.trim()===identity.ownerQQ;
+ if(identityReady)$('#alias-receipt').textContent='已保存 · 角色「'+(identity.botAliases[0]||'角色')+'」 / 主人「'+(identity.ownerAliases[0]||'用户')+'」'+(changed?'　当前修改待保存':'');
+}
+function populateIdentity(section='all'){
  const displayName=identity.botAliases[0]||'角色';
  for(const label of $$('[data-role-name]'))label.textContent=displayName;
  $('#identity-bot-qq').value=identity.botQQ??'';
- $('#identity-owner-qq').value=identity.ownerQQ??'';
- $('#identity-bot-aliases').value=identity.botAliases.join('，');
- $('#identity-owner-aliases').value=identity.ownerAliases.join('，');
- clock();
+ if(section!=='aliases')$('#identity-owner-qq').value=identity.ownerQQ??'';
+ if(section!=='owner'){
+  $('#identity-bot-aliases').value=identity.botAliases.join('，');
+  $('#identity-owner-aliases').value=identity.ownerAliases.join('，');
+ }
+ if(!identityReady)for(const input of $$('#identity-form input,#identity-owner-qq'))input.disabled=false;
+ identityReady=true;
+ clock();identityFeedback();
 }
-$('#identity-form').addEventListener('submit',async event=>{
+async function saveIdentitySection(event){
  event.preventDefault();
- const button=$('#save-identity'),oldOwner=identity.ownerQQ;
- button.disabled=true;
+ if(!identityReady||identitySaving)return;
+ const form=event.currentTarget,aliases=form===formAliases,section=aliases?'aliases':'owner',oldOwner=identity.ownerQQ;
+ const fields=aliases?aliasFields():{ownerQQ:$('#identity-owner-qq').value.trim()};
+ const controls=[...form.querySelectorAll('input:not([readonly])')];
+ identitySaving=true;for(const input of controls)input.disabled=true;
+ identityFeedback();
  try{
-  const update={
-   ownerQQ:$('#identity-owner-qq').value.trim(),
-   botAliases:aliasArray($('#identity-bot-aliases').value),
-   ownerAliases:aliasArray($('#identity-owner-aliases').value)
-  };
-  identity=(await json('identity',update)).identity;
-  populateIdentity();
+  identity=(await json('identity',{section,...fields})).identity;
+  populateIdentity(section);
   if(oldOwner!==identity.ownerQQ)document.dispatchEvent(new Event('guide-owner-changed'));
-  toast('身份与称呼已保存，约3秒接入聊天；角色卡原文保留。');
+  if(!aliases)$('#owner-receipt').textContent='主人账号已保存。';
+  toast(aliases?'称呼已保存。打开首页可以看到新的称呼。':'主人账号已保存。');
  }catch(error){toast(error.message);}
- finally{button.disabled=false;}
-});
+ finally{identitySaving=false;for(const input of controls)input.disabled=false;identityFeedback();}
+}
+for(const form of [formAliases,formOwner]){
+ form.addEventListener('input',identityFeedback);
+ form.addEventListener('submit',saveIdentitySection);
+}
 async function initSocial(){try{identity=(await json('identity')).identity;populateIdentity();if(status)renderSocialState(status.runtime);setInterval(()=>{if(peoplePageSession&&!document.querySelector('.person-row[open]'))loadPeople();},12000);}catch(e){toast('身份状态暂未载入，请刷新控制台。');}}
 initSocial();

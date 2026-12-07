@@ -80,7 +80,21 @@ export function plannerAccess(identity) {
   return {dmPolicy,allowFrom,adminUsers,groupPolicy,groupAllowFrom};
  } catch {return null;}
 }
-export function saveIdentity(input){const file=path.join(paths.admin,'social-identity.json'),next=validateIdentity(input,{botQQ:identity().botQQ});if(fs.existsSync(file))fs.copyFileSync(file,file+'.previous');atomicJson(file,next);return identity();}
+export function saveIdentity(input){
+ const current=identity();
+ let update=input;
+ if(input?.section==='aliases'||input?.section==='owner'){
+  const {section,...fields}=input;
+  const keys=section==='owner'?['ownerQQ']:['botAliases','ownerAliases'];
+  if(Object.keys(fields).length!==keys.length||keys.some(k=>!Object.hasOwn(fields,k)))throw Error('请只提交本组身份设置');
+  const {ownerQQ,botAliases,ownerAliases}=current;
+  update={ownerQQ,botAliases,ownerAliases,...fields};
+ }
+ const next=validateIdentity(update,{botQQ:current.botQQ}),file=path.join(paths.admin,'social-identity.json');
+ if(fs.existsSync(file))fs.copyFileSync(file,file+'.previous');
+ atomicJson(file,next);
+ return identity();
+}
 export function people(query=''){return readPeople(paths.root,identity(),query);}
 export function person(qq){return personDetail(paths.root,identity(),qq,{controls:settings(),boundary:continuityBoundary()});}
 export function expansion(){const cfg=deployment();return expansionView(paths.root,paths.admin,loadIdentity(paths.admin,cfg).ownerQQ,Date.now(),{lifeProfile:cfg.lifeProfile});}

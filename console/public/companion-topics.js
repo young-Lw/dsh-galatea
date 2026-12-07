@@ -147,11 +147,17 @@
     },
     {
       id:'persona-alias', page:'identity', title:'修改角色显示名和对主人的称呼', question:'想给角色改个名字，或换掉她叫我的称呼。', scope:'本机部署的身份与称呼',
-      aliases:['给角色改名','在哪改她的名字','在哪改角色的名字','怎么让她换个称呼叫我','改显示昵称'], searchTerms:['角色改名','角色昵称','角色称呼','主人称呼','名字','显示名'],
-      controls:{role:id('identity-bot-aliases','角色的多个称呼'),owner:id('identity-owner-aliases','角色对主人的称呼'),submit:id('save-identity','保存身份与称呼')}, landing:'role',
+      aliases:['给角色改名','在哪改她的名字','在哪改角色的名字','改显示昵称'], searchTerms:['角色改名','角色昵称','角色称呼','名字','显示名'],
+      controls:{role:id('identity-bot-aliases','角色的多个称呼'),owner:id('identity-owner-aliases','角色对主人的称呼'),submit:id('save-identity','保存称呼')}, landing:'role',
       explanation:'在角色与称呼里填写{role}和{owner}，同一栏可用逗号分开，最后点{submit}。',
       steps:['想改角色的首选显示称呼，就将它放在{role}的第一个。想改她怎么叫你，编辑{owner}。','点{submit}保存。'],
-      note:'称呼和身份权限各有用途。改昵称不会把普通用户提升为维护者。',
+      note:'主人的昵称只用于这个主人。更换主人 QQ 需另外打开「QQ 身份」并保存。',
+    },
+    {
+      id:'owner-alias',page:'identity',title:'改她对你的称呼',question:'怎么让她换个称呼叫我？',scope:'当前主人',
+      aliases:['她怎么称呼我','想修改主人的昵称'],searchTerms:['主人称呼','我的昵称','怎么叫我'],
+      controls:{owner:id('identity-owner-aliases','角色对主人的称呼'),save:id('save-identity','保存称呼')},landing:'owner',
+      explanation:'在{owner}填你喜欢的叫法。第一项也用于控制台首页的问候。',steps:['修改昵称后点{save}。','返回首页看新的欢迎词。'],note:'这个操作只更新称呼。主人身份另在「QQ 身份」确认。',
     },
     {
       id:'renew-chat-style', page:'identity', title:'改过角色设定后按新风格继续聊天', question:'换了角色提示词，旧对话还是原来的语气怎么办？', scope:'选择应用新设定的聊天',

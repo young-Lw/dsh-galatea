@@ -1,6 +1,9 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.42**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.43**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+
+在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
+要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
 
 ## 1. 校验安装包
 
@@ -12,8 +15,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.42
-Set-Location .\Galatea-1.70.42
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.43
+Set-Location .\Galatea-1.70.43
 ```
 
 ## 2. 初始化自己的角色
@@ -57,7 +60,7 @@ if ($LASTEXITCODE -ne 0) { throw 'DSH 配置检查失败' }
 
 使用 DSH 启动时给出的本机入口，根据宿主提示选择并授权自己的模型服务。保留这个窗口。
 
-**选择聊天和后台模型。** 打开 Galatea 控制台的「Agent 与额度 → DSH 聊天与后台模型」。普通安装两栏留空时，QQ 跟随 DSH 默认模型，后台跟随 QQ。要只换聊天，在第一栏填写已授权的 `提供商ID/模型ID`，第二栏填原来的模型，例如 `deepseek-account/deepseek-flash`。点「保存设置」，核对当前聊天和后台显示的名称。人物、日程和历史仍在原来的部署里；你选的服务商会处理相应聊天或后台资料。
+**选择聊天和后台模型。** 打开 Galatea 控制台的「Agent 与额度 → DSH 模型」。两栏留空时，DSH 接话和后台任务都沿用它的部署默认模型。选 Antigravity 回复 QQ 时，由 Antigravity 的连接配置决定它用哪个模型。要只换聊天，在第一栏填写已授权的 `提供商ID/模型ID`，第二栏填原来的模型，例如 `deepseek-account/deepseek-flash`。点「保存设置」，核对当前聊天和后台显示的名称。人物、日程和历史仍在原来的部署里；你选的服务商会处理相应聊天或后台资料。
 
 QQ 文字、工具调用、图片输入和后台结构化回答需分别确认模型能力。可先用虚构消息试一次普通问答，再建一项测试提醒并核对手账。DSH 的 OpenAI 兼容提供商可使用 Google 公布的接口和模型 ID。[Google 接入说明](https://aistudio.google.com/docs/openai)
 
@@ -125,7 +128,7 @@ node .\console\server.mjs
 
 ### 按连接选择模型
 
-Antigravity 打开「Agent 与额度 → 连接与唤醒」，点「读取可用模型」，在连接列出的原名里选好，再点「确认连接设置」。DSH 到「Agent 与额度 → DSH 聊天与后台模型」读取目录，分别选择聊天和后台的模型，在底部保存。[连接、模型与额度说明](EXTERNAL_AGENTS.md)
+Antigravity 打开「Agent 与额度 → 外部连接与唤醒」，点「读取可用模型」，在连接列出的原名里选好，再点「确认连接设置」。DSH 到「Agent 与额度 → DSH 模型」读取目录，分别选择聊天和后台的模型，在底部保存。[连接、模型与额度说明](EXTERNAL_AGENTS.md)
 
 ### 查看角色的日常和调整聊天频率
 
