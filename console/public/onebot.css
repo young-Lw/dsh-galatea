@@ -1,2 +1,74 @@
 .onebot-panel{margin:0 0 24px}.onebot-intro{font-size:12px;line-height:1.8;color:#7d91aa}.onebot-fields{display:grid;grid-template-columns:1fr 1fr;gap:25px}.onebot-fields .field{margin:10px 0 14px}.onebot-clear{display:flex;gap:8px;align-items:center;font-size:11px;color:#7d91aa}.onebot-help{display:inline-flex;position:relative;width:18px;height:18px;align-items:center;justify-content:center;border-radius:50%;border:1px solid #b9d1ed;color:#6094cf;margin-left:5px;cursor:help}.onebot-help>span{display:none;position:absolute;bottom:26px;left:-30px;width:255px;padding:12px 15px;background:#fff;box-shadow:0 5px 22px #42659125;border:1px solid #dfebf7;border-radius:10px;color:#526d8b;font-size:11px;line-height:1.8;z-index:5}.onebot-help:hover>span,.onebot-help:focus>span{display:block}.onebot-status{margin-top:20px;padding-top:20px;border-top:1px solid #e8eff6;font-size:12px;color:#527494}.onebot-status dl{display:flex;gap:30px;flex-wrap:wrap;margin:15px 0}.onebot-status dt{color:#8a9bb0;font-size:10px;margin-bottom:5px}.onebot-status dd{margin:0}.onebot-status small{color:#8a9bb0;font-size:10px}.onebot-status p{color:#ac8058;line-height:1.8}@media(max-width:850px){.onebot-fields{grid-template-columns:1fr;gap:0}.onebot-panel .button-row{flex-wrap:wrap}}
 .onebot-access{margin-top:20px;padding-top:18px;border-top:1px dashed #e8eff6}.onebot-access summary{font-size:12px;color:#5e85ad;cursor:pointer;margin-bottom:12px}
+
+.service-workbench,#view-services > .settings-grid {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: start; gap: 18px;
+}
+#view-services > :is(.settings-grid,.panel,.info-note) { margin-block: 18px; }
+#view-services > .settings-grid { align-items: start; }
+#view-services .onebot-panel { margin: 0; }
+#view-services .panel h2 { margin: 0 0 12px; font-size: 18px; }
+#view-services .panel-title h2 { margin: 0; }
+#view-services .onebot-fields { gap: 12px; }
+#view-services :is(p,.field,.switch-row,.onebot-clear,.muted) { font-size: 14px; line-height: 1.55; }
+#view-services :is(.muted,.onebot-intro,.onebot-clear,.onebot-status,.field small,.onebot-status small,.onebot-status dt) { color: #536783; }
+#view-services :is(.onebot-fields input,.button,.onebot-fields select) { min-height: 44px; font-size: 14px; }
+#view-services .onebot-status { padding: 14px; border-radius: 12px; border: 1px solid #d8e6ee; background: #f3f8fb; }
+#view-services .service-controls h3 { margin: 0 0 7px; font-size: 15px; }
+#view-services #service-details > div { padding-block: 14px; border-top: 1px solid #e2e9f2; }
+#view-services .service-controls p { margin: 4px 0; }
+#view-services .service-controls .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+#view-services .service-controls .state { font-size: 13px; }
+.system-link,#view-services summary {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px;
+  padding: 10px 14px; margin-block: 8px; border: 1px solid #cddaea; border-radius: 11px;
+  background: #f5f8fd; color: #365782; line-height: 1.4; font-family: inherit;
+  font-size: 14px; font-weight: 600; text-decoration: none; list-style: none; text-align: start;
+}
+#view-services summary::-webkit-details-marker { display: none; }
+#view-services summary::marker { content: ""; }
+#view-services summary::after { content: "展开" / ""; font-size: 12px; }
+#view-services details[open] > summary::after { content: "收起" / ""; }
+#view-home .home-service-actions .system-link { font-size: 13px; width: auto; }
+.home-repairs { display: grid; gap: 6px; margin-bottom: 14px; }
+.home-repairs[hidden] { display: none; }
+.home-repairs button {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid #d8cbb3; border-radius: 12px;
+  background: #fff9ed; color: #624a2d; text-align: start; min-height: 44px;
+}
+.home-repairs button strong { overflow-wrap: anywhere; }
+.home-repairs button span { flex: none; text-decoration: underline; text-underline-offset: 3px; }
+#nav-toggle { display: none; }
+.sidebar nav .nav-item[aria-current="page"] { box-shadow: inset 3px 0 #557dbf; }
+@media(min-width:851px){
+  .shell .sidebar { padding-top: 20px; }
+  .shell .sidebar .brand { margin-bottom: 17px; }
+  .shell .sidebar .sidebar-label { margin-bottom: 7px; }
+  .shell .sidebar nav .nav-item { min-height: 40px; margin-block: 0; padding-block: 8px; }
+}
+@media(max-width:1050px){.service-workbench,#view-services > .settings-grid { grid-template-columns: minmax(0,1fr); }}
+@media(max-width:850px){
+  .sidebar #nav-toggle {
+    display: block; min-height: 44px; padding: 4px; border-radius: 10px; background: #edf3fd;
+    border: 1px solid #cee0f3; color: #355580; font-size: 13px; margin-bottom: 6px;
+  }
+  .shell .sidebar .brand { margin-bottom: 8px; }
+  .shell .sidebar.with-labels {
+    z-index: 65; width: min(245px,85vw); padding-inline: 12px;
+    background: #f7faff; box-shadow: 12px 0 32px #23395830; overflow-y: auto;
+  }
+  .sidebar.with-labels nav .nav-item { min-height: 44px; justify-content: start; padding: 8px 12px; font-size: 14px; }
+  .sidebar.with-labels nav .nav-section span { position: static; width: auto; height: auto; clip-path: none; }
+  #view-services .onebot-fields { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #view-services .onebot-help > span { width: min(190px,52vw); left: -55px; }
+}
+@media(max-width:520px){
+  #view-services :is(.panel,.page-heading) { padding: 14px; }
+  #view-services .page-heading { flex-wrap: wrap; }
+  #view-services .onebot-status dl { gap: 12px; }
+  #view-services .service-workbench { gap: 12px; }
+  #view-services .panel-title { flex-wrap: wrap; gap: 5px; }
+  .home-repairs button { flex-wrap: wrap; gap: 4px 12px; }
+}
