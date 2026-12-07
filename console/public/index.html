@@ -200,13 +200,14 @@
 </fieldset></article></div></section>
 <section class="view" id="view-personality">
 <div class="page-heading"><div><h1>主动与群聊</h1><p>管理各个会话的接话频率、群消息整理和 QQ 空间分享。</p></div><button class="button ghost small" id="refresh-participation">刷新互动状态</button></div>
-<div class="settings-grid">
+<div class="pilot-columns"><article class="panel"><h2>按会话调整</h2><form id="target-form"><label class="field">选择已有群聊或私聊<span class="pilot-picker"><select id="target-select" required></select><span aria-hidden="true">选择</span></span></label><label class="switch-row"><span><strong>允许对这个对象主动开口</strong><small>关闭立即停止新候选，开启不会补发旧候选</small></span><input type="checkbox" id="target-proactive"><span class="switch"></span></label><div class="target-grid"><label class="field">平均机会数<input type="number" min="0" max="6" step="0.1" id="target-mean" required></label><fieldset id="target-unit" class="pilot-period" aria-label="平均周期"><legend>平均周期</legend><div><label><input type="radio" name="target-unit" value="day" checked>每天</label><label><input type="radio" name="target-unit" value="week">每周</label></div></fieldset></div><div id="target-group-options"><label class="field">本群潜水周期（分钟）<input type="number" id="target-lurking" min="15" max="1440" step="1" placeholder="留空使用全局周期"></label></div><div id="target-private-options"><label class="field">转达用的唯一称呼<input id="target-aliases" maxlength="200" placeholder="例如：小林，林同学"><small>逗号分隔，最多8个；称呼冲突或目标不清时会询问，不凭昵称猜身份。</small></label></div><div class="pilot-save"><button class="button primary" id="target-save" type="submit">保存这个对象</button><p class="muted" id="target-save-feedback" role="status"></p></div></form></article><div class="pilot-stack"><article class="panel"><h2>最近的转达回执</h2><div id="relay-status"></div></article><article class="panel"><h2>群聊整理</h2><div id="lurking-status"></div></article><article class="panel"><h3 id="target-opportunity-heading">今天的主动交流</h3><p class="muted" id="target-statistics"></p><p class="muted" id="target-focus"></p><div id="proactive-slots" aria-labelledby="target-opportunity-heading"></div></article></div></div>
+<div class="pilot-columns">
 <article class="panel"><h2>会话参与</h2>
 <label class="switch-row"><span><strong>按时段主动分享</strong><small>定时和新进展共用机会，关闭后群里仍可择机接话</small></span><input type="checkbox" data-setting="timedProactiveEnabled"><span class="switch"></span></label>
 <label class="switch-row"><span><strong>群聊潜水整理</strong><small>无人提及也理解新增群消息与兴趣</small></span><input type="checkbox" data-setting="lurkingEnabled"><span class="switch"></span></label>
 <label class="field">默认潜水整理周期（分钟）<input type="number" min="15" max="1440" step="1" data-setting="lurkingMinutes"></label>
 <label class="switch-row"><span><strong>明确委托的好友转达</strong><small>说清要捎给谁、捎什么话。仅限允许私聊的已知好友，送达情况可在本页查看。</small></span><input type="checkbox" data-setting="relayEnabled"><span class="switch"></span></label>
-<button type="button" class="text-button" data-setting-link="proactiveEnabled">调整全局额度、冷却与静默时段 →</button></article>
+<button type="button" class="pilot-link" data-setting-link="proactiveEnabled">调整全局额度、冷却与静默时段</button></article>
 <article class="panel"><h2>QQ 动态</h2>
 <label class="switch-row"><span><strong>偶尔更新 QQ 签名</strong><small>由自身生活与心情驱动，每天最多一次</small></span><input type="checkbox" data-setting="signatureEnabled"><span class="switch"></span></label>
 <label class="switch-row"><span><strong>偶尔分享 QQ 空间</strong><small>每天最多三条，仍有间隔和自主考虑</small></span><input type="checkbox" data-setting="qzoneEnabled"><span class="switch"></span></label></article>
@@ -239,9 +240,8 @@
     <div id="qzone-posts"></div>
   </div>
 </details>
-<div class="settings-grid"><article class="panel"><form id="target-form"><label class="field">选择已有群聊或私聊<select id="target-select" required></select></label><label class="switch-row"><span><strong>允许对这个对象主动开口</strong><small>关闭立即停止新候选，开启不会补发旧候选</small></span><input type="checkbox" id="target-proactive"><span class="switch"></span></label><div class="target-grid"><label class="field">平均机会数<input type="number" min="0" max="6" step="0.1" id="target-mean" required></label><label class="field">平均周期<select id="target-unit"><option value="day">每天</option><option value="week">每周</option></select></label></div><div id="target-group-options"><label class="field">本群潜水周期（分钟）<input type="number" id="target-lurking" min="15" max="1440" step="1" placeholder="留空使用全局周期"></label></div><div id="target-private-options"><label class="field">转达用的唯一称呼<input id="target-aliases" maxlength="200" placeholder="例如：小林，林同学"><small>逗号分隔，最多8个；称呼冲突或目标不清时会询问，不凭昵称猜身份。</small></label></div><button class="button primary small" id="target-save" type="submit">保存这个对象</button></form><h3 id="target-opportunity-heading">今天的主动交流</h3><p class="muted" id="target-statistics"></p><p class="muted" id="target-focus"></p><div id="proactive-slots" aria-labelledby="target-opportunity-heading"></div></article><article class="panel"><div class="panel-title"><h2>潜水也在认真听</h2><span class="mini-tag">群内观察有来源</span></div><div id="lurking-status"></div><div class="panel-title"><h2>最近的转达回执</h2></div><div id="relay-status"></div></article></div>
 <div class="continuity-grid" id="continuity-personality-settings"></div>
-<article class="panel learning-panel"><div class="panel-title"><h2>想分享的小进展</h2><span class="mini-tag">全部会话计数 · 内容按来源隔开</span></div><p id="event-motive-status" class="continuity-muted">等待载入</p><div id="event-motive-counts" class="continuity-stats"></div><button type="button" class="text-button" data-go="continuity">按会话查看事件记录 →</button></article>
+<article class="panel learning-panel"><div class="panel-title"><h2>想分享的小进展</h2><span class="mini-tag">全部会话计数 · 内容按来源隔开</span></div><p id="event-motive-status" class="continuity-muted">等待载入</p><div id="event-motive-counts" class="continuity-stats"></div><button type="button" class="pilot-link" data-go="continuity">按会话查看事件记录</button></article>
 <p id="continuity-feedback" class="continuity-muted"></p>
 </section>
 
@@ -562,16 +562,13 @@
 </section>
 <section class="view" id="view-expansion">
 <div class="page-heading"><div><h1>生活与心情</h1><p>查看角色的作息、当前心情、生活摘要和持续进行的小项目。</p></div><button class="button ghost small" id="refresh-expansion">刷新生活状态</button></div>
-<div class="social-state-grid"><article class="panel"><div class="panel-title"><h2>此刻的生活</h2><span class="mini-tag">角色生活设定</span></div><h3 id="social-activity">—</h3><p id="social-place" class="muted">—</p><div class="panel-title"><h2>今天的小节奏</h2></div><div id="schedule"></div></article><article class="panel"><div class="panel-title"><h2>此刻的心情</h2><span class="mini-tag">会慢慢平复</span></div><div class="feeling-orb">✧</div><h3 id="social-feeling">—</h3><p id="social-valence" class="muted">—</p><p id="social-reasons" class="emotion-explanation"></p><div class="info-note"><p>吃吃饭可能带来适度好心情，但不会抹掉真实的不愉快。心情提供给角色理解当次交流，不会凭空给任何人加分。</p></div></article></div>
-<div class="settings-grid">
-<article class="panel"><h2>作息与日程</h2>
-<span class="mini-tag" id="expansion-ready">等待载入</span>
-<details class="life-routine-profile"><summary>作息与生活偏好</summary><p class="muted" id="life-routine-summary"></p><div id="life-routine-meals"></div><p class="muted">来自本机私人配置，已经保存的时段会沿用原安排。</p></details>
-<label class="switch-row"><span><strong>模型补全生活细节</strong><small id="life-detail-status">每日恢复已保存日程</small></span><input type="checkbox" data-setting="expandedLifeEnabled"><span class="switch"></span></label></article>
+<div class="pilot-columns">
+<article class="panel"><div class="panel-title"><h2>此刻的生活</h2><span class="mini-tag">角色生活设定</span></div><h3 id="social-activity">—</h3><p id="social-place" class="muted">—</p><div class="panel-title"><h2>今天的小节奏</h2></div><div id="schedule"></div></article>
+<div class="pilot-stack">
+<article class="panel"><div class="panel-title"><h2>此刻的心情</h2><span class="mini-tag">会慢慢平复</span></div><h3 id="social-feeling">—</h3><p id="social-valence" class="muted">—</p><p id="social-reasons" class="emotion-explanation"></p><div class="info-note"><p>心情会随日常和交流变化，供角色理解当下。</p></div></article>
 <article class="panel">
   <div class="panel-title">
     <h2>生活记录与摘要</h2>
-    <button type="button" class="text-button life-recap-budget" data-setting-link="backgroundDailyCalls">后台额度 →</button>
   </div>
   <div id="life-recaps" class="life-recaps">
     <details class="life-recap">
@@ -588,10 +585,15 @@
       <div id="life-recap-projects">等待载入…</div>
     </details>
   </div>
+  <button type="button" class="pilot-link" data-setting-link="backgroundDailyCalls">查看后台额度</button>
 </article>
-</div>
+</div></div>
+<article class="panel pilot-routine"><h2>作息与日程</h2>
+<span class="mini-tag" id="expansion-ready">等待载入</span>
+<details class="life-routine-profile"><summary>作息与生活偏好</summary><p class="muted" id="life-routine-summary"></p><div id="life-routine-meals"></div><p class="muted">来自本机私人配置，已经保存的时段会沿用原安排。</p></details>
+<label class="switch-row"><span><strong>模型补全生活细节</strong><small id="life-detail-status">每日恢复已保存日程</small></span><input type="checkbox" data-setting="expandedLifeEnabled"><span class="switch"></span></label></article>
 <div class="continuity-grid" id="continuity-expansion-settings"></div>
-<div class="related-settings"><button type="button" class="text-button" data-setting-link="emotionUnifiedEnabled">调整全局情绪协调 →</button> <button type="button" class="text-button" data-go="personality">查看主动分享机会 →</button></div>
+<div class="related-settings"><button type="button" class="pilot-link" data-setting-link="emotionUnifiedEnabled">调整全局情绪协调</button> <button type="button" class="pilot-link" data-go="personality">查看主动分享机会</button></div>
 </section>
 <section class="view" id="view-video"><div class="page-heading"><div><div class="eyebrow">LITTLE WINDOWS TO THE WORLD</div><h1>一起看看，这个世界。</h1><p>真实画面、字幕与小小的观看经历。</p></div><button class="button ghost small" id="refresh-video">刷新观看状态</button></div>
 <article class="panel" aria-labelledby="anime-frame-heading">
@@ -648,6 +650,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="59"></div>
+<div id="companion-guide" data-companion-knowledge="60"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>
