@@ -60,7 +60,7 @@
       return;
     }
     const view = document.querySelector('nav [data-view].active')?.dataset.view;
-    const inToolbar = panel.hidden && (view === 'voice' || view === 'agents');
+    const inToolbar = panel.hidden && ['home','voice','agents'].includes(view);
     root.toggleAttribute('data-guide-toolbar', inToolbar && !userHidLauncher);
     root.hidden = panel.hidden && (inToolbar || userHidLauncher);
     restore.hidden = !root.hidden;

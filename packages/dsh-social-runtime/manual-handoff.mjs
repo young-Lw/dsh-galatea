@@ -5,7 +5,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {safePath,atomicJson} from './store.mjs';
 import {acpConnection} from './acp-session.mjs';
 import {directText} from './inbound-content.mjs';
-import {quotaDecision} from './agent-routing.mjs';
+import {agentRouting,nextBoundAgent,quotaDecision} from './agent-routing.mjs';
 import {sharedPlannerContext,commitSharedReply,deliverSharedReply,recoverSharedReply} from './shared-planner.mjs';
 
 const read=(file,fallback)=>fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')):fallback;
@@ -19,7 +19,56 @@ export function handoffView(admin,identity){
   const cfg=read(configFile(admin),null);
   if(!cfg || !modes.includes(cfg.agent) || !cfg.scope || cfg.scope!==binding(identity,cfg.peerQQ))return {agent:'off'};
   const dir=safePath(admin,'qq-agent-receipts',cfg.scope,cfg.run);
-  return {...cfg,latest:read(safePath(dir,'latest.json'),null)};
+  const latest=read(safePath(dir,'latest.json'),null);
+  if(!cfg.routing)return {...cfg,latest};
+  const state=read(safePath(dir,'routing-state.json'),null);
+  const matching=state?.revision===cfg.routing.revision;
+  return {...cfg,latest,activeAgent:matching?state.active:cfg.agent,routePaused:matching&&state.paused};
+}
+
+export function configureHandoffRouting(admin,identity,input){
+  const cfg=handoffView(admin,identity);
+  if(!input||cfg.agent==='off'||cfg.run!==input.expectedRun||cfg.agent!==input.primary)
+    throw Error('请重新打开已确认的 QQ 私聊，核对当前回复者再保存。');
+  if(typeof input.returnWhenReady!=='boolean'||!Array.isArray(input.fallbacks)||!input.autoSwitch&&input.fallbacks.length)
+    throw Error('关闭自动切换时请清空备用回复者。');
+  const {primary,autoSwitch,fallbacks,returnWhenReady}=agentRouting({...input,warnLow:false},modes);
+  const policy={primary,autoSwitch,fallbacks,returnWhenReady};
+  const {revision,...prior}=cfg.routing??{};
+  if(revision&&JSON.stringify(prior)===JSON.stringify(policy))return cfg;
+  const stored=read(configFile(admin),null);
+  atomicJson(configFile(admin),{...stored,routing:{...policy,revision:randomUUID()}});
+  return handoffView(admin,identity);
+}
+
+function poolReadings(admin,id,model,epoch=0,after=0){
+  const snapshot=read(safePath(admin,'agent-quota-'+id+'.json'),null);
+  return (snapshot?.windows??[snapshot]).filter(row=>{
+    if(!model||row?.model!==model||row.agent!==id||row.kind!=='available'||row.authoritative!==true)return false;
+    if(id==='antigravity'&&epoch)return row.source==='official-usage'&&row.connectionEpoch===epoch&&row.observedAt>=Math.max(epoch,after);
+    return row.observedAt>Math.max(epoch,after);
+  });
+}
+function boundSelection(rt,cfg,dir,rejected){
+  if(!cfg.routing)return {active:cfg.agent,paused:false};
+  const admin=rt.cfg.adminRoot,settings=read(safePath(admin,'acp-preview.json'),{});
+  const file=safePath(dir,'routing-state.json'),prior=read(file,null);
+  const current=prior?.revision===cfg.routing.revision?prior:{active:cfg.agent,stopped:{}};
+  const policy={...cfg.routing,reserves:settings.policy?.reserves??{}};
+  const readings={},pools={};
+  for(const id of [policy.primary,...policy.fallbacks]){
+    const choice=settings.choices?.[id]||{},epoch=settings.quotaChangedAt?.[id]||0;
+    const route=id==='dsh'?rt.chatModel?.()??read(safePath(admin,'runtime-status.json'),{})?.chatRoute:null;
+    const model=id==='antigravity'?(choice.model||'gemini-4-hydrogen'):route?.model;
+    const key=digest(JSON.stringify([model,route?.provider,choice.executable,choice.proxy,epoch]));
+    const old=current.pools?.[id];
+    const changed=old&&old.key!==key;
+    pools[id]={key,after:changed?(id==='antigravity'&&epoch?epoch:Date.now()):old?.after??0};
+    readings[id]=poolReadings(admin,id,model,epoch,pools[id].after);
+  }
+  const next=nextBoundAgent(policy,current,readings,{rejected});
+  atomicJson(file,{revision:cfg.routing.revision,...next,pools});
+  return next;
 }
 export function selectHandoff(admin,identity,agent,peerQQ=identity.ownerQQ,taskId=''){
   if(![...modes,'off'].includes(agent))throw Error('未知的私聊回复者');
@@ -39,8 +88,7 @@ export async function hydrogenReply(admin,scope,prompt,signal,{connect=acpConnec
   const executable=choice.executable||path.join(process.env.LOCALAPPDATA??os.homedir(),'agy','bin','agy.exe');
   const model=choice.model||'gemini-4-hydrogen';
   if(model!=='gemini-4-hydrogen')throw Error('hydrogen-model-required');
-  const quota=read(safePath(admin,'agent-quota-antigravity.json'),null);
-  for(const row of (quota?.windows??[quota]).filter(r=>r?.model===model)){
+  for(const row of poolReadings(admin,'antigravity',model,prefs.quotaChangedAt?.antigravity)){
     if(['switch','pause'].includes(quotaDecision(prefs.policy??{},'antigravity',row).action))throw Error('quota-reserve');
   }
   const base=safePath(os.tmpdir(),'galatea-qq-agents',digest(admin+'|'+scope),'antigravity');
@@ -138,12 +186,28 @@ export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
     const letters=literal.map(directText);
     const context=cfg.taskId?sharedPlannerContext(rt,cfg,letters.join('\n')):null;
     const prompt=note+'\n'+JSON.stringify({...context?.material,最近已送达:lines,本次来信:letters});
-    const result=cfg.agent==='dsh'?await dsh(prompt,ctl.signal):await hydrogen(admin,cfg.scope,prompt,ctl.signal);
+    let route=boundSelection(rt,cfg,dir);
+    entry.agent=route.active;
+    if(route.paused){entry.status='quota-reserve';return;}
+    const generate=()=>entry.agent==='dsh'?dsh(prompt,ctl.signal):hydrogen(admin,cfg.scope,prompt,ctl.signal);
+    let result;
+    for(let attempt=0;attempt<2;attempt++){
+      latest();
+      try{result=await generate();break;}
+      catch(error){
+        const kind=error.kind??error.code??error.message;
+        if(!cfg.routing||!['quota','quota-reserve','insufficient_quota','insufficient_balance'].includes(kind))throw error;
+        if(!current()||handoffView(admin,rt.identity).routing?.revision!==cfg.routing.revision){entry.status='cancelled';return;}
+        route=boundSelection(rt,cfg,dir,entry.agent);
+        if(route.paused||route.active===entry.agent||attempt===1){entry.status='quota-reserve';return;}
+        entry.agent=route.active;
+      }
+    }
     entry.model=result.model;
     if(!current()){entry.status='cancelled';return;}
     if(typeof result.answer!=='string'||!result.answer.trim()||result.answer.length>4000)throw Error('invalid-answer');
     if(context?.edit){
-      const payload={agent:cfg.agent,model:result.model,answer:result.answer.trim(),inputIds:ids,historyIds:historyRows.map(r=>r.messageId),at:entry.at};
+      const payload={agent:entry.agent,model:result.model,answer:result.answer.trim(),inputIds:ids,historyIds:historyRows.map(r=>r.messageId),at:entry.at};
       const saved=commitSharedReply(rt,cfg,context,payload);
       if(saved.status!=='saved'){entry.status=saved.status;return;}
       entry.status='ready';latest();

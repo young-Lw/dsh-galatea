@@ -37,10 +37,30 @@
 <button title="服务与诊断" data-view="services" class="nav-item"><svg><use href="/icons.svg#pulse"/></svg>服务与诊断</button>
 </nav><div class="sidebar-note"><svg><use href="/icons.svg#persona"/></svg><strong>记录每次相处。</strong><p>让日常慢慢发生，<br>让记忆好好留下。</p><span>DeepSeek · QQ 社交工作区</span></div><div class="local-note"><i></i> 仅本机可访问 <span id="version">—</span></div></aside>
 <main><header class="topbar"><div class="crumb">我的工作区 <span>/</span> <b id="page-name">今日总览</b></div><div class="top-right"><button type="button" id="companion-guide-restore" hidden>显示使用向导</button><span id="clock">—</span><span class="connection" id="connection"><i></i> 正在连接</span><div class="owner-avatar">用户</div></div></header>
-<div class="content"><section class="view active" id="view-home"><div class="page-heading"><div><div class="eyebrow">A LITTLE WORLD, ALWAYS GROWING</div><h1 id="greeting">你好，用户 <span>☀</span></h1><p>查看<span data-role-name>角色</span>当前的生活与会话状态。</p></div><button class="button ghost small" id="refresh"><svg><use href="/icons.svg#refresh"/></svg>刷新状态</button></div>
-<div class="hero"><div class="hero-art"></div><div class="hero-content"><span class="pill"><i></i> 本机工作区 · 生活进行时</span><h2><span data-role-name>角色</span>的日常工作区</h2><p>聊天、记忆和一点小情绪，<br>都在这个小小世界里继续。</p><div class="hero-actions"><button class="button primary" data-action="start-all"><svg><use href="/icons.svg#play"/></svg>一键唤醒 <span>↗</span></button><button class="button glass" data-action="stop-dsh"><svg><use href="/icons.svg#stop"/></svg>关闭 DSH</button></div><div class="hero-caption host-only">一起启动 NapCat Desktop、语音服务与 DSH</div><div class="hero-caption portable-only">DSH、消息桥接和音频引擎由宿主单独管理。</div></div><div class="hero-sticker"><svg><use href="/icons.svg#persona"/></svg><div>日常记录<small>准备开始今天的故事</small></div><span>✧</span></div></div>
+<div class="content"><section class="view active" id="view-home" aria-labelledby="home-title">
+<div class="home-heading"><div><h1 id="home-title">今日总览</h1><p id="greeting"></p></div>
+<button type="button" class="button ghost small" id="refresh"><svg aria-hidden="true"><use href="/icons.svg#refresh"/></svg>刷新状态</button></div>
+<div class="home-desk">
+<article class="home-reply" aria-labelledby="home-reply-title">
+<h2 id="home-reply-title">QQ 私聊回复者</h2>
+<p id="home-reply-name">正在读取…</p>
+<p id="home-reply-scope"></p>
+<div class="home-connection"><span id="home-qq-status">正在检查 QQ 连接</span><span id="home-voice-status">读取语音设置中</span></div>
+<p class="home-receipt" id="home-last-reply" hidden></p>
+</article>
+<article class="home-start" aria-labelledby="home-start-title">
+<h2 id="home-start-title">一键唤醒会启动什么</h2>
+<ul id="home-wake-list"><li>正在读取启动清单…</li></ul>
+<p id="home-wake-note" hidden></p>
+<button type="button" id="home-wake" class="button primary" data-action="start-all" disabled><svg aria-hidden="true"><use href="/icons.svg#play"/></svg>一键唤醒</button>
+</article></div>
+<div class="home-settings" aria-label="设置与确认">
+<button type="button" id="home-edit-reply" data-home-agent-target="external-manual-agent"><svg aria-hidden="true"><use href="/icons.svg#persona"/></svg><span><strong>更换回复者</strong><small>改完点「确认私聊回复者」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+<button type="button" id="home-edit-wake" data-home-agent-target="external-agent-choice"><svg aria-hidden="true"><use href="/icons.svg#play"/></svg><span><strong>调整启动器</strong><small>改完点「确认连接设置」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+<button type="button" id="home-edit-voice" data-setting-link="voiceEnabled"><svg aria-hidden="true"><use href="/icons.svg#mic"/></svg><span><strong>调整语音</strong><small>改完点底部「保存设置」</small></span><svg aria-hidden="true"><use href="/icons.svg#arrow"/></svg></button>
+</div>
 <div id="job-banner" class="job-banner hidden" aria-live="polite"><span class="spinner"></span><div><strong id="job-title">正在启动</strong><p id="job-stage"></p></div></div>
-<div class="section-title"><h2>小世界，连接中 <span>LIVE STATUS</span></h2><a href="#services" data-go="services">管理服务 <svg><use href="/icons.svg#arrow"/></svg></a></div><div class="service-grid" id="service-cards"></div>
+<div class="section-title"><h2>服务状态</h2><div class="home-service-actions"><button type="button" class="text-button" data-action="stop-dsh" disabled>关闭 QQ 宿主</button><a href="#services" data-go="services">管理服务 <svg><use href="/icons.svg#arrow"/></svg></a></div></div><div class="service-grid" id="service-cards"></div>
 <div class="dashboard-grid"><article class="panel life-card"><div class="panel-title"><h2><svg><use href="/icons.svg#sun"/></svg><span data-role-name>角色</span>的此刻</h2><button class="text-button inline-link" data-go="expansion">查看生活与心情 →</button></div><div class="life-content"><div class="character-avatar"><svg class="character-placeholder"><use href="/icons.svg#persona"/></svg></div><div><span class="eyebrow">LIFE RIGHT NOW</span><h3 id="life-activity">正在读取生活状态…</h3><p id="life-detail">生活时序与情绪会在这里显示。</p><div class="mood"><span id="mood-label">心情平和</span><div class="mood-track"><span id="mood-fill"></span></div><span>✧</span></div></div></div><p class="mood-reason" id="mood-reason"></p><div class="life-footer"><span>持续人格 <b id="role-status">—</b></span><span>当前进程对话 <b id="turns">—</b></span><span>缓存命中 <b id="cache-ratio">—</b></span></div></article>
 <article class="panel quick-settings">
   <div class="panel-title"><h2><svg aria-hidden="true"><use href="/icons.svg#sliders"/></svg>常用设置</h2></div>
@@ -93,10 +113,18 @@
 <label class="field">查看哪个 Agent<select name="quotaAgent" id="quota-agent" disabled></select></label>
 <div data-quota-meters></div><p data-agent-quota aria-live="polite"></p>
 <p data-low-quota class="agent-scope-note" role="status" hidden></p>
-<details data-quota-help hidden><summary>连接 Antigravity 额度状态栏</summary>
-<p>在 Antigravity 官方命令行里输入 <code>/statusline</code>，把下方命令设为状态栏。已有自定义状态栏时，可让原脚本把同一份输入也传给它。</p>
-<label class="field">本机状态栏命令<input name="statusline" readonly></label>
-<button class="button ghost small" type="button" id="external-agent-copy-quota">复制状态栏命令</button></details>
+<fieldset data-monitor-fields disabled>
+<label class="switch-row"><span><strong>后台自动查看 Antigravity 额度</strong><small>控制台服务每两分钟查询一次，关掉网页也继续。连接失败会延后重试。</small></span><input id="external-monitor-enabled" type="checkbox"><span class="switch"></span></label>
+<p class="muted" data-monitor-status role="status"></p>
+<div class="agent-actions"><button type="button" class="button secondary small" id="external-monitor-save">确认后台监测设置</button>
+<button type="button" class="button ghost small" id="external-monitor-view" hidden>查看氢的两项额度</button></div>
+<p class="muted" data-monitor-feedback role="status"></p></fieldset>
+<div data-quota-help hidden><p>点「刷新额度」可查一次。首次连接时，在 PowerShell 打开 <code>agy</code>，登录自己的 Google 订阅账号，再到下方「连接与唤醒」确认程序路径及所需代理。<a href="https://antigravity.google/docs/cli/tutorial/" target="_blank" rel="noopener noreferrer">Google 官方安装与登录说明 ↗</a></p>
+<details><summary>连接 Antigravity 额度状态栏</summary>
+<p>想让打开的终端也上报额度？在 PowerShell 运行 <code>agy</code>。若找不到命令，输入 <code>&amp; "agy.exe 的完整路径"</code>，路径可从下方「连接与唤醒」复制。使用代理时，在这个终端沿用连接设置里的代理。</p>
+<p>进入 agy 的交互界面后，粘贴下方整行并按回车。桌面 App 的聊天框会把它当成普通消息。已有自定义状态栏时可以继续用手动刷新，保留原状态栏。</p>
+<label class="field">粘贴到 agy 终端的整行命令<input name="statusline" readonly></label>
+<button class="button ghost small" type="button" id="external-agent-copy-quota">复制状态栏命令</button></details></div>
 <p class="muted" data-quota-status role="status"></p></article>
 
 <article class="panel" aria-labelledby="agent-manual-heading"><div class="panel-title"><h2 id="agent-manual-heading">QQ 私聊回复者</h2></div>
@@ -110,7 +138,13 @@
 <label class="field">共享内容<select id="external-planner-item"><option value="">只共享文字</option></select><small>选中一项手账时，两边会用同一张公开测试卡，并读到这一项的标题和时间。换事项会开始一段新记录。</small></label>
 </details>
 <div class="agent-actions"><button class="button primary" type="button" id="external-manual-save" disabled>确认私聊回复者</button><span class="muted" data-manual-feedback role="status"></span></div>
-</fieldset></article>
+</fieldset>
+<fieldset data-live-fields disabled>
+<label class="field">私聊达到额度限制时<select id="external-live-mode"><option value="pause">暂停该私聊的回复</option><option value="switch">改用另一位回复者</option></select></label>
+<label class="switch-row" data-live-recover-row hidden><span>首选额度恢复后切回</span><input id="external-live-recover" type="checkbox" checked><span class="switch"></span></label>
+<p class="muted" data-live-scope></p>
+<button type="button" class="button secondary small" id="external-live-save">确认私聊额度策略</button>
+</fieldset><p class="muted" data-live-status role="status"></p></article>
 
 <article class="panel" aria-labelledby="agent-connect-heading"><div class="panel-title"><h2 id="agent-connect-heading">连接与唤醒</h2></div>
 <fieldset data-connection-fields aria-labelledby="agent-connect-heading" disabled>
@@ -141,7 +175,7 @@
 <label class="switch-row"><span>剩余 10% 时在本页提醒我</span><input type="checkbox" name="warnLow" id="external-agent-warn-low"><span class="switch"></span></label>
 <p class="muted" data-policy-scope></p>
 <details data-auto-preview><summary>看看额度用完会怎样</summary>
-<p class="agent-scope-note">这里用示例额度预览自动切换，选择只在本次预览使用。实际 QQ 对话仍由你手动选择回复者。</p>
+<p class="agent-scope-note">这里用示例额度试算。要应用到聊天，请到「QQ 私聊回复者」确认私聊额度策略。</p>
 <label class="switch-row"><span>用完后改用备用 Agent</span><input type="checkbox" name="autoSwitch"><span class="switch"></span></label>
 <div data-fallback-fields><label class="field">备用 Agent<select name="fallback"></select></label>
 <label class="switch-row"><span>首选额度恢复后切回</span><input type="checkbox" name="returnWhenReady" checked><span class="switch"></span></label></div>
@@ -600,6 +634,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>展开各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="text-button" data-go="continuity">按会话查看整理回执 →</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="56"></div>
+<div id="companion-guide" data-companion-knowledge="57"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong>有一点新的调整</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

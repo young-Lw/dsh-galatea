@@ -5,8 +5,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {acpConnection, AcpError} from '../packages/dsh-social-runtime/acp-session.mjs';
 import {agentRouting,quotaDecision,recoveryDecision} from '../packages/dsh-social-runtime/agent-routing.mjs';
-import {statusLineCommand} from './antigravity-quota.mjs';
-import {handoffView,selectHandoff} from '../packages/dsh-social-runtime/manual-handoff.mjs';
+import {statusLineCommand,usageQuota,createQuotaMonitor} from './antigravity-quota.mjs';
+import {handoffView,selectHandoff,configureHandoffRouting} from '../packages/dsh-social-runtime/manual-handoff.mjs';
 import {ReminderStore} from '../packages/dsh-social-runtime/reminder-store.mjs';
 import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
 
@@ -82,38 +82,78 @@ function profiles(admin) {
   }
   return result;
 }
-function quotaRows(admin,agent,model) {
+function quotaRows(admin,agent,model,epoch=0) {
   const raw=loadJson(safePath(admin,'agent-quota-'+agent+'.json'),null);
   const input=Array.isArray(raw?.windows)?raw.windows:[raw];
   const hydrogen=agent==='antigravity' && /^gemini[ -]4[ -]hydrogen(?:[ -](?:low|medium|high|xhigh))?$/i.test(model);
-  return input.filter(r=>r && r.agent===agent && (r.model===model || hydrogen && r.model==='gemini-4-hydrogen') &&
+  return input.filter(r=>r && r.agent===agent && (!epoch || (r.source==='official-usage'?r.connectionEpoch===epoch:r.observedAt>epoch)) && (r.model===model || hydrogen && r.model==='gemini-4-hydrogen') &&
     r.kind==='available' && r.authoritative===true && ['percent','tokens'].includes(r.unit) && Number.isFinite(r.remaining) && r.remaining>=0 &&
     (r.unit==='percent'?r.remaining<=100:Number.isSafeInteger(r.remaining)) && Number.isFinite(r.observedAt) && Number.isFinite(r.validUntil)).slice(0,16)
     .map(r=>({kind:'available',authoritative:true,agent,window:['five-hour','weekly'].includes(r.window)?r.window:'account',unit:r.unit,
       remaining:r.remaining,observedAt:r.observedAt,validUntil:r.validUntil,...(Number.isFinite(r.resetAt)?{resetAt:r.resetAt}:{})}));
 }
-export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher,identity=()=>({}),plannerRoot} = {}) {
+async function queryUsage(executable,proxy,signal) {
+  let stdout;
+  try{
+    ({stdout}=await exec(executable,['usage','--json'],{cwd:os.tmpdir(),env:clientEnv(proxy),signal,windowsHide:true,timeout:30000,maxBuffer:1024*1024}));
+  }catch(error){
+    if(error.code==='ENOENT')throw Error('找不到 agy。请在连接设置里选好官方 CLI 并确认。');
+    if(error.killed)throw Error('等待官方 CLI 查询超时。请检查连接设置中保存的代理。');
+    throw Error('官方 CLI 查询失败。请核对它是否已登录、支持 usage --json，以及代理能否连接。');
+  }
+  try{return JSON.parse(stdout);}catch{throw Error('官方 CLI 返回的数据格式无法识别。');}
+}
+export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher,readUsage=queryUsage,identity=()=>({}),plannerRoot,monitorClock} = {}) {
   const prefs = () => safePath(admin,'acp-preview.json');
   let busy = false, waking;
   const lastWake=new Map();
   const defaultPolicy = {primary:'dsh',autoSwitch:false,fallbacks:[],warnLow:false};
   const read = () => loadJson(prefs(),{selected:'antigravity',choices:{}});
+  const monitor=createQuotaMonitor(admin,async signal=>{
+    const config=read(),choice=config.choices.antigravity||{},epoch=config.quotaChangedAt?.antigravity||0;
+    const executable=choice.executable||builtin().executable;
+    const started=Date.now(),proxy=loopbackProxy(choice.proxy||'');
+    const snapshot=usageQuota(await readUsage(executable,proxy,signal));
+    if(signal.aborted)return false;
+    const currentConfig=read(),current=currentConfig.choices.antigravity||{};
+    if((currentConfig.quotaChangedAt?.antigravity||0)!==epoch||(current.executable||builtin().executable)!==executable || (current.proxy||'')!==(choice.proxy||''))throw Error('连接设置已更改。请用新设置再刷新一次。');
+    for(const row of snapshot.windows){row.source='official-usage';row.connectionEpoch=epoch;}
+    const destination=safePath(admin,'agent-quota-antigravity.json');
+    const previous=loadJson(destination,null)?.windows;
+    if(!Array.isArray(previous)||!previous.some(w=>w?.source==='official-usage'&&w.connectionEpoch===epoch&&w.observedAt>started))atomicJson(destination,snapshot);
+    return snapshot.windows.length>0;
+  },monitorClock);
   const wakeIds=s=>s.wakeAgents??(s.choices[s.selected]?.wake?[s.selected]:[]);
+  const selectedLaunchers=(settings,all)=>wakeIds(settings).filter(id=>all.has(id));
+  function overview(){
+    const who=identity(),handoff=handoffView(admin,who),selected=handoff.agent!=='off';
+    const owner=selected&&handoff.peerQQ===who.ownerQQ,latest=handoff.latest;
+    const reply={agent:handoff.activeAgent??handoff.agent,...(handoff.routing?{primary:handoff.agent,paused:handoff.routePaused}:{}),scope:selected?(owner?'owner':'selected'):'all',peerTail:selected&&!owner?handoff.peerQQ.slice(-4):'',
+      lastDelivered:latest?.status==='delivered'&&latest.receipt?latest.agent:null};
+    const settings=read(),all=profiles(admin);
+    const launchers=selectedLaunchers(settings,all).map(id=>{
+      const value=settings.choices[id]?.launcher||'';
+      let available=false;
+      try{available=Boolean(localFile(value,['.lnk','.exe','.cmd','.bat']));}catch{}
+      return {id,label:all.get(id).label,file:path.basename(value),available};
+    });
+    return {reply,launchers};
+  }
   function view() {
     const all = profiles(admin);
     const settings=read(),{selected,choices}=settings,policy=settings.policy??defaultPolicy,wake=wakeIds(settings);
     const preferences={primary:settings.quotaPreferences?.primary??policy.primary,
       warnLow:settings.quotaPreferences?.warnLow??policy.warnLow,reserves:policy.reserves??{}};
-    const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id))]));
+    const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id),settings.quotaChangedAt?.[id])]));
     const dshModel=loadJson(safePath(admin,'runtime-status.json'),null)?.chatRoute?.model;
     summaries.dsh=dshModel?quotaRows(admin,'dsh',dshModel):[];
     return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
       choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id],wake:wake.includes(id)}])),policy,preferences,sample,
-      quota:summaries,statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity())};
+      quota:summaries,monitor:monitor.status(),statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity())};
   }
   async function wakeSelected() {
     if (waking) return waking;
-    const settings=read(),all=profiles(admin),ids=wakeIds(settings).filter(id=>all.has(id));
+    const settings=read(),all=profiles(admin),ids=selectedLaunchers(settings,all);
     if(!ids.length)return null;
     waking=(async()=>{
       const notices=[];
@@ -132,6 +172,19 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     return waking;
   }
   async function command(input) {
+    if(input?.action==='refresh-antigravity-quota'){
+      if(Object.keys(input).length!==1)throw Error('额度查询只使用已保存的 Antigravity 连接。');
+      await monitor.refresh();
+      return view();
+    }
+    if(input?.action==='quota-monitor'){
+      if(Object.keys(input).some(k=>!['enabled','action'].includes(k)))throw Error('后台额度监测设置格式有误');
+      monitor.configure(input.enabled);return view();
+    }
+    if(input?.action==='live-routing'){
+      if(Object.keys(input).some(k=>!['routing','action'].includes(k)))throw Error('私聊额度策略设置格式有误');
+      return configureHandoffRouting(admin,identity(),input.routing);
+    }
     if(['manual','planner-items'].includes(input?.action) && Object.keys(input).every(key=>['action','agent','peerQQ','taskId'].includes(key))){
       const who=identity(),peer=input.peerQQ||who.ownerQQ;
       const items=()=>plannerRoot?new ReminderStore(plannerRoot).list({account:who.botQQ,owner:peer,scope:'private:'+peer})
@@ -185,17 +238,24 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     const model = input.model.trim() || pickDefault(profile.id);
     if (input.action === 'save') {
       const state = read();
+      const prior=state.choices[profile.id]||blank(profile.id);
+      const changed=(prior.executable||registered.executable)!==profile.executable||(prior.proxy||'')!==proxy||(prior.model||pickDefault(profile.id))!==model;
+      if(changed){
+        state.quotaChangedAt??={};
+        state.quotaChangedAt[profile.id]=Math.max(Date.now(),(state.quotaChangedAt[profile.id]||0)+1);
+      }
       state.wakeAgents=wakeIds(state).filter(id=>id!==profile.id);
       if(input.wake)state.wakeAgents.push(profile.id);
       state.selected = profile.id;
       state.choices[profile.id] = {agent:profile.id,model,executable,launcher,proxy,wake:input.wake};
       atomicJson(prefs(),state);
+      if(changed&&profile.id==='antigravity')monitor.connectionChanged();
       return view();
     }
     if (busy) throw Error('外部 Agent 检查正在进行');
     if (input.action==='sample') {
-      const policy=read().policy??defaultPolicy;
-      const readings=quotaRows(admin,profile.id,model);
+      const state=read(),policy=state.policy??defaultPolicy;
+      const readings=quotaRows(admin,profile.id,model,state.quotaChangedAt?.[profile.id]);
       if (readings.some(r=>['pause','switch'].includes(quotaDecision(policy,profile.id,r).action)))
         return {status:'reserve',message:'本机额度来源报告已用完或已到保留线，本次试答已暂停。'};
     }
@@ -221,5 +281,5 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
       busy = false;
     }
   }
-  return {view,command,wakeSelected};
+  return {view,command,wakeSelected,overview,startMonitor:monitor.start,stopMonitor:monitor.stop};
 }
