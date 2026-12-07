@@ -1,0 +1,189 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {acpConnection, AcpError} from '../packages/dsh-social-runtime/acp-session.mjs';
+import {agentRouting,quotaDecision,recoveryDecision} from '../packages/dsh-social-runtime/agent-routing.mjs';
+import {statusLineCommand} from './antigravity-quota.mjs';
+import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
+
+const sample = '朋友问你：“决赛海报用的什么字体？”你手上没有那张图。用一句日常中文回应，不用工具。';
+const ident = /^[a-z][a-z0-9-]{0,47}$/;
+const safeModel = /^[\p{L}\p{N}._:@/() +\-]{0,150}$/u;
+const notices = {
+  missing:'未找到 Agent 程序。请先安装对应的 ACP 客户端。',
+  auth:'协议已连接。请先在该 Agent 的官方客户端登录，然后再试。',
+  quota:'Agent 报告本次请求的额度已用尽。',
+  'model-unavailable':'当前会话未提供所选模型，请核对官方客户端中的模型名称或 ID。',
+  protocol:'程序的回复与 ACP v1 协议不匹配。', timeout:'等待 Agent 超时。',
+  closed:'Agent 已提前退出。', start:'程序启动失败。', incomplete:'Agent 没有完成这次试答。',
+  'agent-error':'Agent 拒绝了本次请求，请在它自己的客户端核对状态。',
+};
+const pickDefault = id => id === 'antigravity' ? 'gemini-4-hydrogen' : '';
+const blank = id => ({agent:id,model:pickDefault(id),launcher:'',executable:'',proxy:'',wake:false});
+const exec = promisify(execFile);
+function localFile(value, kinds) {
+  if (value === '') return '';
+  if (typeof value !== 'string' || !path.isAbsolute(value) || /^[\\/]{2}/.test(value) ||
+      /[\u0000-\u001f"<>|]/.test(value) || value.length > 1024 ||
+      process.platform === 'win32' && (!/^[A-Z]:[\\/][^:]*$/i.test(value) || !kinds.includes(path.extname(value).toLowerCase())) ||
+      !fs.statSync(value,{throwIfNoEntry:false})?.isFile()) throw Error('请填写已存在的本机程序或启动器的绝对路径');
+  return path.normalize(value);
+}
+function loopbackProxy(value) {
+  if (value === '') return '';
+  let url;
+  try { url = new URL(value); } catch { throw Error('代理设置须为本机 HTTP 或 HTTPS 地址及端口'); }
+  if (!['http:','https:'].includes(url.protocol) || !['127.0.0.1','localhost','[::1]'].includes(url.hostname) ||
+      !url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
+    throw Error('代理设置须为本机 HTTP 或 HTTPS 地址及端口');
+  return url.origin;
+}
+function clientEnv(proxy) {
+  const keys = /^(?:PATH|HOME|HOMEDRIVE|HOMEPATH|USERPROFILE|TMP|TEMP|TMPDIR|WINDIR|SYSTEMROOT|COMSPEC|LOCALAPPDATA|APPDATA|LANG|LC_ALL|SYSTEMDRIVE|PROGRAMDATA|PROGRAMFILES(?:\(X86\))?|PROCESSOR_ARCHITECTURE|HTTPS?_PROXY|ALL_PROXY|NO_PROXY|XDG_(?:CONFIG|CACHE|DATA)_HOME)$/i;
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => keys.test(key)));
+  if (proxy) {
+    for (const key of Object.keys(env)) if (/^(?:https?|all)_proxy$/i.test(key)) delete env[key];
+    Object.assign(env,{HTTP_PROXY:proxy,HTTPS_PROXY:proxy,ALL_PROXY:proxy});
+  }
+  return env;
+}
+async function startLauncher(file) {
+  if (process.platform !== 'win32') throw Error('自定义桌面唤醒目前支持 Windows');
+  const powershell = path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+  // ShellExecute preserves the shortcut's own target, arguments and working directory.
+  // The path is passed as data. It is never interpolated into PowerShell source.
+  const script = "$ErrorActionPreference='Stop'; $f=$env:GALATEA_WAKE_FILE; if ([IO.Path]::GetExtension($f) -ieq '.lnk') { Start-Process -FilePath $f -WindowStyle Hidden } else { Start-Process -FilePath $f -WorkingDirectory ([IO.Path]::GetDirectoryName($f)) -WindowStyle Hidden }";
+  await exec(powershell,['-NoProfile','-NonInteractive','-Command',script],{env:{...clientEnv(),GALATEA_WAKE_FILE:file},windowsHide:true,timeout:12000});
+}
+function loadJson(file, fallback) {
+  if (!fs.existsSync(file)) return fallback;
+  if (fs.statSync(file).size > 65536) throw Error('外部 Agent 设置文件过大');
+  return JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+}
+function builtin() {
+  const windows = process.platform === 'win32';
+  const executable = windows ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(),'AppData','Local'),'agy','bin','agy.exe') : path.join(os.homedir(),'.local','bin','agy');
+  return {id:'antigravity',label:'Antigravity',executable,args:['acp']};
+}
+function profiles(admin) {
+  const rows = loadJson(safePath(admin,'acp-agents.json'),[]);
+  if (!Array.isArray(rows) || rows.length > 24) throw Error('外部 Agent 登记格式有误');
+  const result = new Map([['antigravity',builtin()],['custom',{id:'custom',label:'其他 ACP Agent',executable:'',args:[]}]]);
+  for (const row of rows) {
+    if (!row || typeof row.id!=='string' || !ident.test(row.id) || Object.hasOwn(Object.prototype,row.id) || ['dsh','prototype'].includes(row.id) || result.has(row.id) || typeof row.label !== 'string' || !row.label.trim() || row.label.length > 80 ||
+        typeof row.executable !== 'string' || !path.isAbsolute(row.executable) || /^[\\/]{2}/.test(row.executable) || /[\u0000-\u001f]/.test(row.executable) ||
+        !Array.isArray(row.args) || row.args.length > 24 || row.args.some(a => typeof a !== 'string' || a.length > 1024 || a.includes('\0')))
+      throw Error('外部 Agent 登记格式有误');
+    result.set(row.id,row);
+  }
+  return result;
+}
+function quotaRows(admin,agent,model) {
+  const raw=loadJson(safePath(admin,'agent-quota-'+agent+'.json'),null);
+  const input=Array.isArray(raw?.windows)?raw.windows:[raw];
+  const hydrogen=agent==='antigravity' && /^gemini[ -]4[ -]hydrogen(?:[ -](?:low|medium|high|xhigh))?$/i.test(model);
+  return input.filter(r=>r && r.agent===agent && (r.model===model || hydrogen && r.model==='gemini-4-hydrogen') &&
+    r.kind==='available' && r.authoritative===true && ['percent','tokens'].includes(r.unit) && Number.isFinite(r.remaining) && r.remaining>=0 &&
+    (r.unit==='percent'?r.remaining<=100:Number.isSafeInteger(r.remaining)) && Number.isFinite(r.observedAt) && Number.isFinite(r.validUntil)).slice(0,16)
+    .map(r=>({kind:'available',authoritative:true,agent,window:['five-hour','weekly'].includes(r.window)?r.window:'account',unit:r.unit,
+      remaining:r.remaining,observedAt:r.observedAt,validUntil:r.validUntil,...(Number.isFinite(r.resetAt)?{resetAt:r.resetAt}:{})}));
+}
+export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher} = {}) {
+  const prefs = () => safePath(admin,'acp-preview.json');
+  let busy = false, waking, lastWake;
+  const defaultPolicy = {primary:'dsh',autoSwitch:false,fallbacks:[],warnLow:false};
+  const read = () => loadJson(prefs(),{selected:'antigravity',choices:{}});
+  function view() {
+    const all = profiles(admin);
+    const {selected,choices,policy} = read();
+    const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id))]));
+    return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
+      choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id]}])),policy:policy ?? defaultPolicy,sample,
+      quota:summaries,statusLineCommand:statusLineCommand(admin)};
+  }
+  async function wakeSelected() {
+    const {selected,choices} = read();
+    const choice = choices[selected];
+    if (!choice?.wake || !profiles(admin).has(selected)) return null;
+    const file = localFile(choice.launcher,['.lnk','.exe','.cmd','.bat']);
+    if (!file) throw Error('请先设置外部 Agent 启动器');
+    if (waking) return waking;
+    if (lastWake?.file === file && Date.now()-lastWake.at < 45000) return '刚刚已唤醒外部 Agent，已略过重复启动。';
+    waking = launch(file).then(() => {
+      lastWake = {file,at:Date.now()};
+      return '已调用外部 Agent 启动器。可在全局设置检查 ACP 连接。';
+    }).finally(() => {waking=undefined;});
+    return waking;
+  }
+  async function command(input) {
+    if (input?.action === 'policy' || input?.action === 'rehearse') {
+      if (Object.keys(input).some(k => !['action','policy'].includes(k))) throw Error('接班设置格式有误');
+      const ids=['dsh',...profiles(admin).keys()];
+      const policy=agentRouting(input.policy,ids);
+      if(input.action==='policy'){
+        const state=read();state.policy=policy;atomicJson(prefs(),state);return view();
+      }
+      const exhausted=quotaDecision(policy,policy.primary,{kind:'exhausted'},[policy.primary]);
+      const at=Date.now(),report={kind:'available',agent:policy.primary,authoritative:true,observedAt:at,validUntil:at+60000,unit:'percent',remaining:5};
+      const reserve=policy.reserves[policy.primary];
+      const previousBlocks=[{window:'five-hour',resetAt:at},{window:'weekly',resetAt:at+172800000}];
+      const recovering={primary:policy.primary,active:policy.fallbacks[0],previousBlocks,now:at};
+      const refill={...report,remaining:100,window:'five-hour'};
+      const week={...report,unit:'percent',remaining:0,window:'weekly',resetAt:at+172800000};
+      return {exhausted,low:quotaDecision(policy,policy.primary,report),
+        shortRecovered:recoveryDecision(policy,{...recovering,readings:[refill,week]}),
+        bothRecovered:recoveryDecision(policy,{...recovering,readings:[refill,{...week,remaining:100}]}),
+        reserve:reserve?quotaDecision(policy,policy.primary,{...report,unit:reserve.unit,remaining:reserve.value}):null,
+        unknown:quotaDecision(policy,policy.primary,{kind:'unknown'})};
+    }
+    if (!input || !['save','check','sample'].includes(input.action) ||
+        Object.keys(input).some(k => !['action','agent','model','executable','launcher','proxy','wake'].includes(k)) || typeof input.agent !== 'string' ||
+        typeof input.model !== 'string' || !safeModel.test(input.model) || typeof input.wake !== 'boolean') throw Error('外部 Agent 设置格式有误');
+    const registered = profiles(admin).get(input.agent);
+    if (!registered) throw Error('外部 Agent 设置没有这个登记项');
+    const executable = localFile(input.executable,['.exe']);
+    const launcher = localFile(input.launcher,['.lnk','.exe','.cmd','.bat']);
+    const proxy = loopbackProxy(input.proxy);
+    if (input.wake && !launcher) throw Error('请先设置外部 Agent 启动器');
+    const profile = {...registered,executable:executable || registered.executable};
+    const model = input.model.trim() || pickDefault(profile.id);
+    if (input.action === 'save') {
+      const state = read();
+      state.selected = profile.id;
+      state.choices[profile.id] = {agent:profile.id,model,executable,launcher,proxy,wake:input.wake};
+      atomicJson(prefs(),state);
+      return view();
+    }
+    if (busy) throw Error('外部 Agent 检查正在进行');
+    if (input.action==='sample') {
+      const policy=read().policy??defaultPolicy;
+      const readings=quotaRows(admin,profile.id,model);
+      if (readings.some(r=>['pause','switch'].includes(quotaDecision(policy,profile.id,r).action)))
+        return {status:'reserve',message:'本机额度来源报告已用完或已到保留线，本次试答已暂停。'};
+    }
+    if (!fs.existsSync(profile.executable)) return {status:'missing',message:notices.missing};
+    busy = true;
+    let client, cwd, hello;
+    try {
+      cwd = fs.mkdtempSync(path.join(os.tmpdir(),'galatea-acp-'));
+      client = connect(profile,cwd,{env:clientEnv(proxy)});
+      hello = await client.initialize();
+      if (input.action === 'check') return {status:'connected',agent:hello.name,protocol:hello.protocol,message:'ACP v1 已连接。试答会核对登录和模型。'};
+      const session = await client.newSession();
+      const selected = await client.selectModel(session,model);
+      const answer = await client.prompt(sample);
+      return {status:'answered',agent:hello.name,model:selected,answer};
+    } catch (err) {
+      const status = err instanceof AcpError && Object.hasOwn(notices,err.kind) ? err.kind : 'start';
+      return {status,protocol:hello?.protocol,message:notices[status]};
+    } finally {
+      client?.close();
+      // The only directory created here was empty. Never recursively remove agent-created files.
+      try { if (cwd) fs.rmdirSync(cwd); } catch {}
+      busy = false;
+    }
+  }
+  return {view,command,wakeSelected};
+}
