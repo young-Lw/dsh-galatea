@@ -60,7 +60,7 @@ export class Services{
   if(action==='start-all'){
    this.managed=true;this.voiceDesired=true;job.stage='分别启动聊天、QQ 客户端和语音；文字聊天无需等语音加载';
    const actions=paths.standalone?['start-dsh',...(paths.commands.qq?['start-napcat']:[]),...(this.voiceServices.length?['start-voice']:[])]:['start-napcat','start-voice','start-dsh'];
-   const extra = Promise.resolve().then(()=>this.wakeExternalAgent?.()).catch(()=> '外部 Agent 启动器未能启动，请检查全局设置中的路径。');
+   const extra = Promise.resolve().then(()=>this.wakeExternalAgent?.()).catch(()=> '外部 Agent 启动器未能启动，请检查「Agent 与额度」中的路径。');
    const [results,external] = await Promise.all([Promise.allSettled(actions.map(action=>Promise.resolve().then(()=>this.command(action)))),extra]);
    if(external)this.event(external,external.includes('未能')?'warning':'info');
    this.cache=null;this.nativeCache=null;
