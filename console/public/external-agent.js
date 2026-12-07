@@ -21,7 +21,7 @@
     if(!monitorEdited)monitorBox.checked=m.enabled;
     monitorFields.disabled=monitorSaving;
     monitorLink.hidden=!(m.enabled&&field('quotaAgent').value!=='antigravity');
-    const details=[m.enabled?'氢的后台监测已开启。':'氢的后台监测已关闭。'];
+    const details=[m.enabled?'Antigravity 后台监测已开启。':'Antigravity 后台监测已关闭。'];
     if(m.lastSuccessAt)details.push('上次取得余量 '+minute(m.lastSuccessAt)+'。');
     if(m.lastError)details.push(m.lastError);
     if(m.checking)details.push('正在查询。');
@@ -65,7 +65,10 @@
     if(id==='antigravity'){
       for(const w of ['five-hour','weekly'])if(!rows.some(r=>r.window===w))readings.push(windowName(w)+'余量未知');
     }
-    say(find('[data-agent-quota]'),readings.join('。')||(id==='dsh'?'提供商尚未上报剩余 token。':'暂时没有账户余量读数。'));
+    const selected=state.choices?.[id];
+    const quotaPool=rows.some(r=>r.pool==='gemini-shared')?'Gemini 共享额度 · ':'';
+    const quotaModel=id==='antigravity'&&selected?(selected.modelLabel||selected.model)+'。':'';
+    say(find('[data-agent-quota]'),quotaModel+quotaPool+(readings.join('。')||(id==='dsh'?'提供商尚未上报剩余 token。':'暂时没有账户余量读数。')));
     find('[data-quota-help]').hidden=id!=='antigravity';
     field('statusline').value=state.statusLineCommand?'/statusline '+state.statusLineCommand:'';
 
@@ -108,7 +111,7 @@
 
   const globalFields=find('[data-global-fields]'),globalPrimary=find('#external-global-primary'),globalMode=find('#external-global-mode');
   const globalReturn=find('#external-global-return'),globalFeedback=find('[data-global-feedback]');
-  const qqAgentName=id=>id==='antigravity'?'氢':'DSH';
+  const qqAgentName=id=>id==='antigravity'?'Antigravity':'DSH';
   let globalDraft=false,globalSaving=false,globalRevision=null;
   function showGlobal(){
     const current=state.globalRouting||{enabled:false},legacy=state.handoff?.agent&&state.handoff.agent!=='off';
@@ -127,14 +130,14 @@
     find('[data-global-routing-fields]').hidden=!on;
     find('[data-global-return-row]').hidden=!switching;
     const backup=find('[data-global-backup]');
-    backup.hidden=!switching;say(backup,switching?(chosen==='antigravity'?'备用 DSH 会使用其已配置模型的额度。':'备用氢会使用 Antigravity 已登录账号的额度。'):'');
+    backup.hidden=!switching;say(backup,switching?(chosen==='antigravity'?'备用 DSH 会使用其已配置模型的额度。':'备用 Antigravity 会使用 Antigravity 已登录账号的额度。'):'');
     const scope=on?'适用于获准的普通私聊文字，以及达到原有接话条件的群聊文字。'+(legacy?'现有的单个私聊设置将暂存。':''):
       (legacy?'沿用已保存的单个私聊设置，其他会话由 DSH 回复。':'日常私聊、群聊沿用 DSH。');
     say(find('[data-global-scope]'),scope);
     const permission=find('[data-global-authorization]'),external=on&&(chosen==='antigravity'||switching);
     permission.hidden=!external;
     find('[data-global-connection]').hidden=!external;
-    say(permission,external?'确认后，当氢接话时，当前文字和本会话中近期已送达的对话会交给 Antigravity。私人角色卡、其他会话和附件不随全局设置发送。':'');
+    say(permission,external?'确认后，当 Antigravity 接话时，当前文字和本会话中近期已送达的对话会交给 Antigravity。私人角色卡、其他会话和附件不随全局设置发送。':'');
   }
   for(const control of [globalPrimary,globalMode,globalReturn])control.addEventListener('change',()=>{
     globalDraft=true;showGlobal();say(globalFeedback,'尚未保存。');
@@ -159,9 +162,9 @@
   let liveRun,liveRevision,liveSaving=false;
   function liveHint(){
     const h=state.handoff,active=Boolean(h?.run),switching=liveMode.value==='switch';
-    const first=h?.agent==='antigravity'?'氢':'DSH',backup=h?.agent==='antigravity'?'DSH':'氢';
+    const first=h?.agent==='antigravity'?'Antigravity':'DSH',backup=h?.agent==='antigravity'?'DSH':'Antigravity';
     find('[data-live-recover-row]').hidden=!switching;
-    say(find('[data-live-scope]'),active?'这个私聊的首选是'+first+'。'+(switching?'达到额度限制后改由'+backup+'回复。':'达到额度限制后暂停。'):'先选择 DSH 或氢并确认私聊回复者。');
+    say(find('[data-live-scope]'),active?'这个私聊的首选是'+first+'。'+(switching?'达到额度限制后改由'+backup+'回复。':'达到额度限制后暂停。'):'先选择 DSH 或 Antigravity并确认私聊回复者。');
     if(active&&switching)say(find('[data-live-scope]'),'本私聊的首选是'+first+'。达到限制后，'+backup+'会接到当前来信、最近八轮已送达文字，以及你已为此私聊选中的手账和对应公开卡。');
     liveFields.disabled=!active||liveSaving||state.globalRouting?.enabled===true;
   }
@@ -189,7 +192,7 @@
   const clearItems=()=>item.replaceChildren(new Option('只共享文字',''));
   let itemRequest=0,manualSaving=false;
   function showManual(h){
-    const names={off:'日常聊天',dsh:'DSH',antigravity:'氢'},last=h?.latest;
+    const names={off:'日常聊天',dsh:'DSH',antigravity:'Antigravity'},last=h?.latest;
     const status={ready:'已保存手账，等候送达',generating:'正在写回复',sending:'正在发送',delivered:'已送达',unconfirmed:'送达待核',cancelled:'已取消',failed:'本轮失败','text-only':'仅支持文字',auth:'需要登录',quota:'额度已用完',timeout:'已超时','model-unavailable':'模型不可用','quota-reserve':'已到额度保留线'};
     const global=state.globalRouting?.enabled===true;
     manualFields.disabled=global||manualSaving;
@@ -241,7 +244,7 @@
     const auto=field('autoSwitch').checked,id=field('primary').value;
     find('[data-fallback-fields]').hidden=!auto;
     field('fallback').disabled=!auto;field('returnWhenReady').disabled=!auto;
-    const scope=id==='antigravity'?'达到氢的保留量后，私聊按已确认的额度策略处理，示例试答暂停。':
+    const scope=id==='antigravity'?'达到所选 Antigravity 模型的保留量后，私聊按已确认的额度策略处理，示例试答暂停。':
       id==='dsh'?'DSH 有可信的余量读数或提供商明确报告用尽时，已确认的私聊额度策略会生效。':'达到保留量后，暂停这个 Agent 的示例试答。';
     say(find('[data-policy-scope]'),scope+'低额度提醒需要首选 Agent 提供有效的剩余百分比。');
   }
@@ -308,7 +311,22 @@
 
   const connection=find('[data-connection-fields]'),connectionStatus=find('[data-connection-status]');
   const choiceKeys=['model','launcher','executable','proxy'];
-  const drafts=new Map();
+  const drafts=new Map(), modelLists=new Map();
+  const modelPicker=find('[data-agent-model-picker]'), modelSelect=find('#external-agent-model-choice');
+  const labeledOptions=rows=>rows.map(r=>({...r,label:rows.filter(other=>other.label===r.label).length>1?r.label+' ('+r.id+')':r.label}));
+  function showModelList(){
+    const registered=modelLists.get(field('agent').value);
+    const rows=registered?.executable===field('executable').value&&registered?.proxy===field('proxy').value?registered.choices:[];
+    modelPicker.hidden=!rows.length;
+    options(modelSelect,[{id:'',label:'选择一个模型'},...labeledOptions(rows)]);
+    modelSelect.value=rows.some(r=>r.id===field('model').value)?field('model').value:'';
+  }
+  modelSelect.addEventListener('change',()=>{
+    if(!modelSelect.value)return;
+    field('model').value=modelSelect.value;
+    rememberChoice();
+  });
+
   function readChoice(){
     return {...Object.fromEntries(choiceKeys.map(k=>[k,field(k).value])),wake:field('wake').checked};
   }
@@ -321,29 +339,52 @@
     const id=field('agent').value,choice=drafts.get(id)||state.choices[id];
     for(const key of choiceKeys)field(key).value=choice[key]||'';
     field('wake').checked=choice.wake;
+    showModelList();
     const launchers=state.agents.filter(a=>state.choices[a.id].wake).map(a=>a.label);
     say(find('[data-wake-list]'),launchers.length?'已选启动器：'+launchers.join('、'):'一键唤醒将启动已配置的本机服务。');
     field('executable').placeholder=id==='antigravity'?'留空使用官方安装位置':'本机 ACP 程序的完整路径';
     say(connectionStatus,drafts.has(id)?'连接设置有修改，等待确认。':'');
   }
-  for(const key of choiceKeys)field(key).addEventListener('input',rememberChoice);
+  for(const key of choiceKeys)field(key).addEventListener('input',()=>{rememberChoice();showModelList();});
   field('wake').addEventListener('change',rememberChoice);
   field('agent').addEventListener('change',showChoice);
   for(const button of panel.querySelectorAll('[data-agent-action]'))button.addEventListener('click',async()=>{
     const agent=field('agent').value,action=button.dataset.agentAction;
     connection.disabled=true;
-    say(connectionStatus,{sample:'正在等示例回复…',check:'正在检查连接…',save:'正在保存…'}[action]);
+    say(connectionStatus,{sample:'正在等示例回复…',models:'正在读取模型列表…',check:'正在检查连接…',save:'正在保存…'}[action]);
     try{
       const choice=readChoice();
       for(const k of choiceKeys)choice[k]=choice[k].trim();
       const reply=await api({...choice,agent,action});
       if(action==='save'){
-        state.choices=reply.choices;drafts.delete(agent);showChoice();say(connectionStatus,'已保存 '+agentName(agent)+' 的连接与唤醒设置。');
+        state.choices=reply.choices;state.quota=reply.quota;drafts.delete(agent);showChoice();showQuota();say(connectionStatus,'已保存 '+agentName(agent)+' 的连接与模型。');
+      }else if(action==='models'&&reply.status==='models'){
+        modelLists.set(agent,{executable:field('executable').value,proxy:field('proxy').value,choices:reply.choices});
+        showModelList();say(connectionStatus,reply.message);
       }else say(connectionStatus,(drafts.has(agent)?'连接设置尚未保存。':'')+
-        (reply.status==='answered'?(reply.model||'当前模型')+' · '+reply.answer:reply.message));
+        (reply.status==='answered'?(modelLists.get(agent)?.choices.find(r=>r.id===reply.model)?.label||reply.model||'当前模型')+' · '+reply.answer:reply.message));
     }catch(error){say(connectionStatus,(action==='save'?'未保存。':'')+error.message);}
     finally{connection.disabled=false;}
   });
+  const dshRead=document.getElementById('dsh-models'), dshPicker=document.getElementById('dsh-model-picker');
+  const dshOptions=document.getElementById('dsh-model-options'), dshStatus=document.getElementById('dsh-model-status');
+  dshRead.addEventListener('click',async()=>{
+    dshRead.disabled=true;say(dshStatus,'正在读取 DSH 已连接提供商的模型…');
+    try{
+      const result=await api({action:'dsh-models'});
+      if(result.choices.length){options(dshOptions,labeledOptions(result.choices));dshPicker.hidden=false;say(dshStatus,'已读取 '+result.choices.length+' 个模型。'+(result.unavailable.length?'有提供商未返回列表。':''));}
+      else{dshPicker.hidden=true;say(dshStatus,result.status==='offline'?'DSH 暂未返回列表。请启动宿主后重试。':'已连接的提供商暂时没有可选模型。可在下方填写已知的模型 ID。');}
+    }catch(error){say(dshStatus,error.message);}
+    finally{dshRead.disabled=false;}
+  });
+  for(const [button,target] of [['dsh-use-chat','chatModelRoute'],['dsh-use-background','backgroundModelRoute']]){
+    document.getElementById(button).addEventListener('click',()=>{
+      if(!dshOptions.value)return;
+      const input=document.querySelector('[data-setting="'+target+'"]');
+      input.value=dshOptions.value;input.dispatchEvent(new Event('input',{bubbles:true}));
+      say(dshStatus,'已填入所选模型，点页面底部的「保存设置」确认。');
+    });
+  }
   function initialize(next){
     state=next;
     options(field('agent'),state.agents);field('agent').value=state.selected;

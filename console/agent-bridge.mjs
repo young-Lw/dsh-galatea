@@ -3,10 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {acpConnection, AcpError} from '../packages/dsh-social-runtime/acp-session.mjs';
+import {acpConnection, acpModelCatalog, antigravityQuotaPool, quotaMatchesModel, AcpError} from '../packages/dsh-social-runtime/acp-session.mjs';
 import {agentRouting,quotaDecision,recoveryDecision} from '../packages/dsh-social-runtime/agent-routing.mjs';
 import {statusLineCommand,usageQuota,createQuotaMonitor} from './antigravity-quota.mjs';
 import {handoffView,selectHandoff,configureHandoffRouting,globalRoutingView,configureGlobalRouting} from '../packages/dsh-social-runtime/manual-handoff.mjs';
+import {dshModelCatalogSnapshot,requestDshModelCatalog} from '../packages/dsh-social-runtime/model-route.mjs';
 import {ReminderStore} from '../packages/dsh-social-runtime/reminder-store.mjs';
 import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
 
@@ -85,12 +86,11 @@ function profiles(admin) {
 function quotaRows(admin,agent,model,epoch=0) {
   const raw=loadJson(safePath(admin,'agent-quota-'+agent+'.json'),null);
   const input=Array.isArray(raw?.windows)?raw.windows:[raw];
-  const hydrogen=agent==='antigravity' && /^gemini[ -]4[ -]hydrogen(?:[ -](?:low|medium|high|xhigh))?$/i.test(model);
-  return input.filter(r=>r && r.agent===agent && (!epoch || (r.source==='official-usage'?r.connectionEpoch===epoch:r.observedAt>epoch)) && (r.model===model || hydrogen && r.model==='gemini-4-hydrogen') &&
+  return input.filter(r=>r && r.agent===agent && (!epoch || (r.source==='official-usage'?r.connectionEpoch===epoch:r.observedAt>epoch)) && quotaMatchesModel(r,agent,model) &&
     r.kind==='available' && r.authoritative===true && ['percent','tokens'].includes(r.unit) && Number.isFinite(r.remaining) && r.remaining>=0 &&
     (r.unit==='percent'?r.remaining<=100:Number.isSafeInteger(r.remaining)) && Number.isFinite(r.observedAt) && Number.isFinite(r.validUntil)).slice(0,16)
     .map(r=>({kind:'available',authoritative:true,agent,window:['five-hour','weekly'].includes(r.window)?r.window:'account',unit:r.unit,
-      remaining:r.remaining,observedAt:r.observedAt,validUntil:r.validUntil,...(Number.isFinite(r.resetAt)?{resetAt:r.resetAt}:{})}));
+      remaining:r.remaining,observedAt:r.observedAt,validUntil:r.validUntil,...(r.pool?{pool:r.pool}:{}),...(Number.isFinite(r.resetAt)?{resetAt:r.resetAt}:{})}));
 }
 async function queryUsage(executable,proxy,signal) {
   let stdout;
@@ -105,7 +105,8 @@ async function queryUsage(executable,proxy,signal) {
 }
 export function createAgentBridge(admin, {connect = acpConnection, launch = startLauncher,readUsage=queryUsage,identity=()=>({}),plannerRoot,monitorClock} = {}) {
   const prefs = () => safePath(admin,'acp-preview.json');
-  let busy = false, waking;
+  let busy = false, waking, dshCatalogRequest;
+  const catalogs = new Map();
   const lastWake=new Map();
   const defaultPolicy = {primary:'dsh',autoSwitch:false,fallbacks:[],warnLow:false};
   const read = () => loadJson(prefs(),{selected:'antigravity',choices:{}});
@@ -132,6 +133,19 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
       {agent:handoff.activeAgent??handoff.agent,...(handoff.routing?{primary:handoff.agent,paused:handoff.routePaused}:{}),scope:selected?(owner?'owner':'selected'):'all',peerTail:selected&&!owner?handoff.peerQQ.slice(-4):'',
       lastDelivered:latest?.status==='delivered'&&latest.receipt?latest.agent:null};
     const settings=read(),all=profiles(admin);
+    const dshRoute=loadJson(safePath(admin,'runtime-status.json'),null)?.chatRoute;
+    const antigravity=settings.choices.antigravity||blank('antigravity');
+    const dshCatalog=dshModelCatalogSnapshot(admin)?.choices;
+    const externalModel=antigravity.model||pickDefault('antigravity');
+    if(reply.agent==='antigravity'){
+      reply.model=externalModel;
+      reply.modelLabel=antigravity.modelLabel||(externalModel==='gemini-4-hydrogen'?'Gemini 4 Hydrogen':externalModel);
+    }else if(dshRoute?.model){
+      reply.model=dshRoute.model;
+      reply.modelLabel=dshCatalog?.find(r=>r.id===dshRoute.provider+'/'+dshRoute.model)?.label||dshRoute.model;
+    }
+    if(reply.lastDelivered)reply.deliveredModel=latest?.model;
+
     const launchers=selectedLaunchers(settings,all).map(id=>{
       const value=settings.choices[id]?.launcher||'';
       let available=false;
@@ -173,6 +187,11 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     return waking;
   }
   async function command(input) {
+    if(input?.action==='dsh-models'){
+      if(Object.keys(input).length!==1)throw Error('模型目录请求格式有误');
+      if(!dshCatalogRequest)dshCatalogRequest=requestDshModelCatalog(admin).finally(()=>{dshCatalogRequest=undefined;});
+      return dshCatalogRequest;
+    }
     if(input?.action==='refresh-antigravity-quota'){
       if(Object.keys(input).length!==1)throw Error('额度查询只使用已保存的 Antigravity 连接。');
       await monitor.refresh();
@@ -236,7 +255,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
         reserve:reserve?quotaDecision(policy,policy.primary,{...report,unit:reserve.unit,remaining:reserve.value}):null,
         unknown:quotaDecision(policy,policy.primary,{kind:'unknown'})};
     }
-    if (!input || !['save','check','sample'].includes(input.action) ||
+    if (!input || !['save','check','sample','models'].includes(input.action) ||
         Object.keys(input).some(k => !['action','agent','model','executable','launcher','proxy','wake'].includes(k)) || typeof input.agent !== 'string' ||
         typeof input.model !== 'string' || !safeModel.test(input.model) || typeof input.wake !== 'boolean') throw Error('外部 Agent 设置格式有误');
     const registered = profiles(admin).get(input.agent);
@@ -247,20 +266,27 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     if (input.wake && !launcher) throw Error('请先设置外部 Agent 启动器');
     const profile = {...registered,executable:executable || registered.executable};
     const model = input.model.trim() || pickDefault(profile.id);
+    const connectionKey = JSON.stringify([profile.executable,profile.args,proxy]);
     if (input.action === 'save') {
       const state = read();
       const prior=state.choices[profile.id]||blank(profile.id);
-      const changed=(prior.executable||registered.executable)!==profile.executable||(prior.proxy||'')!==proxy||(prior.model||pickDefault(profile.id))!==model;
-      if(changed){
+      const connectionChanged=(prior.executable||registered.executable)!==profile.executable||(prior.proxy||'')!==proxy;
+      const changed=connectionChanged||(prior.model||pickDefault(profile.id))!==model;
+      const samePool=profile.id==='antigravity'&&antigravityQuotaPool(model)&&antigravityQuotaPool(model)===antigravityQuotaPool(prior.model||pickDefault(profile.id));
+      const quotaChanged=changed&&(connectionChanged||!samePool);
+      if(quotaChanged){
         state.quotaChangedAt??={};
         state.quotaChangedAt[profile.id]=Math.max(Date.now(),(state.quotaChangedAt[profile.id]||0)+1);
       }
       state.wakeAgents=wakeIds(state).filter(id=>id!==profile.id);
       if(input.wake)state.wakeAgents.push(profile.id);
       state.selected = profile.id;
-      state.choices[profile.id] = {agent:profile.id,model,executable,launcher,proxy,wake:input.wake};
+      const found=catalogs.get(profile.id);
+      const modelLabel=(found?.key===connectionKey?found.choices.find(row=>row.id===model)?.label:null)||
+        (model===prior.model&&(prior.executable||registered.executable)===profile.executable&&(prior.proxy||'')===proxy?prior.modelLabel:null);
+      state.choices[profile.id] = {agent:profile.id,model,...(modelLabel?{modelLabel}:{}),executable,launcher,proxy,wake:input.wake};
       atomicJson(prefs(),state);
-      if(changed&&profile.id==='antigravity')monitor.connectionChanged();
+      if(quotaChanged&&profile.id==='antigravity')monitor.connectionChanged();
       return view();
     }
     if (busy) throw Error('外部 Agent 检查正在进行');
@@ -279,6 +305,11 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
       hello = await client.initialize();
       if (input.action === 'check') return {status:'connected',agent:hello.name,protocol:hello.protocol,message:'ACP v1 已连接。试答会核对登录和模型。'};
       const session = await client.newSession();
+      if (input.action === 'models') {
+        const {choices,current}=acpModelCatalog(session);
+        catalogs.set(profile.id,{key:connectionKey,choices});
+        return {status:'models',choices,current,message:choices.length?'已读取连接提供的模型。':'此连接没有公开模型列表。'};
+      }
       const selected = await client.selectModel(session,model);
       const answer = await client.prompt(sample);
       return {status:'answered',agent:hello.name,model:selected,answer};

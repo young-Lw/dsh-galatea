@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.40**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.41**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ## 1. 校验安装包
 
@@ -12,8 +12,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.40
-Set-Location .\Galatea-1.70.40
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.41
+Set-Location .\Galatea-1.70.41
 ```
 
 ## 2. 初始化自己的角色
@@ -116,6 +116,10 @@ node .\console\server.mjs
 向导输入“开启陪读”可定位选页共享开关。其他设置的详细操作卡可直接在解压目录阅读。[控制台向导完整手册](CONSOLE_GUIDE_KNOWLEDGE.md)
 
 在「Agent 与额度」可以连接官方 CLI、选择桌面启动器，或在「本人 QQ 私聊 · 手动文字接班」让 DSH 和氢接着聊。下一轮回复者、实际答复者和 QQ 消息号都在这里看。[设置步骤与接班计划](EXTERNAL_AGENTS.md)
+
+### 按连接选择模型
+
+Antigravity 打开「Agent 与额度 → 连接与唤醒」，点「读取可用模型」，在连接列出的原名里选好，再点「确认连接设置」。DSH 到「全局设置 → 聊天与后台模型」读取目录，分别选择聊天和后台的模型，在底部保存。[连接、模型与额度说明](EXTERNAL_AGENTS.md)
 
 ### 查看角色的日常和调整聊天频率
 

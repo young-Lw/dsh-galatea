@@ -26,9 +26,9 @@
     }),
     card({
       id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'agents',pageTitle:'Agent 与额度',scope:'本机个人试用',
-      aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen'],
-      controls:{choice:id('external-agent-choice','外部 Agent'),save:id('external-agent-save','确认连接设置'),check:id('external-agent-check','检查连接'),sample:id('external-agent-sample','发送示例消息')},landing:'choice',
-      explanation:'选好{choice}，填写 ACP 程序和桌面启动器。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点击{save}，核对将一起打开的 Agent 名单。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，文字回复者可另选。'
+      aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径','怎么查看 Antigravity 有哪些模型','在哪里把 Antigravity 换成 Gemini 4 Neon'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen'],
+      controls:{choice:id('external-agent-choice','外部 Agent'),models:id('external-agent-models','读取可用模型'),save:id('external-agent-save','确认连接设置'),check:id('external-agent-check','检查连接'),sample:id('external-agent-sample','发送示例消息')},landing:'choice',
+      explanation:'选好{choice}，填写 ACP 程序和桌面启动器。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点{models}，从连接列出的原名中选模型，再点{save}。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，文字回复者可另选。'
     }),
     card({
       id:'antigravity-quota-reading',question:'看氢的额度还要装 agy 吗？',title:'读取 Antigravity 的额度',page:'agents',pageTitle:'Agent 与额度',scope:'本机已登录的官方 Antigravity CLI',
@@ -65,8 +65,8 @@
       id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
       aliases:['怎么接 Gemini','怎么让后台继续用 DeepSeek','哪里切换聊天模型','怎么查看正在使用的模型'],
       searchTerms:['换模型','聊天模型','后台模型','提供商','Gemini'],
-      controls:{chat:setting('chatModelRoute','QQ 聊天模型'),background:setting('backgroundModelRoute','后台任务模型'),save:sharedSave},landing:'chat',
-      explanation:'先在 DSH 配置并授权提供商。在{chat}填提供商ID/模型ID，或留空沿用部署选择。{background}留空跟随聊天，也可以填另一组。',
+      controls:{catalog:id('dsh-models','读取 DSH 可用模型'),chat:setting('chatModelRoute','QQ 聊天模型'),background:setting('backgroundModelRoute','后台任务模型'),save:sharedSave},landing:'chat',
+      explanation:'先在 DSH 配置并授权提供商。点{catalog}，把选中的模型用作 QQ 聊天或后台，也可以在{chat}填准确的提供商ID/模型ID。{background}留空跟随聊天，也可以填另一组。',
       steps:['在 DSH 确认模型可以使用。','在全局设置填写模型，点{save}。','核对两项当前选择，再试一条文字消息和一个需要工具的委托。'],
       note:'保存后新请求使用新模型，已经发出的请求用原模型完成。记忆整理和论坛阅读可用后台模型，会话压缩沿用当前聊天上下文的模型。识图需要模型接受图片。',
     }),
@@ -658,5 +658,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:60, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:61, entries, settings, get, search, rank});
 })();
