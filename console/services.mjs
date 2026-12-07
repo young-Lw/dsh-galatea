@@ -5,8 +5,13 @@ import {oneBotView} from './onebot-view.mjs';
 import {localServiceController} from './managed-local.mjs';
 const exec=promisify(execFile),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export const SERVICE_ACTIONS=Object.freeze(['start-all','start-dsh','stop-dsh','restart-dsh','start-napcat','start-voice','restart-voice','stop-voice']);
-export function localWakePlan(host=paths){
+export function localWakePlan(host=paths, cosy=false){
  if(!host.managed)return {actions:[],voice:[]};
+ if(cosy){
+  const asr=!host.standalone||Boolean(host.commands.asr);
+  const qq=!host.standalone||Boolean(host.commands.qq);
+  return {actions:['start-dsh',...(qq?['start-napcat']:[]),...(asr?['start-asr']:[])],voice:asr?['asr']:[],cosy:true};
+ }
  if(!host.standalone)return {actions:['start-napcat','start-voice','start-dsh'],voice:['tts','asr']};
  const voice=['tts','asr'].filter(id=>host.commands[id]);
  return {actions:['start-dsh',...(host.commands.qq?['start-napcat']:[]),...(voice.length?['start-voice']:[])],voice};
@@ -20,11 +25,13 @@ export const unmanagedStatus=()=>Object.fromEntries(['dsh','napcat','tts','asr']
 async function probe(url,auth=false){if(!url)return false;try{const r=await fetch(url,{signal:AbortSignal.timeout(2500),redirect:'error'});await r.body?.cancel();return r.ok||(auth&&r.status===401);}catch{return false;}}
 const listening=port=>new Promise(resolve=>{const s=net.connect({port,host:'127.0.0.1'});s.setTimeout(1500);s.once('connect',()=>{s.destroy();resolve(true);});s.once('error',()=>resolve(false));s.once('timeout',()=>{s.destroy();resolve(false);});});
 export class Services{
- constructor({seedReadiness=new SeedReadiness(),command,now=Date.now,delay=sleep,probeHttp=probe,probeTcp=listening,connection=()=>oneBotView(paths.admin).connection}={}){
+ constructor({usesCosy=()=>false,seedReadiness=new SeedReadiness(),command,now=Date.now,delay=sleep,probeHttp=probe,probeTcp=listening,connection=()=>oneBotView(paths.admin).connection}={}){
   this.local=paths.standalone&&!command?localServiceController(paths):null;
-  this.wakePlan=localWakePlan();this.voiceServices=this.wakePlan.voice;
+  this.usesCosy=usesCosy;
   this.seedReadiness=seedReadiness;this.command=command??this.local?.command??ps;this.now=now;this.delay=delay;this.probeHttp=probeHttp;this.probeTcp=probeTcp;this.connection=connection;this.job=null;this.history=[];this.cache=null;this.pending=null;this.nativeCache=null;this.nativePending=null;this.seedPending=null;this.managed=false;this.voiceDesired=true;this.fails=0;this.recoveries=[];
  }
+ get wakePlan(){return localWakePlan(paths,this.usesCosy());}
+ get voiceServices(){return this.wakePlan.voice;}
  dispose(){return this.local?.dispose();}
  // This cache is display/readiness advice only. All start/stop commands still
  // perform their original live process-identity checks inside services.ps1.
@@ -65,23 +72,23 @@ export class Services{
   }
   if(action==='start-all'){
    this.managed=true;this.voiceDesired=true;job.stage='正在唤醒已配置的本机服务';
-   const actions=this.wakePlan.actions;
+   const {actions,voice}=this.wakePlan;
    const extra = Promise.resolve().then(()=>this.wakeExternalAgent?.()).catch(()=> '外部 Agent 启动器未能启动，请检查「Agent 与额度」中的路径。');
    const [results,external] = await Promise.all([Promise.allSettled(actions.map(action=>Promise.resolve().then(()=>this.command(action)))),extra]);
    if(external)this.event(external,external.includes('未能')?'warning':'info');
    this.cache=null;this.nativeCache=null;
    const failures=results.map((result,i)=>result.status==='rejected'?actions[i]:null).filter(Boolean);
-   const names=[...(failures.includes('start-dsh')?[]:['dsh']),...(failures.includes('start-voice')?[]:this.voiceServices)];
+   const names=[...(failures.includes('start-dsh')?[]:['dsh']),...(failures.some(name=>name==='start-voice'||name==='start-asr')?[]:voice)];
    if(names.length)await this.wait(names,job);
-   if(failures.length){const labels={'start-napcat':'QQ 客户端','start-voice':'语音','start-dsh':'聊天'};throw Object.assign(new Error('Service start failed'),{serviceStage:failures.map(action=>labels[action]).join('、')+'启动未完成；其他已就绪服务仍可使用。'});}
+   if(failures.length){const labels={'start-napcat':'QQ 客户端','start-voice':'语音','start-asr':'语音识别','start-dsh':'聊天'};throw Object.assign(new Error('Service start failed'),{serviceStage:failures.map(action=>labels[action]).join('、')+'启动未完成；其他已就绪服务仍可使用。'});}
    const qqReady=(await this.status(true)).napcat.ready;
-   const readyLabel=this.voiceServices.length?'聊天和已配置的语音服务已就绪':'DSH 已就绪';
+   const readyLabel=voice.length?'聊天和已配置的语音服务已就绪':'DSH 已就绪';
    job.completionMessage=qqReady?readyLabel:readyLabel+'。使用 QQ 时，请启动协议端并确认 OneBot 连接。';job.completionWarning=!qqReady;
    if(external){job.completionMessage+=' '+external;job.completionWarning ||= external.includes('未能');}
    if(this.seedPending)this.event('歌声准备检查仍在进行。');return;
   }
   if(action==='restart-dsh'){await this.command('stop-dsh');action='start-dsh';}
-  if(action==='start-voice'||action==='restart-voice'){this.voiceDesired=true;this.managed=true;job.stage='等待语音模型就绪';await this.command(action);await this.wait(this.voiceServices,job);return;}
+  if(action==='start-voice'||action==='restart-voice'){this.voiceDesired=true;this.managed=true;job.stage='等待语音模型就绪';const plan=this.wakePlan;await this.command(plan.cosy?'start-asr':action);await this.wait(plan.voice,job);return;}
   if(action==='stop-voice'){this.voiceDesired=false;}
   await this.command(action);if(action==='start-dsh')await this.wait(['dsh'],job);
  }

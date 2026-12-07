@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {atomicJson, safePath} from './store.mjs';
 import {VoiceAdapter, voiceFailureCode, wavDuration} from './voice.mjs';
-import {renderCosyPreview} from './cosy-preview.mjs';
+import {CosyWorker, renderCosyPreview} from './cosy-preview.mjs';
 import {resolveVoiceLanguage} from './voice-language.mjs';
 
 const languages = ['zh', 'ja', 'en'];
@@ -21,9 +21,17 @@ export class VoiceLabError extends Error {
 // The runtime owns the queue, cooldown and delivery acknowledgement for either engine.
 // Only synthesis is dispatched here; the singing pipeline has its own adapter.
 export class ChatVoiceAdapter extends VoiceAdapter {
-  constructor(config, {admin, renderCosy, ...adapterOptions} = {}) {
+  constructor(config, {admin, renderCosy, onCosyState, ...adapterOptions} = {}) {
     super(config, adapterOptions);
-    this.lab = admin ? new VoiceLab({paths:{admin}, voiceConfig:() => this.config, renderCosy}) : null;
+    this.worker = admin && !renderCosy ? new CosyWorker({onState:onCosyState}) : null;
+    this.lab = admin ? new VoiceLab({paths:{admin}, voiceConfig:() => this.config,
+      renderCosy:renderCosy ?? ((config, options) => this.worker.run(config,options))}) : null;
+  }
+  prewarm() {
+    if (!this.worker || this.preparing) return;
+    const state = this.lab.catalog();
+    if (state.chatEngine !== cosyId) return;
+    this.preparing = this.worker.run(state.cosy,{warmup:true}).catch(()=>{}).finally(()=>{this.preparing=null;});
   }
   async render(text, options = {}) {
     options.signal?.throwIfAborted();

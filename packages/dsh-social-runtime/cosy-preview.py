@@ -110,19 +110,38 @@ def target_text(text, language):
     return " ".join(readings)
 
 
-def render(request):
+def load_model(request):
     configure(request)
+    try:
+        import torch
+        from cosyvoice.cli.cosyvoice import AutoModel
+    except (ImportError, OSError) as exc:
+        print("COSY_PHASE imports", type(exc).__name__, file=sys.stderr, flush=True)
+        raise SystemExit(3)
+    torch.set_num_threads(4)
+    torch.set_num_interop_threads(1)
+    if request["device"] == "cuda" and not torch.cuda.is_available():
+        print("COSY_PHASE cuda unavailable", file=sys.stderr, flush=True)
+        raise SystemExit(3)
+    try:
+        model = AutoModel(model_dir=request["modelDir"], fp16=False, load_vllm=False, load_trt=False)
+    except Exception as exc:
+        print("COSY_PHASE model", type(exc).__name__, file=sys.stderr, flush=True)
+        raise SystemExit(3)
+    if model.__class__.__name__ != "CosyVoice3" or model.sample_rate != 24000:
+        raise SystemExit(3)
+    return model
+
+
+def render(request, model):
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from cosyvoice.utils.frontend_utils import spell_out_number
+
     text = target_text(request["text"], request["language"])
     if not text.strip() or len(text) > 1000:
         raise SystemExit(2)
-    try:
-        import numpy as np
-        import soundfile as sf
-        import torch
-        from cosyvoice.cli.cosyvoice import AutoModel
-        from cosyvoice.utils.frontend_utils import spell_out_number
-    except (ImportError, OSError):
-        raise SystemExit(3)
     ref = Path(request["referencePath"])
     try:
         if not ref.is_file() or ref.stat().st_size > 8 * 1024 * 1024:
@@ -133,16 +152,6 @@ def render(request):
             raise SystemExit(4)
     except (OSError, RuntimeError):
         raise SystemExit(4)
-    torch.set_num_threads(4)
-    torch.set_num_interop_threads(1)
-    if request["device"] == "cuda" and not torch.cuda.is_available():
-        raise SystemExit(3)
-    try:
-        model = AutoModel(model_dir=request["modelDir"], fp16=False, load_vllm=False, load_trt=False)
-    except Exception:
-        raise SystemExit(3)
-    if model.__class__.__name__ != "CosyVoice3" or model.sample_rate != 24000:
-        raise SystemExit(3)
     if request["language"] == "en":
         text = spell_out_number(text, model.frontend.inflect_parser)
     random.seed(817)
@@ -171,4 +180,16 @@ if __name__ == "__main__":
     # importing them. No intermediary file contains the reference or spoken text.
     with os.fdopen(os.dup(sys.stdout.fileno()), "wb") as audio:
         os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
-        audio.write(render(json.loads(sys.stdin.buffer.read(65536).decode("utf-8"))))
+        if "--chat" in sys.argv:
+            model = None
+            for line in iter(lambda: sys.stdin.buffer.readline(65536), b""):
+                request = json.loads(line)
+                if model is None:
+                    model = load_model(request)
+                wav = b"" if request.get("warmup") else render(request, model)
+                audio.write(len(wav).to_bytes(4, "big"))
+                audio.write(wav)
+                audio.flush()
+        else:
+            request = json.loads(sys.stdin.buffer.read(65536))
+            audio.write(render(request, load_model(request)))

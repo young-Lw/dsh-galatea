@@ -142,6 +142,7 @@ export function localServiceController(config, {launch=spawn, occupied=localPort
       if (!await stop('dsh')) throw failure('该 DSH 由其他窗口启动，请从其启动窗口关闭');
       return;
     }
+    if (action === 'start-asr') return start('asr');
     if (action === 'start-napcat') return start('qq');
     if (action === 'stop-voice') return Promise.all(voice.map(stop));
     if (action === 'restart-voice') await Promise.all(voice.map(stop));
