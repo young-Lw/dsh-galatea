@@ -29,6 +29,7 @@ import {createCompanionProvider} from './companion-provider.mjs';
 import {companionArt} from './companion-art.mjs';
 import {createAvatarReader} from '../packages/dsh-social-runtime/qq-avatars.mjs';
 import {StringDecoder} from 'node:string_decoder';
+import {createAgentBridge} from './agent-bridge.mjs';
 const guideKnowledge=globalThis.CompanionKnowledge;
 const contextRenewal = () => readContextRenewal(paths.root, paths.admin);
 const renewContext = input => requestContextRenewal(paths.root, paths.admin, input);
@@ -63,12 +64,14 @@ const artworkPolicy = consolePolicy.replace("img-src 'self' blob:", "img-src 'se
 export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukebox,accounts,qqMusicWebLogin,qzoneReader,readAvatar=createAvatarReader(),guideProvider=createCompanionProvider(),data={continuity,settings,saveSettings,identity,guidePersona,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,retryLurking,videos,commandVideo,globalSettings,contextRenewal,renewContext,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture,oneBot,configureOneBot}}={}){
  if(!paths.root)throw Error('请将 SOCIAL_CONSOLE_DEPLOYMENT 指向已初始化的部署文件');
  const managed=paths.managed;
+ const externalAgent=createAgentBridge(paths.admin);
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
  voiceLibrary??=new VoiceLibrary(paths.admin);
  qzoneReader??=new QzoneReader(paths);
  if(managed){
   services??=new Services();
+  services.wakeExternalAgent=()=>externalAgent.wakeSelected();
   songPreviews??=new SongPreviews();
   jukebox??=new Jukebox({previews:songPreviews});
   accounts??=jukebox.musicSources?.accounts??new MusicAccounts({admin:paths.admin});
@@ -95,6 +98,12 @@ export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukeb
   try{
    if(!['127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)||req.headers.host!=='127.0.0.1:'+server.address().port||req.headers['sec-fetch-site']==='cross-site')return json(403,{error:'仅允许本机控制台访问'});
    const url=new URL(req.url,origin),route=url.pathname;
+   const agentRoute=route==='/api/external-agent';
+   if(agentRoute){
+    if(url.search||req.headers['sec-fetch-site']==='same-site'||req.headers.origin&&req.headers.origin!==origin)return json(403,{error:'外部 Agent 仅限本机控制台'});
+    if(req.method==='GET')return json(200,externalAgent.view());
+    if(req.method!=='POST')return json(405,{error:'请求方式有误'});
+   }
    if(route.startsWith('/api/chat-avatar/')){
     if(req.method!=='GET'||url.search||req.headers['sec-fetch-site']==='same-site'||req.headers.origin&&req.headers.origin!==origin)
      return json(403,{error:'头像仅限当前控制台'});
@@ -169,7 +178,7 @@ export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukeb
     }
     if(req.headers.origin!==origin||req.headers['x-console-key']!==nonce||!/^application\/json/.test(req.headers['content-type']??''))return json(403,{error:'请求校验未通过，请刷新页面'});
     if(groupCultureRoute&&url.searchParams.size)return json(400,{error:'更新范围只接受请求中的群聊'});
-    const limit=voiceConfig?131072:voiceRoute?4096:guideRoute?2048:oneBotRoute?65536:(collectionRoute||reminderRoute||qzoneRoute||route.startsWith('/api/jukebox')||route.startsWith('/api/music-accounts/')||route==='/api/song-preview/prepare'||qqSong||forumRoute||curiosityRoute||groupCultureRoute||lurkingRetryRoute)?8192:(route==='/api/song-preview'?25:12)*1024*1024;
+    const limit=agentRoute?8192:voiceConfig?131072:voiceRoute?4096:guideRoute?2048:oneBotRoute?65536:(collectionRoute||reminderRoute||qzoneRoute||route.startsWith('/api/jukebox')||route.startsWith('/api/music-accounts/')||route==='/api/song-preview/prepare'||qqSong||forumRoute||curiosityRoute||groupCultureRoute||lurkingRetryRoute)?8192:(route==='/api/song-preview'?25:12)*1024*1024;
     if(Number(req.headers['content-length'])>limit)return json(413,{error:'上传文件过大'});
     const decoder=new StringDecoder('utf8');
     let body='',size=0;
@@ -179,6 +188,10 @@ export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukeb
      body+=decoder.write(chunk);
     }
     const input=JSON.parse((body+decoder.end())||'{}');
+    if(agentRoute){
+     if(!managed&&!['save','policy','rehearse'].includes(input?.action))return json(503,{error:'请在已初始化的受管控制台检查外部 Agent'});
+     return json(200,await externalAgent.command(input));
+    }
     if(guideRoute){
      const lookup=input?.lookup===true;
      const entry=guideKnowledge.get(input?.id);
@@ -346,7 +359,7 @@ export function createConsole({services,voiceLab,voiceLibrary,songPreviews,jukeb
    if(route==='/api/people')return json(200,{people:data.people(url.searchParams.get('query')??'')});
    if(/^\/api\/people\/[1-9]\d{4,14}$/.test(route))return json(200,{person:data.person(route.split('/').at(-1))});
    if(route==='/api/memes')return json(200,{memes:data.gallery(),review:data.memeReview?.()??null});
-   const staticFiles={'/global-settings.js':'public/global-settings.js','/help.js':'public/help.js','/help.css':'public/help.css','/continuity.js':'public/continuity.js','/continuity.css':'public/continuity.css','/meme-library.js':'public/meme-library.js','/meme-library.css':'public/meme-library.css','/video.js':'public/video.js','/video.css':'public/video.css','/':'public/index.html','/app.js':'public/app.js','/people.js':'public/people.js','/people.css':'public/people.css','/expansion.js':'public/expansion.js','/expansion.css':'public/expansion.css','/styles.css':'public/styles.css','/icons.svg':'public/icons.svg'};
+   const staticFiles={'/external-agent.js':'public/external-agent.js','/global-settings.js':'public/global-settings.js','/help.js':'public/help.js','/help.css':'public/help.css','/continuity.js':'public/continuity.js','/continuity.css':'public/continuity.css','/meme-library.js':'public/meme-library.js','/meme-library.css':'public/meme-library.css','/video.js':'public/video.js','/video.css':'public/video.css','/':'public/index.html','/app.js':'public/app.js','/people.js':'public/people.js','/people.css':'public/people.css','/expansion.js':'public/expansion.js','/expansion.css':'public/expansion.css','/styles.css':'public/styles.css','/icons.svg':'public/icons.svg'};
    staticFiles['/context-renewal.js']='public/context-renewal.js';
    staticFiles['/onebot.js']='public/onebot.js';
    staticFiles['/onebot.css']='public/onebot.css';

@@ -18,6 +18,12 @@
 
   const entries = [
     card({
+      id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'global',pageTitle:'全局设置',scope:'本机个人试用',
+      aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径','额度用完能不切换吗'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen','接班演练'],
+      controls:{choice:id('external-agent-choice','外部 Agent'),save:id('external-agent-save','保存 Agent 设置'),check:id('external-agent-check','检查 ACP 连接'),sample:id('external-agent-sample','发送虚构来信')},landing:'choice',
+      explanation:'选好{choice}，分别填写 ACP 程序和桌面启动器。想一起启动时勾选随一键唤醒。',steps:['点击{save}，设置立即保存在本机。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'试答只用界面上的虚构来信。当前 QQ 回复继续使用 DSH。'
+    }),
+    card({
       id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
       aliases:['怎么接 Gemini','怎么让后台继续用 DeepSeek','哪里切换聊天模型','怎么查看正在使用的模型'],
       searchTerms:['换模型','聊天模型','后台模型','提供商','Gemini'],
@@ -614,5 +620,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:50, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:51, entries, settings, get, search, rank});
 })();

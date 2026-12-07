@@ -60,7 +60,9 @@ export class Services{
   if(action==='start-all'){
    this.managed=true;this.voiceDesired=true;job.stage='分别启动聊天、QQ 客户端和语音；文字聊天无需等语音加载';
    const actions=paths.standalone?['start-dsh',...(paths.commands.qq?['start-napcat']:[]),...(this.voiceServices.length?['start-voice']:[])]:['start-napcat','start-voice','start-dsh'];
-   const results=await Promise.allSettled(actions.map(action=>Promise.resolve().then(()=>this.command(action))));
+   const extra = Promise.resolve().then(()=>this.wakeExternalAgent?.()).catch(()=> '外部 Agent 启动器未能启动，请检查全局设置中的路径。');
+   const [results,external] = await Promise.all([Promise.allSettled(actions.map(action=>Promise.resolve().then(()=>this.command(action)))),extra]);
+   if(external)this.event(external,external.includes('未能')?'warning':'info');
    this.cache=null;this.nativeCache=null;
    const failures=results.map((result,i)=>result.status==='rejected'?actions[i]:null).filter(Boolean);
    const names=[...(failures.includes('start-dsh')?[]:['dsh']),...(failures.includes('start-voice')?[]:this.voiceServices)];
@@ -69,6 +71,7 @@ export class Services{
    const qqReady=(await this.status(true)).napcat.ready;
    const readyLabel=this.voiceServices.length?'聊天和已配置的语音服务已就绪':'DSH 已就绪';
    job.completionMessage=qqReady?readyLabel:readyLabel+'。使用 QQ 时，请启动协议端并确认 OneBot 连接。';job.completionWarning=!qqReady;
+   if(external){job.completionMessage+=' '+external;job.completionWarning ||= external.includes('未能');}
    if(this.seedPending)this.event('歌声准备检查仍在进行。');return;
   }
   if(action==='restart-dsh'){await this.command('stop-dsh');action='start-dsh';}
