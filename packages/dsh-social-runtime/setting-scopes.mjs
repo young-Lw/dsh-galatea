@@ -1,6 +1,7 @@
 // Editing ownership, not a change to permission or runtime semantics.
-export const GLOBAL_SETTING_KEYS=Object.freeze(['chatModelRoute','backgroundModelRoute','webSearchPerTurn','webFetchPerTurn','webSearchHourly','webFetchHourly','browserShareEnabled','browserShareScreenshotAllowed','backgroundHourlyCalls','backgroundDailyCalls','proactiveEnabled','proactiveCooldown','proactiveMax','quietHours','curiosityStrength','continuityEnabled','emotionUnifiedEnabled','delayEnabled','inputQuietSeconds','incompleteWaitSeconds']);
+export const GLOBAL_SETTING_KEYS=Object.freeze(['webSearchPerTurn','webFetchPerTurn','webSearchHourly','webFetchHourly','browserShareEnabled','browserShareScreenshotAllowed','backgroundHourlyCalls','backgroundDailyCalls','proactiveEnabled','proactiveCooldown','proactiveMax','quietHours','curiosityStrength','continuityEnabled','emotionUnifiedEnabled','delayEnabled','inputQuietSeconds','incompleteWaitSeconds']);
 const features = {
+ agents: ['chatModelRoute','backgroundModelRoute'],
  personality: ['signatureEnabled', 'qzoneEnabled', 'relayEnabled', 'lurkingEnabled', 'lurkingMinutes', 'timedProactiveEnabled', 'eventProactiveEnabled', 'eventLifeEnabled', 'eventVideoEnabled', 'eventConcernEnabled', 'eventMaxAgeHours', 'emotionProactiveEnabled', 'proactiveRecheckEnabled', 'feedbackAdaptiveEnabled', 'emotionOpportunityFloor', 'feedbackWindowMinutes', 'feedbackSilenceThreshold', 'feedbackReduction'],
  voice: ['voiceEnabled', 'asrEnabled', 'musicRecognitionEnabled', 'voiceChance', 'ttsSpeed', 'voiceEmotionEnabled', 'voiceProsodyEnabled'],
  services: ['autoRecover', 'learningDiagnosticsEnabled'],

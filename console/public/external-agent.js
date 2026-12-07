@@ -241,18 +241,10 @@
     say(find('[data-reserve-hint]'),unit==='percent'?'输入 0–100 的整数。':'使用提供商上报的剩余 token 数。');
   }
   function syncPolicyFields(){
-    const auto=field('autoSwitch').checked,id=field('primary').value;
-    find('[data-fallback-fields]').hidden=!auto;
-    field('fallback').disabled=!auto;field('returnWhenReady').disabled=!auto;
+    const id=field('primary').value;
     const scope=id==='antigravity'?'达到所选 Antigravity 模型的保留量后，私聊按已确认的额度策略处理，示例试答暂停。':
       id==='dsh'?'DSH 有可信的余量读数或提供商明确报告用尽时，已确认的私聊额度策略会生效。':'达到保留量后，暂停这个 Agent 的示例试答。';
     say(find('[data-policy-scope]'),scope+'低额度提醒需要首选 Agent 提供有效的剩余百分比。');
-  }
-  function showFallback(prefer){
-    const others=available().filter(a=>a.id!==field('primary').value);
-    options(field('fallback'),others);
-    if(others.some(a=>a.id===prefer))field('fallback').value=prefer;
-    syncPolicyFields();
   }
   function readPreferences(validate=false){
     const primary=field('primary').value,reserves={};
@@ -270,44 +262,48 @@
     say(preview,'');
   }
   function loadPolicy(){
-    const p=state.preferences,former=state.policy;
+    const p=state.preferences;
     options(field('primary'),available());
-    field('primary').value=p.primary;field('autoSwitch').checked=former.autoSwitch;
-    field('warnLow').checked=p.warnLow;field('returnWhenReady').checked=former.returnWhenReady!==false;
+    field('primary').value=p.primary;
+    field('warnLow').checked=p.warnLow;
     draftRules=structuredClone(p.reserves||{});
-    showRule();showFallback(former.fallbacks?.[0]);
+    showRule();syncPolicyFields();
     savedForm=JSON.stringify(readPreferences());routing.disabled=false;
   }
-  field('primary').addEventListener('change',()=>{showRule();showFallback(field('fallback').value);policyEdited();});
+  field('primary').addEventListener('change',()=>{showRule();syncPolicyFields();policyEdited();});
   field('reserveUnit').addEventListener('change',()=>{showUnit();readRule();policyEdited();});
   field('reserveValue').addEventListener('input',()=>{readRule();policyEdited();});
   field('warnLow').addEventListener('change',policyEdited);
-  for(const key of ['autoSwitch','returnWhenReady','fallback'])field(key).addEventListener('change',()=>{syncPolicyFields();say(preview,'');});
-  async function applyPolicy(save){
-    const status=save?policyStatus:preview;
+  find('#external-agent-policy').addEventListener('click',async()=>{
     try{
       const preferences=readPreferences(true);
-      routing.disabled=true;
-      say(status,save?'正在保存…':'正在预览…');
-      if(save){
-        const r=await api({action:'preferences',preferences});
-        state.preferences=r.preferences;savedForm=JSON.stringify(readPreferences());
-        field('quotaAgent').value=r.preferences.primary;showQuota();
-        say(status,'已保存。首选 '+agentName(r.preferences.primary)+'，本页低额度提醒已'+(r.preferences.warnLow?'开启。':'关闭。'));
-        return;
-      }
-      const autoSwitch=field('autoSwitch').checked;
-      const policy={...preferences,autoSwitch,fallbacks:autoSwitch?[field('fallback').value]:[],returnWhenReady:field('returnWhenReady').checked};
-      const r=await api({action:'rehearse',policy});
-      const exhausted=r.exhausted.action==='switch'?'改用 '+agentName(r.exhausted.agent):'暂停回复';
-      const low={switch:'改用 '+agentName(r.low.agent),pause:'暂停回复',warn:'提醒你',stay:'继续使用'}[r.low.action];
-      const recovery=policy.autoSwitch?'。五小时额度恢复、周额度仍用完时继续等待。两者恢复后'+(r.bothRecovered.action==='switch'?'切回首选':'继续用备用'):'';
-      say(status,'示例中，额度用完会'+exhausted+'，剩 5% 时会'+low+recovery+'。');
-    }catch(error){say(status,(save?'未保存。':'无法预览。')+error.message);}
+      routing.disabled=true;say(policyStatus,'正在保存…');
+      const r=await api({action:'preferences',preferences});
+      state.preferences=r.preferences;savedForm=JSON.stringify(readPreferences());
+      field('quotaAgent').value=r.preferences.primary;showQuota();say(preview,'');
+      say(policyStatus,'已保存。默认查看 '+agentName(r.preferences.primary)+' 的额度，低额度提醒已'+(r.preferences.warnLow?'开启。':'关闭。'));
+    }catch(error){say(policyStatus,'未保存。'+error.message);}
     finally{routing.disabled=false;}
-  }
-  find('#external-agent-policy').addEventListener('click',()=>applyPolicy(true));
-  find('#external-agent-rehearse').addEventListener('click',()=>applyPolicy(false));
+  });
+  const previewButton=find('#external-agent-rehearse');
+  let previewVersion=0;
+  function clearPreview(){previewVersion++;say(preview,'');}
+  for(const control of [globalPrimary,globalMode,globalReturn])control.addEventListener('change',clearPreview);
+  previewButton.addEventListener('click',async()=>{
+    const primary=globalPrimary.value;
+    if(primary==='off')return;
+    const version=++previewVersion,autoSwitch=globalMode.value==='switch';
+    const policy={...state.preferences,primary,autoSwitch,fallbacks:autoSwitch?[primary==='dsh'?'antigravity':'dsh']:[],returnWhenReady:autoSwitch&&globalReturn.checked};
+    previewButton.disabled=true;
+    try{
+      const r=await api({action:'rehearse',policy});
+      if(version!==previewVersion)return;
+      const exhausted=r.exhausted.action==='switch'?'改用 '+agentName(r.exhausted.agent):'暂停回复';
+      const recovery=autoSwitch?'；余量恢复后'+(r.bothRecovered.action==='switch'?'切回首选':'继续用备用'):'';
+      say(preview,'按当前选择试算：额度耗尽时'+exhausted+recovery+'。');
+    }catch(error){if(version===previewVersion)say(preview,'无法预览。'+error.message);}
+    finally{previewButton.disabled=false;}
+  });
 
   const connection=find('[data-connection-fields]'),connectionStatus=find('[data-connection-status]');
   const choiceKeys=['model','launcher','executable','proxy'];
@@ -357,7 +353,7 @@
       for(const k of choiceKeys)choice[k]=choice[k].trim();
       const reply=await api({...choice,agent,action});
       if(action==='save'){
-        state.choices=reply.choices;state.quota=reply.quota;drafts.delete(agent);showChoice();showQuota();say(connectionStatus,'已保存 '+agentName(agent)+' 的连接与模型。');
+        state.choices=reply.choices;state.quota=reply.quota;drafts.delete(agent);showChoice();showQuota();say(connectionStatus,choice.wake?'已保存 '+agentName(agent)+' 的连接，启动器文件已找到。':'已保存 '+agentName(agent)+' 的连接与模型。');void poll();
       }else if(action==='models'&&reply.status==='models'){
         modelLists.set(agent,{executable:field('executable').value,proxy:field('proxy').value,choices:reply.choices});
         showModelList();say(connectionStatus,reply.message);

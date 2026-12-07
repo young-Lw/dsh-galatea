@@ -62,12 +62,12 @@
       explanation:'选好{primary}，按需勾选{warn}并点{save}。',steps:['需要给 Agent 留一点额度时，选择保留方式并填写数值。','保存后，有效百分比降至 10% 或更低时，本页顶部会显示提醒。','要立刻换 QQ 回复者，到「QQ 文字回复」选择并点「确认全局回复设置」。'],note:'这里保存看谁的额度，以及何时提醒或保留余量。所有会话的回复者在「QQ 文字回复」里确认。'
     }),
     card({
-      id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'global', pageTitle:'全局设置', scope:'本机角色使用的 DSH 模型',
+      id:'model-routes', question:'怎么给 QQ 换模型？', title:'选择聊天和后台使用的模型', page:'agents', pageTitle:'Agent 与额度', scope:'本机角色使用的 DSH 模型',
       aliases:['怎么接 Gemini','怎么让后台继续用 DeepSeek','哪里切换聊天模型','怎么查看正在使用的模型'],
       searchTerms:['换模型','聊天模型','后台模型','提供商','Gemini'],
       controls:{catalog:id('dsh-models','读取 DSH 可用模型'),chat:setting('chatModelRoute','QQ 聊天模型'),background:setting('backgroundModelRoute','后台任务模型'),save:sharedSave},landing:'chat',
       explanation:'先在 DSH 配置并授权提供商。点{catalog}，把选中的模型用作 QQ 聊天或后台，也可以在{chat}填准确的提供商ID/模型ID。{background}留空跟随聊天，也可以填另一组。',
-      steps:['在 DSH 确认模型可以使用。','在全局设置填写模型，点{save}。','核对两项当前选择，再试一条文字消息和一个需要工具的委托。'],
+      steps:['在 DSH 确认模型可以使用。','在 Agent 与额度填写 DSH 模型，点{save}。','核对两项当前选择，再试一条文字消息和一个需要工具的委托。'],
       note:'保存后新请求使用新模型，已经发出的请求用原模型完成。记忆整理和论坛阅读可用后台模型，会话压缩沿用当前聊天上下文的模型。识图需要模型接受图片。',
     }),
     card({
@@ -75,7 +75,7 @@
       page:'home', pageTitle:'今日总览', scope:'已初始化的独立安装或受管安装',
       aliases:['怎么启动 DSH','控制台怎么启动 QQ 和语音','一键唤醒要先装什么','点一键唤醒会启动什么','去哪里确认启动器'],searchTerms:['一键唤醒','启动清单','启动器'],
       controls:{wake:id('home-wake','一键唤醒'),edit:id('home-edit-wake','调整启动器')},landing:'wake',
-      steps:['先读首页列出的服务和启动器，再点{wake}。','想改随它打开的 Agent，点{edit}，修改后点「确认连接设置」。'],
+      steps:['先读首页列出的服务和启动器，再点{wake}。','启动器失效时，点首页对应的「修复启动器」即可改这个连接的路径。也可以点{edit}调整随一键唤醒打开的 Agent，再点「确认连接设置」。'],
       explanation:'首页按这台电脑已保存的配置列出{wake}会启动的项目。外部 Agent 写私聊文字时，QQ 收发仍依赖本机宿主和消息桥。',
       note:'「服务与诊断」可查看启动结果。已有单独启动窗口的服务也可以从自己的窗口管理。',
     }),
@@ -658,5 +658,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:61, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:62, entries, settings, get, search, rank});
 })();

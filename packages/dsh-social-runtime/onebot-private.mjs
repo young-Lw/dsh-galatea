@@ -7,6 +7,9 @@ export const connectionPath=adminRoot=>path.join(adminRoot,'onebot-private','one
 // passed as environment data, not interpolated into PowerShell source.
 const WINDOWS_ACL=String.raw`
 $ErrorActionPreference='Stop'
+# The console can inherit the module search path of PowerShell 7. Load the
+# security cmdlets shipped with the Windows PowerShell process we started.
+Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop
 $dir=[Environment]::GetEnvironmentVariable('SOCIAL_ONEBOT_PRIVATE_DIRECTORY')
 $item=Get-Item -LiteralPath $dir -Force
 if(-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid private directory'}
