@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.44-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.44-preview.1/SHA256SUMS.txt)　·　[1.70.44 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.44-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.45-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.45-preview.1/SHA256SUMS.txt)　·　[1.70.45 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.45-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**　｜　**[用氢聊天与查看额度](docs/EXTERNAL_AGENTS.md)**
 
@@ -69,7 +69,7 @@ node .\console\server.mjs
 
 ### 想让氢回私聊，额度用完怎么办？
 
-只用 DSH 可以直接开聊。也用 Antigravity 订阅的话，先在「Agent 与额度」选已登录的官方 CLI，点「刷新额度」核对五小时和本周两个余额。开启后台监测并确认后，控制台服务会定时查询，关掉浏览器也能继续。
+只用 DSH 可以直接开聊。也用 Antigravity 订阅的话，先在「Agent 与额度」选已登录的官方 CLI，点「刷新额度」核对五小时和本周两个余额。选择已接入且支持查询的模型后，可以开启「后台刷新这个连接的额度」。关网页后继续，退出控制台服务即停查。只用 DSH 时仅显示 DSH 的额度。
 
 想让氢平时回 QQ、额度用完由 DSH 接着回？在「Agent 与额度 → QQ 文字回复」选氢，选好备用和是否自动切回，点「确认全局回复设置」。已有和新开的私聊都用这份选择，群里轮到角色接话时也一样。打开「今日总览」就能看到当前回复者。[连接、额度监测与自动切换](docs/EXTERNAL_AGENTS.md)
 

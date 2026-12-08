@@ -28,7 +28,7 @@
       id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'agents',pageTitle:'Agent 与额度',scope:'本机个人试用',
       aliases:['用桌面的启动脚本一键唤醒 Antigravity','外部 Agent 怎么试答','怎么设置外部 Agent 路径','怎么查看 Antigravity 有哪些模型','在哪里把 Antigravity 换成 Gemini 4 Neon'],searchTerms:['Antigravity','ACP','启动器','快捷方式','订阅','Hydrogen'],
       controls:{choice:id('external-agent-choice','外部 Agent'),models:id('external-agent-models','读取可用模型'),save:id('external-agent-save','确认连接设置'),check:id('external-agent-check','检查连接'),sample:id('external-agent-sample','发送示例消息')},landing:'choice',
-      explanation:'选好{choice}，填写 ACP 程序和桌面启动器。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点{models}，从连接列出的原名中选模型，再点{save}。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，文字回复者可另选。'
+      explanation:'只用 DSH 可以直接聊天。需要外部连接时，在{choice}选择要添加的程序。要随一键唤醒打开哪个 Agent，就在它的设置里勾选。',steps:['点{models}，从连接列出的原名中选模型，再点{save}。','点{check}检查协议握手。','展开示例，点{sample}查看当次模型的原答。'],note:'本页顶部可单独看 DSH 或外部 Agent 的余量。QQ 发送宿主随本机服务启动，文字回复者可另选。'
     }),
     card({
       id:'antigravity-quota-reading',question:'看氢的额度还要装 agy 吗？',title:'读取 Antigravity 的额度',page:'agents',pageTitle:'Agent 与额度',scope:'本机已登录的官方 Antigravity CLI',
@@ -40,8 +40,8 @@
     card({
       id:'quota-monitor',question:'关掉网页后还会监测氢的额度吗？',title:'自动查看五小时和周额度',page:'agents',pageTitle:'Agent 与额度',scope:'这台电脑的控制台服务',
       aliases:['怎么实时看到氢的额度','如何开启后台监测','氢的五小时和周额度在哪里一起看'],searchTerms:['实时额度','监测','后台监测','五小时','周额度'],
-      controls:{enabled:id('external-monitor-enabled','后台自动查看 Antigravity 额度'),save:id('external-monitor-save','确认后台监测设置')},landing:'enabled',
-      explanation:'启用{enabled}并点{save}。保持控制台服务运行，即使关掉浏览器也会继续查询。',steps:['到「剩余额度」开启{enabled}。','点{save}，看上次成功与下次检查时间。'],note:'通常每两分钟查询一次。连接失败会延后重试；超过有效期的余量显示为未知。'
+      controls:{agent:id('quota-agent','查看哪个 Agent'),enabled:id('external-monitor-enabled','后台刷新这个连接的额度'),save:id('external-monitor-save','确认后台监测设置')},landing:'agent',
+      explanation:'启用{enabled}并点{save}。保持控制台服务运行，即使关掉浏览器也会继续查询。',steps:['在{agent}选已接入且支持查询的连接，再开启{enabled}。只用 DSH 时，这里只显示提供商上报的读数。','点{save}，看上次成功与下次检查时间。'],note:'退出控制台服务即停止，重开后按已保存的开关恢复。通常每两分钟查询一次。连接失败会延后重试；超过有效期的余量显示为未知。'
     }),
     card({
       id:'qq-live-routing',question:'氢用完后怎么让 DSH 接着回 QQ？',title:'一次设置 QQ 回复者和额度策略',page:'agents',pageTitle:'Agent 与额度',scope:'已接入的私聊与符合接话条件的群聊',
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:65, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:66, entries, settings, get, search, rank});
 })();

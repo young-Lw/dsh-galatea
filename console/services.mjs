@@ -4,7 +4,7 @@ import {SeedReadiness} from './seed-readiness.mjs';
 import {oneBotView} from './onebot-view.mjs';
 import {localServiceController} from './managed-local.mjs';
 const exec=promisify(execFile),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-export const SERVICE_ACTIONS=Object.freeze(['start-all','start-dsh','stop-dsh','restart-dsh','start-napcat','start-voice','restart-voice','stop-voice']);
+export const SERVICE_ACTIONS=Object.freeze(['inspect-services','start-all','start-dsh','stop-dsh','restart-dsh','start-napcat','start-voice','restart-voice','stop-voice']);
 export function localWakePlan(host=paths, cosy=false){
  if(!host.managed)return {actions:[],voice:[]};
  if(cosy){
@@ -18,7 +18,7 @@ export function localWakePlan(host=paths, cosy=false){
 }
 export async function ps(action){
  if(!paths.managed)throw Error('未配置受管本机服务');
- const{stdout}=await exec('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',paths.serviceScript,'-Action',action],{windowsHide:true,timeout:25000,maxBuffer:262144});
+ const{stdout}=await exec('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File',paths.serviceScript,'-Action',action],{windowsHide:true,timeout:25000,maxBuffer:262144});
  return JSON.parse(stdout.trim()||'{}');
 }
 export const unmanagedStatus=()=>Object.fromEntries(['dsh','napcat','tts','asr'].map(name=>[name,{ready:false,managed:false}]));
@@ -44,11 +44,9 @@ export class Services{
  async status(force=false){
   if(!paths.managed)return unmanagedStatus();
   if(!force&&this.cache&&this.now()-this.cache.at<4000)return this.cache.value;if(this.pending)return this.pending;
-  // A slow CIM/PowerShell inspection must not hold the HTTP health checks or
-  // the one-click readiness loop. Its eventual result is used on the next poll.
-  void this.inspectNative();
   this.pending=(async()=>{const endpoints=paths.endpoints,[dsh,qq,tts,asr]=await Promise.all([this.probeHttp(endpoints.dsh,true),endpoints.qq?this.probeTcp(endpoints.qq):false,this.probeHttp(endpoints.tts),this.probeHttp(endpoints.asr)]);
-   const connection=this.connection(),native=this.nativeCache?.value??{};
+   const connection=this.connection(),native=this.local?await this.local.command('inspect'):
+    (this.nativeCache&&this.now()-this.nativeCache.at<30000?this.nativeCache.value:{});
    const value={dsh:{ready:dsh},napcat:{ready:dsh&&connection.ready,portOpen:qq,desktop:native.desktop===true},tts:{ready:tts,process:native.ttsProcess===true},asr:{ready:asr,process:native.asrProcess===true}};this.cache={at:this.now(),value};return value;})();try{return await this.pending;}finally{this.pending=null;}
  }
  event(message,kind='info'){this.history.unshift({at:new Date().toISOString(),message,kind});this.history=this.history.slice(0,25);}
@@ -65,6 +63,12 @@ export class Services{
  }
  async run(action,job){
   if(!paths.managed)throw Error('未配置受管本机服务');
+  if(action==='inspect-services'){
+   const result=await this.inspectNative();this.cache=null;
+   job.completionWarning=Boolean(result.inspectionFailed);
+   job.completionMessage=result.inspectionFailed?'未能读取本机进程，仍可查看服务连接状态。':'已检查本机进程和服务连接。';
+   return;
+  }
   if(paths.standalone&&(action==='start-napcat'&&!paths.commands.qq || ['start-voice','restart-voice','stop-voice'].includes(action)&&!this.voiceServices.length))
    throw Object.assign(Error('Service launch not configured'),{serviceStage:'请先在本机控制台宿主配置中填写服务的启动程序，或自行启动该服务。'});
   if(['start-all','start-voice','restart-voice'].includes(action)){
@@ -95,6 +99,6 @@ export class Services{
  async supervise(){if(!paths.managed||!this.managed||!this.voiceDesired||!this.voiceServices.length||this.job?.state==='running')return;const settings=loadControls(paths.admin);if(settings?.autoRecover===false||settings?.voiceEnabled===false)return;
   const s=await this.status(true);if(this.voiceServices.every(name=>s[name].ready)){this.fails=0;return;}this.fails++;
   this.recoveries=this.recoveries.filter(t=>Date.now()-t<30*60000);
-  if(this.fails>=5&&this.recoveries.length<2){this.recoveries.push(Date.now());this.fails=0;this.event('语音服务持续无响应，尝试恢复受管服务','warning');this.begin(s.tts.process?'restart-voice':'start-voice');}
+  if(this.fails>=5&&this.recoveries.length<2){this.recoveries.push(Date.now());this.fails=0;this.event('语音服务持续无响应，尝试恢复受管服务','warning');const existing=this.usesCosy()?{}:await this.inspectNative();if(!this.voiceDesired||this.job?.state==='running')return;this.begin(existing.ttsProcess?'restart-voice':'start-voice');}
  }
 }
