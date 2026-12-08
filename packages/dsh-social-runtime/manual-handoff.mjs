@@ -5,6 +5,8 @@ import {createHash,randomUUID} from 'node:crypto';
 import {safePath,atomicJson} from './store.mjs';
 import {acpConnection,antigravityQuotaPool,quotaMatchesModel} from './acp-session.mjs';
 import {directText,isForwarded} from './inbound-content.mjs';
+import {qqVoiceChoice} from './voice-followup.mjs';
+import {chatVoiceEnabled} from './voice-lab.mjs';
 import {automaticHistoryRow} from './context.mjs';
 import {isPlannerChatRequest} from './reminder-tool.mjs';
 import {retainQQInputs} from './qq-recall-actions.mjs';
@@ -150,7 +152,7 @@ export function globalTurnRoute(rt,job){
       if(!retainUnclaimed(rt,job,earlier))return {skip:true};
     }
   }
-  if(job.hasVoice||job.blocks?.length||job.parts?.length||job.sources.some(s=>
+  if(job.hasVoice||job.blocks?.length||job.parts?.length||qqVoiceChoice(rt,job,{enabled:chatVoiceEnabled(rt),chance:0}).forced||job.sources.some(s=>
     s.receivedAt<policy.startedAt||!shareable(rt,key,s)||(!s.plainQQText&&!(match[1]==='group'&&s.taggedQQText))||
     needsLocalTools(directText(s))))return native;
   const ids=job.sources.map(s=>s.messageId);
@@ -239,6 +241,7 @@ export function manualRoute(rt,job){
   if(!rt.cfg.adminRoot || !key.startsWith('private:') || !rt.identity?.ownerQQ || job.proactive || job.internalVideo || !job.source)return null;
   const cfg=handoffView(rt.cfg.adminRoot,rt.identity);
   if(cfg.agent==='off' || key!=='private:'+cfg.peerQQ || job.sources.some(s=>s.qq!==cfg.peerQQ||s.receivedAt<cfg.startedAt))return null;
+  if(qqVoiceChoice(rt,job,{enabled:chatVoiceEnabled(rt),chance:0}).forced)return null;
   return cfg;
 }
 
