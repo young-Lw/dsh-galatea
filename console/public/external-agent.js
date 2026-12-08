@@ -19,7 +19,8 @@
   const options=(select,rows)=>select.replaceChildren(...rows.map(r=>new Option(r.label,r.id)));
   const say=(node,message)=>{if(node.textContent!==message)node.textContent=message;};
   let state,loading=false,refreshId=0,readingOfficialQuota=false;
-  const available=()=>[{id:'dsh',label:'DSH'},...state.agents];
+  const available=()=>[{id:'dsh',label:'DSH'},...state.agents.filter(a=>a.connected)];
+  const canPoll=id=>available().some(a=>a.id===id&&a.canPollQuota);
   const agentName=id=>available().find(a=>a.id===id)?.label||id;
   const windowName=id=>({'five-hour':'五小时','weekly':'本周','account':'账户'}[id]||'账户');
   const isFresh=(r,now)=>r.observedAt<=now&&now-r.observedAt<=300000&&r.validUntil>now;
@@ -28,21 +29,23 @@
     if(!state||!reply)return;
     const id=currentQQAgent(),now=Date.now();
     const short=(state.quota?.[id]||[]).filter(r=>isFresh(r,now)).map(r=>windowName(r.window)+' '+Number(r.remaining.toFixed(2))+(r.unit==='percent'?'%':' token'));
-    if(id==='antigravity'&&short.length){
+    if(canPoll(id)&&short.length){
       for(const window of ['five-hour','weekly'])if(!state.quota[id].some(r=>r.window===window&&isFresh(r,now)))short.push(windowName(window)+'未知');
     }
     say(find('[data-quota-glance]'),agentName(id)+' · '+(short.join(' / ')||'余量未知'));
   }
   const minute=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const quotaStatus=find('[data-quota-status]'),warning=find('[data-low-quota]');
-  const monitorBox=find('#external-monitor-enabled'),monitorFields=find('[data-monitor-fields]'),monitorLink=find('#external-monitor-view');
+  const monitorBox=find('#external-monitor-enabled'),monitorFields=find('[data-monitor-fields]');
   let monitorEdited=false,monitorSaving=false,monitorPoll;
   function showMonitor(){
     const m=state.monitor;
+    clearTimeout(monitorPoll);
+    monitorFields.hidden=!canPoll(field('quotaAgent').value);
+    if(monitorFields.hidden){monitorEdited=false;monitorFields.disabled=true;say(find('[data-monitor-feedback]'),'');return;}
     if(!m)return;
     if(!monitorEdited)monitorBox.checked=m.enabled;
     monitorFields.disabled=monitorSaving;
-    monitorLink.hidden=!(m.enabled&&field('quotaAgent').value!=='antigravity');
     const details=[m.enabled?'Antigravity 后台监测已开启。':'Antigravity 后台监测已关闭。'];
     if(m.lastSuccessAt)details.push('上次取得余量 '+minute(m.lastSuccessAt)+'。');
     if(m.lastError)details.push(m.lastError);
@@ -62,14 +65,12 @@
     const feedback=find('[data-monitor-feedback]'),enabled=monitorBox.checked;
     monitorSaving=true;monitorFields.disabled=true;
     try{
-      const next=await api({action:'quota-monitor',enabled});
+      const next=await api({action:'quota-monitor',agent:field('quotaAgent').value,enabled});
       state.monitor=next.monitor;state.quota=next.quota;monitorEdited=false;
-      if(enabled)field('quotaAgent').value='antigravity';
       say(feedback,enabled?'已开启，控制台服务会自动查询。':'已关闭后台查询。');
     }catch(error){say(feedback,'未保存。'+error.message);}
     finally{monitorSaving=false;showQuota();}
   });
-  monitorLink.addEventListener('click',()=>{field('quotaAgent').value='antigravity';showQuota();});
 
   function showQuota(){
     const id=field('quotaAgent').value,now=Date.now(),rows=state.quota?.[id]||[];
@@ -84,15 +85,15 @@
         meter.min=0;meter.max=100;meter.value=row.remaining;label.append(name+' ',meter,' '+value);meters.append(label);
       }
     }
-    if(id==='antigravity'){
+    if(canPoll(id)){
       for(const w of ['five-hour','weekly'])if(!rows.some(r=>r.window===w))readings.push(windowName(w)+'余量未知');
     }
     const selected=state.choices?.[id];
     const quotaPool=rows.some(r=>r.pool==='gemini-shared')?'Gemini 共享额度 · ':'';
     const quotaModel=id==='antigravity'&&selected?(selected.modelLabel||selected.model)+'。':'';
-    say(find('[data-agent-quota]'),quotaModel+quotaPool+(readings.join('。')||(id==='dsh'?'提供商尚未上报剩余 token。':'暂时没有账户余量读数。')));
+    say(find('[data-agent-quota]'),quotaModel+quotaPool+(readings.join('。')||(id==='dsh'?'提供商尚未上报剩余 token。':'这个模型暂无可查询的余量，收到提供商读数后会显示在这里。')));
     updateGlance(status?.home?.reply);
-    find('[data-quota-help]').hidden=id!=='antigravity';
+    find('[data-quota-help]').hidden=!canPoll(id);
     field('statusline').value=state.statusLineCommand?'/statusline '+state.statusLineCommand:'';
 
     const p=state.preferences,low=(state.quota?.[p.primary]||[]).filter(r=>isFresh(r,now)&&r.unit==='percent'&&r.remaining<=10);
@@ -110,20 +111,24 @@
       say(quotaStatus,'正在向 Antigravity CLI 查询额度…');
     }
     try{
-      const next=await api(requestOfficial?{action:'refresh-antigravity-quota'}:undefined);
+      const next=await api(requestOfficial?{action:'refresh-quota',agent:field('quotaAgent').value}:undefined);
       if(id!==refreshId)return;
       if(!state){initialize(next);return;}
+      if(JSON.stringify(next.agents)!==JSON.stringify(state.agents)){
+        state.agents=next.agents;state.choices=next.choices;state.preferences=next.preferences;
+        syncConnections(next.selected);showChoice();
+      }
       state.quota=next.quota;state.handoff=next.handoff;state.monitor=next.monitor;state.globalRouting=next.globalRouting;
       showQuota();showGlobal();showManual(next.handoff);
-      say(quotaStatus,requestOfficial?'已完成本次 Antigravity 官方额度查询。':'');
+      say(quotaStatus,requestOfficial&&canPoll(field('quotaAgent').value)?'已完成本次官方额度查询。':'');
     }catch(error){
       if(id!==refreshId)return;
       if(state)showQuota();
       say(quotaStatus,'额度读取失败。'+error.message);
     }finally{if(requestOfficial){readingOfficialQuota=false;button.disabled=false;}}
   }
-  find('#external-agent-quota').addEventListener('click',()=>refreshQuota(field('quotaAgent').value==='antigravity'));
-  field('quotaAgent').addEventListener('change',showQuota);
+  find('#external-agent-quota').addEventListener('click',()=>refreshQuota(canPoll(field('quotaAgent').value)));
+  field('quotaAgent').addEventListener('change',()=>{say(quotaStatus,'');showQuota();});
   find('#external-agent-copy-quota').addEventListener('click',async()=>{
     const command=field('statusline').value;
     if(!command)return;
@@ -287,7 +292,7 @@
   function loadPolicy(){
     const p=state.preferences;
     options(field('primary'),available());
-    field('primary').value=p.primary;
+    field('primary').value=available().some(a=>a.id===p.primary)?p.primary:'dsh';
     field('warnLow').checked=p.warnLow;
     draftRules=structuredClone(p.reserves||{});
     showRule();syncPolicyFields();
@@ -356,6 +361,11 @@
   }
   function showChoice(){
     const id=field('agent').value,choice=drafts.get(id)||state.choices[id];
+    find('[data-connection-editor]').hidden=!id;
+    say(connectionStatus,'');
+    if(!id)return;
+    find('#external-disconnect').hidden=!state.agents.some(a=>a.id===id&&a.connected);
+    say(find('[data-connection-use]'),id==='antigravity'?'确认连接后，可在「QQ 文字回复」选择由它回复，或只使用额度监测。':'此 ACP 连接可读取模型、试答和随控制台唤醒。');
     for(const key of choiceKeys)field(key).value=choice[key]||'';
     field('wake').checked=choice.wake;
     showModelList();
@@ -376,7 +386,7 @@
       for(const k of choiceKeys)choice[k]=choice[k].trim();
       const reply=await api({...choice,agent,action});
       if(action==='save'){
-        state.choices=reply.choices;state.quota=reply.quota;drafts.delete(agent);showChoice();showQuota();say(connectionStatus,choice.wake?'已保存 '+agentName(agent)+' 的连接，启动器文件已找到。':'已保存 '+agentName(agent)+' 的连接与模型。');void poll();
+        refreshId++;state=reply;drafts.delete(agent);syncConnections(agent);showChoice();showQuota();showGlobal();say(connectionStatus,choice.wake?'已保存 '+agentName(agent)+' 的连接，启动器文件已找到。':'已保存 '+agentName(agent)+' 的连接与模型。');void poll();
       }else if(action==='models'&&reply.status==='models'){
         modelLists.set(agent,{executable:field('executable').value,proxy:field('proxy').value,choices:reply.choices});
         showModelList();say(connectionStatus,reply.message);
@@ -384,6 +394,14 @@
         (reply.status==='answered'?(modelLists.get(agent)?.choices.find(r=>r.id===reply.model)?.label||reply.model||'当前模型')+' · '+reply.answer:reply.message));
     }catch(error){say(connectionStatus,(action==='save'?'未保存。':'')+error.message);}
     finally{connection.disabled=false;}
+  });
+  find('#external-disconnect').addEventListener('click',async()=>{
+    const agent=field('agent').value;connection.disabled=true;
+    try{
+      const next=await api({action:'disconnect',agent});refreshId++;state=next;drafts.delete(agent);
+      syncConnections(next.selected);showChoice();showQuota();showGlobal();
+      say(connectionStatus,'已停用。重新接入时可以沿用已填的路径和模型。');void poll();
+    }catch(error){say(connectionStatus,error.message);}finally{connection.disabled=false;}
   });
   const dshRead=document.getElementById('dsh-models'), dshPicker=document.getElementById('dsh-model-picker');
   const dshOptions=document.getElementById('dsh-model-options'), dshStatus=document.getElementById('dsh-model-status');
@@ -404,10 +422,22 @@
       say(dshStatus,'已填入所选模型，点页面底部的「保存设置」确认。');
     });
   }
+  function syncConnections(selected){
+    const active=state.agents.filter(a=>a.connected);
+    say(find('[data-connections-summary]'),active.length?'已接入 '+active.map(a=>a.label).join('、')+'。':'仅使用 DSH。想试其他 Agent 时，可以在下方添加。');
+    options(field('agent'),[{id:'',label:active.length?'选择要管理或添加的连接':'不接入外部 Agent（仅用 DSH）'},...state.agents.map(a=>({...a,label:(a.connected?'已接入 · ':'添加 · ')+a.label}))]);field('agent').value=selected||'';
+    for(const select of [field('primary'),field('quotaAgent')]){
+      const previous=select.value||state.preferences.primary;
+      options(select,available());select.value=available().some(a=>a.id===previous)?previous:'dsh';
+    }
+    const hasExternal=active.some(a=>a.id==='antigravity');
+    for(const [select,value] of [[globalPrimary,'antigravity'],[manual,'antigravity'],[globalMode,'switch'],[liveMode,'switch']]){
+      const option=select.querySelector('option[value="'+value+'"]');option.disabled=option.hidden=!hasExternal;
+      if(!hasExternal&&select.value===value)select.selectedIndex=0;
+    }
+  }
   function initialize(next){
-    state=next;
-    options(field('agent'),state.agents);field('agent').value=state.selected;
-    options(field('quotaAgent'),available());field('quotaAgent').value=state.preferences.primary||'dsh';
+    state=next;syncConnections(state.selected);
     field('quotaAgent').disabled=false;showQuota();showChoice();loadPolicy();showGlobal();
     manual.value=state.handoff?.agent||'off';peer.value=state.handoff?.peerQQ||'';
     showManual(state.handoff);if(!state.globalRouting?.enabled&&state.handoff?.taskId)void loadItems(state.handoff.taskId).catch(e=>say(manualFeedback,e.message));

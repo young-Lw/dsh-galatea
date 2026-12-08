@@ -112,12 +112,13 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
   const read = () => loadJson(prefs(),{selected:'antigravity',choices:{}});
   const monitor=createQuotaMonitor(admin,async signal=>{
     const config=read(),choice=config.choices.antigravity||{},epoch=config.quotaChangedAt?.antigravity||0;
+    if(!connected(config).includes('antigravity'))throw Error('尚未接入这个 Agent');
     const executable=choice.executable||builtin().executable;
     const started=Date.now(),proxy=loopbackProxy(choice.proxy||'');
     const snapshot=usageQuota(await readUsage(executable,proxy,signal));
     if(signal.aborted)return false;
     const currentConfig=read(),current=currentConfig.choices.antigravity||{};
-    if((currentConfig.quotaChangedAt?.antigravity||0)!==epoch||(current.executable||builtin().executable)!==executable || (current.proxy||'')!==(choice.proxy||''))throw Error('连接设置已更改。请用新设置再刷新一次。');
+    if(!connected(currentConfig).includes('antigravity')||(currentConfig.quotaChangedAt?.antigravity||0)!==epoch||(current.executable||builtin().executable)!==executable || (current.proxy||'')!==(choice.proxy||''))throw Error('连接设置已更改。请用新设置再刷新一次。');
     for(const row of snapshot.windows){row.source='official-usage';row.connectionEpoch=epoch;}
     const destination=safePath(admin,'agent-quota-antigravity.json');
     const previous=loadJson(destination,null)?.windows;
@@ -125,7 +126,25 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     return snapshot.windows.length>0;
   },monitorClock);
   const wakeIds=s=>s.wakeAgents??(s.choices[s.selected]?.wake?[s.selected]:[]);
-  const selectedLaunchers=(settings,all)=>wakeIds(settings).filter(id=>all.has(id));
+  function routedAgents(){
+    const who=identity(),global=globalRoutingView(admin,who),privateView=handoffView(admin,who);
+    return [global.enabled&&global.primary,...(global.autoSwitch?global.fallbacks||[]:[]),privateView.agent,
+      ...(privateView.routing?.autoSwitch?privateView.routing.fallbacks||[]:[])];
+  }
+  function connected(settings){
+    if(Array.isArray(settings.connectedAgents))return settings.connectedAgents;
+    // Legacy profiles were also written for unconfirmed trials. Preserve live uses and the saved editor values separately.
+    const selected=settings.choices[settings.selected];
+    const ids=[...wakeIds(settings),...routedAgents(),settings.quotaPreferences?.primary??settings.policy?.primary,
+      monitor.status().enabled&&'antigravity',selected?.executable&&settings.selected];
+    const all=profiles(admin);
+    return [...new Set(ids.filter(id=>all.has(id)))];
+  }
+  const selectedLaunchers=(settings,all)=>wakeIds(settings).filter(id=>all.has(id)&&connected(settings).includes(id));
+  function requireConnected(...ids){
+    const active=connected(read());
+    if(ids.some(id=>id&&id!=='off'&&id!=='dsh'&&!active.includes(id)))throw Error('请先在「外部连接与唤醒」接入这个 Agent 并确认。');
+  }
   function overview(){
     const who=identity(),globalRoute=globalRoutingView(admin,who),handoff=handoffView(admin,who),selected=handoff.agent!=='off';
     const owner=selected&&handoff.peerQQ===who.ownerQQ,latest=handoff.latest;
@@ -159,10 +178,11 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     const settings=read(),{selected,choices}=settings,policy=settings.policy??defaultPolicy,wake=wakeIds(settings);
     const preferences={primary:settings.quotaPreferences?.primary??policy.primary,
       warnLow:settings.quotaPreferences?.warnLow??policy.warnLow,reserves:policy.reserves??{}};
-    const summaries=Object.fromEntries([...all.keys()].map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id),settings.quotaChangedAt?.[id])]));
+    const active=connected(settings).filter(id=>all.has(id));
+    const summaries=Object.fromEntries(active.map(id=>[id,quotaRows(admin,id,choices[id]?.model||pickDefault(id),settings.quotaChangedAt?.[id])]));
     const dshModel=loadJson(safePath(admin,'runtime-status.json'),null)?.chatRoute?.model;
     summaries.dsh=dshModel?quotaRows(admin,'dsh',dshModel):[];
-    return {agents:[...all.values()].map(p => ({id:p.id,label:p.label})),selected:all.has(selected)?selected:'antigravity',
+    return {agents:[...all.values()].map(p => ({id:p.id,label:p.label,connected:active.includes(p.id),canPollQuota:p.id==='antigravity'&&Boolean(antigravityQuotaPool(choices[p.id]?.model||pickDefault(p.id)))})),selected:active.includes(selected)?selected:active[0]||'',
       choices:Object.fromEntries([...all.keys()].map(id => [id,{...blank(id),...choices[id],wake:wake.includes(id)}])),policy,preferences,sample,
       quota:summaries,monitor:monitor.status(),statusLineCommand:statusLineCommand(admin),handoff:handoffView(admin,identity()),globalRouting:globalRoutingView(admin,identity())};
   }
@@ -192,18 +212,32 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
       if(!dshCatalogRequest)dshCatalogRequest=requestDshModelCatalog(admin).finally(()=>{dshCatalogRequest=undefined;});
       return dshCatalogRequest;
     }
-    if(input?.action==='refresh-antigravity-quota'){
-      if(Object.keys(input).length!==1)throw Error('额度查询只使用已保存的 Antigravity 连接。');
-      await monitor.refresh();
+    if(['refresh-quota','refresh-antigravity-quota','quota-monitor'].includes(input?.action)){
+      const id=input.agent??(input.action==='refresh-quota'?'':'antigravity');
+      const setting=input.action==='quota-monitor';
+      if(Object.keys(input).some(k=>!['agent','action',...(setting?['enabled']:[])].includes(k)))throw Error('额度查询只使用已保存的连接。');
+      requireConnected(id);
+      if(id!=='antigravity'||!antigravityQuotaPool(read().choices[id]?.model||pickDefault(id)))throw Error('这个连接没有可查询的额度来源。');
+      if(setting)monitor.configure(input.enabled);else await monitor.refresh();
       return view();
     }
-    if(input?.action==='quota-monitor'){
-      if(Object.keys(input).some(k=>!['enabled','action'].includes(k)))throw Error('后台额度监测设置格式有误');
-      monitor.configure(input.enabled);return view();
+    if(input?.action==='disconnect'){
+      const id=input.agent,state=read();
+      if(Object.keys(input).length!==2||!profiles(admin).has(id))throw Error('请选择一个外部连接');
+      if(routedAgents().includes(id))throw Error('这个连接仍是 QQ 的回复者或备用。请先在「QQ 文字回复」更改并确认。');
+      state.connectedAgents=connected(state).filter(agent=>agent!==id);
+      state.wakeAgents=wakeIds(state).filter(agent=>agent!==id);
+      state.quotaChangedAt??={};state.quotaChangedAt[id]=Math.max(Date.now(),(state.quotaChangedAt[id]||0)+1);
+      if(state.selected===id)state.selected=state.connectedAgents[0]||'';
+      if((state.quotaPreferences?.primary??state.policy?.primary)===id)state.quotaPreferences={warnLow:state.quotaPreferences?.warnLow??state.policy?.warnLow??false,primary:'dsh'};
+      atomicJson(prefs(),state);
+      if(id==='antigravity'){monitor.configure(false);monitor.connectionChanged();}
+      return view();
     }
     if(input?.action==='live-routing'){
       if(Object.keys(input).some(k=>!['routing','action'].includes(k)))throw Error('私聊额度策略设置格式有误');
       if(globalRoutingView(admin,identity()).enabled)throw Error('请先将 QQ 全局回复设置恢复为沿用原有聊天方式。');
+      requireConnected(input.routing?.primary,...(Array.isArray(input.routing?.fallbacks)?input.routing.fallbacks:[]));
       return configureHandoffRouting(admin,identity(),input.routing);
     }
     if(input?.action==='global-routing'){
@@ -212,6 +246,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
           Object.keys(routing).some(k=>!['enabled','primary','autoSwitch','fallbacks','returnWhenReady'].includes(k)))throw Error('全局回复设置格式有误');
       const who=identity(),current=globalRoutingView(admin,who);
       if(expectedRevision!==undefined&&expectedRevision!==(current.revision??null))throw Error('全局回复设置已在另一个窗口修改。请刷新并重新确认。');
+      if(routing.enabled)requireConnected(routing.primary,...(Array.isArray(routing.fallbacks)?routing.fallbacks:[]));
       return configureGlobalRouting(admin,who,routing);
     }
     if(['manual','planner-items'].includes(input?.action) && Object.keys(input).every(key=>['action','agent','peerQQ','taskId'].includes(key))){
@@ -221,6 +256,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
         .filter(r=>r.status==='active'&&r.schedule.kind==='once').map(r=>({id:r.id,label:r.text+' · '+r.schedule.date+' '+r.schedule.time})):[];
       if(input.action==='planner-items')return {items:items()};
       if(input.taskId && input.agent!=='off' && !items().some(r=>r.id===input.taskId))throw Error('请重新选择这个私聊的手账事项');
+      requireConnected(input.agent);
       return selectHandoff(admin,who,input.agent,input.peerQQ,input.agent==='off'?'':input.taskId);
     }
     if(input?.action==='preferences'){
@@ -229,6 +265,7 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
         Object.keys(p).some(k=>!['primary','warnLow','reserves'].includes(k)))throw Error('额度设置格式有误');
       const {primary,warnLow,reserves}=agentRouting({...p,autoSwitch:false,fallbacks:[]},['dsh',...profiles(admin).keys()]);
       const saved=read();
+      requireConnected(primary);
       saved.quotaPreferences={primary,warnLow};
       // Keep the QQ worker's existing reserve location and legacy preview choices.
       saved.policy={...(saved.policy??defaultPolicy),reserves};
@@ -269,6 +306,8 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
     const connectionKey = JSON.stringify([profile.executable,profile.args,proxy]);
     if (input.action === 'save') {
       const state = read();
+      if(!profile.executable)throw Error('请先填写 ACP 程序路径。');
+      state.connectedAgents=[...new Set([...connected(state),profile.id])];
       const prior=state.choices[profile.id]||blank(profile.id);
       const connectionChanged=(prior.executable||registered.executable)!==profile.executable||(prior.proxy||'')!==proxy;
       const changed=connectionChanged||(prior.model||pickDefault(profile.id))!==model;
@@ -286,7 +325,10 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
         (model===prior.model&&(prior.executable||registered.executable)===profile.executable&&(prior.proxy||'')===proxy?prior.modelLabel:null);
       state.choices[profile.id] = {agent:profile.id,model,...(modelLabel?{modelLabel}:{}),executable,launcher,proxy,wake:input.wake};
       atomicJson(prefs(),state);
-      if(quotaChanged&&profile.id==='antigravity')monitor.connectionChanged();
+      if(quotaChanged&&profile.id==='antigravity'){
+        if(!antigravityQuotaPool(model))monitor.configure(false);
+        monitor.connectionChanged();
+      }
       return view();
     }
     if (busy) throw Error('外部 Agent 检查正在进行');
@@ -323,5 +365,10 @@ export function createAgentBridge(admin, {connect = acpConnection, launch = star
       busy = false;
     }
   }
-  return {view,command,wakeSelected,overview,startMonitor:monitor.start,stopMonitor:monitor.stop};
+  function startMonitor(){
+    const settings=read();
+    if(monitor.status().enabled&&(!connected(settings).includes('antigravity')||!antigravityQuotaPool(settings.choices.antigravity?.model||pickDefault('antigravity'))))monitor.configure(false);
+    monitor.start();
+  }
+  return {view,command,wakeSelected,overview,startMonitor,stopMonitor:monitor.stop};
 }

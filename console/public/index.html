@@ -120,11 +120,10 @@
 <label class="field">查看哪个 Agent<select name="quotaAgent" id="quota-agent" disabled></select></label>
 <div data-quota-meters></div><p data-agent-quota aria-live="polite"></p>
 <p data-low-quota class="agent-scope-note" role="status" hidden></p>
-<fieldset data-monitor-fields disabled>
-<label class="switch-row"><span><strong>后台自动查看 Antigravity 额度</strong><small>控制台服务每两分钟查询一次，关掉网页也继续。连接失败会延后重试。</small></span><input id="external-monitor-enabled" type="checkbox"><span class="switch"></span></label>
+<fieldset data-monitor-fields hidden disabled>
+<label class="switch-row"><span><strong>后台刷新这个连接的额度</strong><small>控制台服务运行时约每两分钟查一次。关网页后继续，退出服务即停止。查询失败会延后重试。</small></span><input id="external-monitor-enabled" type="checkbox"><span class="switch"></span></label>
 <p class="muted" data-monitor-status role="status"></p>
-<div class="agent-actions"><button type="button" class="button secondary small" id="external-monitor-save">确认后台监测设置</button>
-<button type="button" class="button ghost small" id="external-monitor-view" hidden>查看 Antigravity 额度</button></div>
+<div class="agent-actions"><button type="button" class="button secondary small" id="external-monitor-save">确认后台监测设置</button></div>
 <p class="muted" data-monitor-feedback role="status"></p></fieldset>
 <div data-quota-help hidden><p>点「刷新额度」可查一次。首次连接时，在 PowerShell 打开 <code>agy</code>，登录自己的 Google 订阅账号，再到「外部连接与唤醒」确认程序路径及所需代理。<a href="https://antigravity.google/docs/cli/tutorial/" target="_blank" rel="noopener noreferrer">Google 官方安装与登录说明 ↗</a></p>
 <details><summary>连接 Antigravity 额度状态栏</summary>
@@ -170,9 +169,11 @@
 </fieldset><p class="muted" data-live-status role="status"></p></details></article>
 
 <article data-agent-pane="external" hidden class="panel" aria-labelledby="agent-connect-heading"><div class="panel-title"><h2 id="agent-connect-heading">连接与唤醒</h2></div>
-<p>在这里配置连接使用的模型和启动器。要让它接管日常 QQ，请到「QQ 文字回复」选择并确认。</p><fieldset data-connection-fields aria-labelledby="agent-connect-heading" disabled>
-<div class="agent-fields">
+<p data-connections-summary>正在读取已接入的 Agent…</p><fieldset data-connection-fields aria-labelledby="agent-connect-heading" disabled>
 <label class="field">外部 Agent<select id="external-agent-choice" name="agent"></select></label>
+<div data-connection-editor hidden>
+<p class="muted" data-connection-use></p>
+<div class="agent-fields">
 <label class="field">模型 ID<input name="model" maxlength="150" autocomplete="off"><small>可从连接读取并选择。Antigravity 留空沿用 Galatea 的 Gemini 4 Hydrogen 默认值；其他 ACP 可留空使用连接的默认模型。</small></label>
 </div>
 <div class="agent-actions"><button class="button ghost" type="button" id="external-agent-models" data-agent-action="models">读取可用模型</button>
@@ -187,9 +188,10 @@
 <p class="muted" data-wake-list></p>
 <div class="agent-actions"><button class="button primary" type="button" id="external-agent-save" data-agent-action="save">确认连接设置</button>
 <button class="button ghost small" type="button" id="external-agent-check" data-agent-action="check">检查连接</button></div>
+<button class="button ghost small" type="button" id="external-disconnect" hidden>停用这个连接</button>
 <details><summary>试发一条示例消息</summary><p data-agent-question></p><p class="muted">发送会使用当前 Agent 的额度。</p>
 <button class="button ghost small" type="button" id="external-agent-sample" data-agent-action="sample">发送示例消息</button></details>
-</fieldset><p class="muted" data-connection-status role="status"></p></article>
+</div></fieldset><p class="muted" data-connection-status role="status"></p></article>
 
 <article data-agent-pane="dsh" hidden class="panel"><div class="panel-title"><h2>DSH 聊天与后台模型</h2></div><p class="muted">只有 DSH 接话时才使用下方的文字模型。即使 QQ 交给 Antigravity，DSH 仍可处理记忆整理等后台任务。</p><div class="agent-actions"><button class="button ghost" type="button" id="dsh-models">读取 DSH 可用模型</button><span class="muted" id="dsh-model-status" role="status"></span></div>
 <div id="dsh-model-picker" hidden><label class="field">从 DSH 选择模型<select id="dsh-model-options"></select></label>
@@ -674,6 +676,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="system-link" data-go="continuity">按会话查看整理回执</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="65"></div>
+<div id="companion-guide" data-companion-knowledge="66"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong id="draft-scope">本页有未保存的设置</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

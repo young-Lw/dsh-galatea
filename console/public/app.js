@@ -83,7 +83,7 @@ async function save(changes=pageChanges()){
   toast(Object.hasOwn(changes,'quietHours')?'已保存所有会话的静默时段。':pageName+'的设置已保存。');
  }catch(e){toast(e.message);}finally{settingsSaving=false;button.disabled=false;dirty();}
 }
-function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未启动'];}
+function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
 function renderRepairs(data,services){
  const rows=[];
  if(!services.napcat.ready){
@@ -189,7 +189,8 @@ document.addEventListener('input',e=>{if(!e.target.dataset.setting)return;const 
 $('#save-settings').addEventListener('click',()=>save());
 $('#save-quiet').addEventListener('click',()=>save({quietHours:draft.quietHours}));
 $('#discard').addEventListener('click',()=>{for(const k of Object.keys(pageChanges()))draft[k]=saved[k];renderSettings();});
-for(const button of [$('#refresh'),$('#services-refresh')])button.addEventListener('click',async()=>{if(await poll())toast('状态已刷新');});
+$('#refresh').addEventListener('click',async()=>{if(await poll())toast('状态已刷新');});
+$('#services-refresh').addEventListener('click',async()=>{if(status?.managedServices)await action('inspect-services');else if(await poll())toast('状态已刷新');});
 document.addEventListener('click',e=>{
  const link=e.target.closest('[data-service-target]');
  if(link){go('services');focusConsoleControl(document.getElementById(link.dataset.serviceTarget));}
@@ -199,5 +200,5 @@ async function init(){clock();$$('[data-setting]').forEach(e=>e.disabled=true);t
  const session=await json('session');
  key=session.key;
  document.dispatchEvent(new CustomEvent('companion-presentation',{detail:session.guide}));
- saved=(await json('settings')).settings;draft={...saved};renderSettings();go(location.hash.slice(1)||'home');await Promise.all([poll(),scan()]);setInterval(poll,6000);setInterval(clock,30000);}catch(e){toast('控制台未连接，请用本地启动入口打开。');}}
+ saved=(await json('settings')).settings;draft={...saved};renderSettings();go(location.hash.slice(1)||'home');await Promise.all([poll(),scan()]);setInterval(()=>{if(!document.hidden)void poll();},6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void poll();});setInterval(clock,30000);}catch(e){toast('控制台未连接，请用本地启动入口打开。');}}
 document.addEventListener('DOMContentLoaded',init,{once:true});
