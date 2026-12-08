@@ -90,15 +90,16 @@ export function timingHint(plan,now=Date.now()){
 export function voiceChoice({text='',source,seed,now=Date.now(),lastAt=0,enabled=false,proactive=false,chance=.008}){
   if(!enabled)return{use:false,reason:'disabled'};
   const addressed=String(text).trim();
-  if(/(?:别|不要|不用|禁止)(?:再|给我|发|用|说|转成)*语音|用文字|文字(?:回复|说)|打字(?:回复|说)/.test(text)
+  if(/(?:别|不要|不用|禁止)(?:再|给我|发|用|说|转成)*(?:中文|普通话|日语|日文|英文|英语)?语音|用文字|文字(?:回复|说)|打字(?:回复|说|就好|就行|吧)|(?:只要|只发|只用|只回)文字/.test(text)
     ||/^(?:please[, ]+)?(?:no voice (?:notes?|messages?)\b|(?:don't|don’t|do not) (?:send|record|use|reply with)\b.{0,30}\bvoice\b|(?:reply|respond) (?:in|with) text\b)/iu.test(addressed)
     ||/^(?:音声(?:メッセージ)?(?:は|を)?(?:いらない|不要|送らないで)|(?:文字|テキスト)で(?:返事|返信)(?:して|お願い))/u.test(addressed))
     return{use:false,reason:'text-requested'};
   const requested=/^\s*语音[。！!？?]?\s*$|(?:发|用|来|说|回|听|转成|读|念).{0,8}语音|语音.{0,8}(?:回复|回我|说|读|念)|(?:读|念)(?:给我听|出来)/.test(text)
+    ||/(?:^|[，,。！？!?；;\n])\s*(?:请|麻烦|可以|能不能|可不可以|能|再|给我|帮我)*(?:发|来|回|录)(?:给我)?(?:一[条句段]|个)?(?:同样意思的|同一个意思的|刚才那句的|一样的|对应的)?(?:中文|汉语|普通话|日语|日文|英语|英文)语音/u.test(addressed)
     ||/^(?:(?:can|could|would|will) you |please[, ]+)?(?:send (?:me )?|record |reply (?:with|in) )(?:a |an |your )?voice (?:message|note|reply)\b/iu.test(addressed)
     ||/^(?:日本語で|英語で|中国語で)?(?:音声(?:メッセージ)?で(?:返事|返信)(?:して|お願い)|音声メッセージを送って)/u.test(addressed);
   if(requested||source?.voice)return{use:true,forced:true,reason:requested?'requested':'voice-in'};
-  if(!proactive&&now-lastAt>10*60000&&draw(seed,(source?.id??String(now))+':voice')<Math.max(0,Math.min(.08,chance)))return{use:true,forced:false,reason:'rare'};
+  if(chance>0&&!proactive&&now-lastAt>10*60000&&draw(seed,(source?.id??String(now))+':voice')<Math.min(.08,chance))return{use:true,forced:false,reason:'rare'};
   return{use:false,reason:'text'};
 }
 const speechHandoffs = {

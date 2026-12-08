@@ -12,7 +12,11 @@ export function deliveryAdvice(v,{token,memeIds=new Set(),voiceAllowed=false,sta
  return{mode:v.mode,...(v.mode==='meme'?{image:v.image}:{}),...(v.style?{style:v.style}:{}),...(v.speed!==undefined?{speed:v.speed}:{}),...(v.pause!==undefined?{pause:v.pause}:{}),...(v.language?{language:v.language}:{})};
 }
 export function stripExpression(value){let count=0,block=null,invalid=false;const clean=String(value).replace(/<social_expression>([\s\S]*?)(?:<\/social_expression>|$)/gi,(all,s)=>{count++;try{block=JSON.parse(s);if(!all.toLowerCase().endsWith('</social_expression>'))invalid=true;}catch{invalid=true;}return'';}).trim();return{clean,block:count===1&&!invalid?block:null,invalid:invalid||count>1};}
-export function expressionAdvice(rt,p){const a=continuityOn(rt.cfg?.controls)?p?.deliveryAdvice??p?.socialProposal?.delivery:undefined;return a&&p?.voice?.forced&&p.voice.use?{...a,mode:'voice'}:a;}
+export function expressionAdvice(rt,p){
+ if(p?.voice?.reason==='text-requested')return {mode:'text'};
+ const a=continuityOn(rt.cfg?.controls)?p?.deliveryAdvice??p?.socialProposal?.delivery:undefined;
+ return a&&p?.voice?.forced&&p.voice.use?{...a,mode:'voice'}:a;
+}
 export function expressionMode(rt,p){const a=expressionAdvice(rt,p);return p?.voice?.use&&chatVoiceEnabled(rt, true)&&(p.voice.forced||!a||a.mode==='voice')?'voice':a?.mode==='meme'&&!p?.urgent&&rt.bridge.opts.config?.memeEnabled!==false?'meme':'text';}
 export function deliveryState(p){if(!p)return null;return p.expressionDelivery??={id:p.expressionToken??p.effectToken??crypto.randomUUID(),receipts:[],text:'',voiceText:'',uncertain:false,voiceStarted:false,voiceWire:false,imageWire:false,finalized:false};}
 export function speechOptions(rt,key,p,advice=expressionAdvice(rt,p)){
@@ -24,7 +28,7 @@ export function speechOptions(rt,key,p,advice=expressionAdvice(rt,p)){
  return{style:speechStyle({...opts,valence:e?.valence}),speed:prosody?opts.speed:undefined,pause:prosody?opts.pause:undefined,signature};
 }
 function reportedLanguage(p,advice) {
- return advice?.language??p.deliveryAdvice?.language??p.socialProposal?.delivery?.language;
+ return p.voice?.language??advice?.language??p.deliveryAdvice?.language??p.socialProposal?.delivery?.language;
 }
 export function speechLanguage(text,p,advice) {
  return resolveVoiceLanguage(text,{languageHint:reportedLanguage(p,advice),recentTexts:p.voiceRecentTexts});
@@ -65,6 +69,7 @@ export async function sendVoice(rt,chat,p,text,{signal,advice,tool=false}={}){
  try{
   const reported=reportedLanguage(p,advice);
   if(isVoiceLanguage(reported)&&reported!==language)throw Object.assign(new Error('台词与语种标记不匹配'),{voiceCode:'TTS_LANGUAGE_MISMATCH'});
+  d.language=language;
   const r=await rt.voice.say(chat,text,send,{signal,force:p.voice.forced===true,style:options.style,speed:options.speed,pause:options.pause,language,timing});
   if(!r?.sent&&!chat.socialVoiceSent)throw Error('Voice result not confirmed');d.voiceOutcome='sent';
   const timingOutcome=rt.bridge.opts?.config?.dryRun?'dry-run':d.voiceOutcome;

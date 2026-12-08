@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.45",
+  "version": "1.70.46",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -162,6 +162,7 @@
     "video-source.mjs",
     "video.mjs",
     "voice-emotion.mjs",
+    "voice-followup.mjs",
     "voice-inbox.mjs",
     "voice-lab.mjs",
     "voice-language.mjs",
