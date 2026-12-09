@@ -1,4 +1,51 @@
 let continuityData=null,continuityRequest=null,continuityLast=0,continuityShowDetails=false;
+const memoryDialog=$('#memory-source');
+let memoryPreview;
+function filterMemory(){
+ const kind=$('#memory-kind').value,query=$('#memory-query').value.trim().normalize('NFKC').toLowerCase();
+ let count=0;
+ for(const row of document.querySelectorAll?.('#continuity-detail [data-memory-kind]')??[]){
+  const label=row.querySelector('p').textContent.normalize('NFKC').toLowerCase();
+  row.hidden=(kind!=='all'&&kind!==row.dataset.memoryKind)||!label.includes(query);
+  if(!row.hidden)count++;
+ }
+ for(const section of document.querySelectorAll?.('#continuity-detail [data-memory-section]')??[]){
+  section.hidden=kind!=='all'&&kind!==section.dataset.memorySection;
+ }
+ $('#memory-count').textContent=count?count+' 条记忆':'没有符合筛选的记忆';
+}
+$('#memory-kind').addEventListener('change',filterMemory);
+$('#memory-query').addEventListener('input',filterMemory);
+$('#memory-return').addEventListener('click',()=>memoryDialog.close());
+memoryDialog.addEventListener('close',()=>{
+ const prior=memoryPreview;memoryPreview=null;
+ $('#memory-source-content').replaceChildren();
+ prior?.controller.abort();
+ if(!prior||location.hash!=='#continuity')return;
+ (prior.button.isConnected?prior.button:$('#memory-query')).focus({preventScroll:true});
+ window.scrollTo({top:prior.scroll,behavior:'instant'});
+});
+$('#continuity-detail').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-memory-source]');
+ if(!button||memoryDialog.open)return;
+ const {selected:scope,person}=continuityData??{};
+ if(!scope||scope!==$('#continuity-scope').value)return;
+ const request={button,scroll:window.scrollY,controller:new AbortController()};
+ memoryPreview=request;
+ const content=$('#memory-source-content');
+ content.textContent='正在核对来源…';
+ memoryDialog.showModal();memoryDialog.scrollTop=0;
+ try{
+  const {title,excerpts}=await json('continuity/source',
+   {scope,id:button.dataset.memorySource,kind:button.dataset.kind,...(person&&$('#continuity-qq').value.trim()?{qq:person}:{})},request.controller.signal);
+  if(memoryPreview!==request||!memoryDialog.open)return;
+  content.innerHTML='<h3>'+esc(title)+'</h3><p class="continuity-muted">所选会话保存的消息节选</p>'+excerpts.map(row=>
+   '<article class="memory-quote"><p>'+esc(row.direction==='out'?'角色':'QQ '+row.qq)+' · '+
+   esc(new Date(row.at).toLocaleString('zh-CN'))+'</p><blockquote>'+esc(row.text)+(row.truncated?'…':'')+'</blockquote></article>').join('');
+ }catch(error){
+  if(memoryPreview===request&&memoryDialog.open)content.textContent=error.message;
+ }
+});
 const continuityGroups = [
   {owner: 'continuity', title: '话题、记忆与更正', items: [
     ['topicMemoryEnabled', '记住正在聊什么', '保留少量相关前因，方便接着聊'],
@@ -96,7 +143,12 @@ function renderContinuity(){const d=continuityData;if(!d)return;renderLearningDi
 function renderContinuityDetail(details){
  const supplementary=$('#continuity-additional-details');
  if(supplementary)supplementary.hidden=!details||!continuityShowDetails;
- $('#continuity-detail').innerHTML=!details||!continuityShowDetails?'<p class="continuity-muted">默认只显示数量。展开后可查看所选会话的摘要与感受，可能含私聊信息；不会展示原始聊天全文。</p>':renderContinuityDetails(details);
+ const open=Boolean(details&&continuityShowDetails);
+ $('#memory-filters').hidden=!open;
+ $('#continuity-detail').innerHTML=open?renderContinuityDetails(details):'<p class="continuity-muted">'+
+  (continuityShowDetails?'正在读取所选会话…':'展开后可搜索摘要与共同经历。点「查看出处」才读取对应的消息节选。')+'</p>';
+ if(open)filterMemory();
+ $('#continuity-reveal').setAttribute?.('aria-expanded',String(continuityShowDetails));
  $('#continuity-reveal').textContent=continuityShowDetails?'收起会话摘要':'展开所选会话摘要';
  const scope=details&&continuityShowDetails?continuityData?.selected:null;
  if(location.hash==='#interests')syncCuriosityScope(continuityData?.scopes??[]);
@@ -136,9 +188,31 @@ function sharedExperienceDetailLines(rows) {
  }
  return lines;
 }
-function renderContinuityDetails(v){const section=(title,rows)=>`<div><h3>${esc(title)}</h3>${rows.length?rows.map(x=>`<div class="continuity-row">${esc(x)}</div>`).join(''):'<p>暂无记录，或此项已关闭。</p>'}</div>`;const h=v.storedHabits??{},names={quiet:'少调侃',light:'偶尔玩笑',playful:'熟人玩笑',direct:'偏好直答',company:'偏好陪聊',normal:'普通边界',no_followup:'不主动追问',no_teasing:'不拿本人开玩笑'};return'<div class="continuity-state-grid">'+section('话题与未完问题',(v.topicThreads??v.topics??[]).map(x=>x.topic+' · '+({active:'继续聊',resolved:'已解决',dropped:'已结束'}[x.status??'active'])+(x.question?' · 没聊完：'+x.question:'')+(x.result?' · 结果：'+x.result:'')+(x.participants?.length?' · 参与QQ '+x.participants.join('、'):'')+(x.sourceCount!==undefined?' · 可定点恢复 '+x.sourceCount+'/'+x.anchorCount+' 条原消息':'')))+(Array.isArray(v.sharedExperiences)?section('共同经历',sharedExperienceDetailLines(v.sharedExperiences)):'')+section('讨论中的观点',discussionDetailLines(v.topicThreads??v.topics??[]))+section('待跟进事项',concernDetailLines(v.storedConcerns??[]))+section('感受余韵',(v.feelings??[]).map(x=>x.state+' · '+x.reason+' · 当前强度 '+x.strength))+section('所查QQ的相处偏好',habitDetailLines(v,names))+section('已更正的记忆',(v.corrections??[]).map(r=>'QQ '+r.qq+' · '+(r.withdrawn?'旧说法已撤回，新内容不在本会话共享':'当前以「'+r.current+'」为准')))+section('最近实际用过的表达',v.deliverySummary?.turns?[('近窗 '+v.deliverySummary.turns+' 个已确认回合：文字 '+v.deliverySummary.text+'、语音 '+v.deliverySummary.voice+'、表情 '+v.deliverySummary.meme+'；部分送达 '+v.deliverySummary.partial+' 个。同一回合可能有多种渠道，未确认的不计。')]:[])+section('本会话最近一次整理结果',learningResultLines(v.learningResults))+section('自己的生活整理结果',lifeLearningResultLines(v.lifeLearningResults))+section('近期生活细节',(v.experiences??[]).map(x=>x.activity+' · '+x.detail+(x.next?' · '+x.next:'')))+section('具体兴趣看法',(v.opinions??[]).map(x=>x.topic+' · '+x.view))+'</div>';}
+function memorySection(title, kind, records) {
+ const rows=records.map(({label,id})=>`<div class="continuity-row memory-card" data-memory-kind="${kind}">
+  <p>${esc(label)}</p>${id?`<button type="button" class="button ghost small" aria-haspopup="dialog"
+   data-kind="${kind}" data-memory-source="${esc(id)}">查看出处</button>`:''}
+ </div>`).join('');
+ return `<div data-memory-section="${kind}"><h3>${title}</h3>${rows||'<p>暂无记录。</p>'}</div>`;
+}
+function renderContinuityDetails(v){
+ const section=(title,rows)=>`<div><h3>${esc(title)}</h3>${rows.length?rows.map(x=>`<div class="continuity-row">${esc(x)}</div>`).join(''):'<p>暂无记录，或此项已关闭。</p>'}</div>`;
+ const names={quiet:'少调侃',light:'偶尔玩笑',playful:'熟人玩笑',direct:'偏好直答',company:'偏好陪聊',normal:'普通边界',no_followup:'不主动追问',no_teasing:'不拿本人开玩笑'};
+ const topics=(v.topicThreads??v.topics??[]).map(x=>({
+  label:[x.topic,({active:'继续聊',resolved:'已解决',dropped:'已结束'}[x.status??'active']),
+   x.question&&'没聊完：'+x.question,x.result&&'结果：'+x.result,
+   x.participants?.length&&'参与QQ '+x.participants.join('、'),
+   x.sourceCount!==undefined&&'可核对 '+x.sourceCount+'/'+x.anchorCount+' 条原消息'].filter(Boolean).join(' · '),
+  id:x.sourceCount>0&&/^[a-f0-9]{24}$/.test(x.id)?x.id:null
+ }));
+ const episodes=v.sharedExperiences?.flatMap(row=>sharedExperienceDetailLines([row]).map(label=>({
+  label,id:row?.status==='active'&&/^e[a-f0-9]{24}$/.test(row.id)?row.id:null
+ })));
+ return '<div class="memory-results">'+memorySection('话题与未完问题','topic',topics)+
+  (episodes?memorySection('共同经历','experience',episodes):'')+'</div><div class="continuity-state-grid">'
+  +section('讨论中的观点',discussionDetailLines(v.topicThreads??v.topics??[]))+section('待跟进事项',concernDetailLines(v.storedConcerns??[]))+section('感受余韵',(v.feelings??[]).map(x=>x.state+' · '+x.reason+' · 当前强度 '+x.strength))+section('所查QQ的相处偏好',habitDetailLines(v,names))+section('已更正的记忆',(v.corrections??[]).map(r=>'QQ '+r.qq+' · '+(r.withdrawn?'旧说法已撤回，新内容不在本会话共享':'当前以「'+r.current+'」为准')))+section('最近实际用过的表达',v.deliverySummary?.turns?[('近窗 '+v.deliverySummary.turns+' 个已确认回合：文字 '+v.deliverySummary.text+'、语音 '+v.deliverySummary.voice+'、表情 '+v.deliverySummary.meme+'；部分送达 '+v.deliverySummary.partial+' 个。同一回合可能有多种渠道，未确认的不计。')]:[])+section('本会话最近一次整理结果',learningResultLines(v.learningResults))+section('自己的生活整理结果',lifeLearningResultLines(v.lifeLearningResults))+section('近期生活细节',(v.experiences??[]).map(x=>x.activity+' · '+x.detail+(x.next?' · '+x.next:'')))+section('具体兴趣看法',(v.opinions??[]).map(x=>x.topic+' · '+x.view))+'</div>';}
 async function loadContinuity({replace=false}={}) {
- if (continuityRequest && !replace) return;
+ if (memoryDialog.open || continuityRequest && !replace) return;
  const request = {};
  continuityRequest = request;
  try {
@@ -153,7 +227,7 @@ async function loadContinuity({replace=false}={}) {
   }
   if (memoryPage && continuityShowDetails) params.set('details','1');
   const data = await json('continuity?'+params);
-  if (continuityRequest !== request) return;
+  if (continuityRequest !== request || memoryDialog.open) return;
   continuityData = data;
   continuityLast = Date.now();
   renderContinuity();
@@ -169,12 +243,14 @@ mountContinuity();
 $('#refresh-continuity').addEventListener('click',loadContinuity);
 $('#continuity-scope').addEventListener('change',()=>{
  continuityShowDetails = false;
+ if(continuityData)continuityData.details=undefined;
  renderContinuityDetail();
  loadContinuity({replace:true});
 });
 $('#continuity-lookup').addEventListener('click',loadContinuity);
 $('#continuity-reveal').addEventListener('click',()=>{
  continuityShowDetails = !continuityShowDetails;
+ if(!continuityShowDetails&&continuityData)continuityData.details=undefined;
  renderContinuityDetail();
  loadContinuity({replace:true});
 });
@@ -193,6 +269,9 @@ document.addEventListener('click',e=>{
 const continuityPages=['continuity','interests','personality','services'];
 document.addEventListener('social-view-changed',({detail:view})=>{
  if(view!=='continuity'){
+  if(memoryDialog.open)memoryDialog.close();
+  $('#memory-query').value='';
+  $('#memory-kind').value='all';
   continuityRequest=null;
   continuityShowDetails=false;
   continuityData=null;

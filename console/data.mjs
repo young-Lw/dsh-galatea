@@ -2,7 +2,7 @@ import{attachLearningReceiptDetails}from'../packages/dsh-social-runtime/learning
 import{effectiveEmotion}from'../packages/dsh-social-runtime/effective-emotion.mjs';
 import{lifeAffectView}from'../packages/dsh-social-runtime/life-affect.mjs';
 import{isMealActivity,validateLifeProfile}from'../packages/dsh-social-runtime/life-profile.mjs';
-import{continuityReadView}from'../packages/dsh-social-runtime/continuity-view.mjs';
+import{continuityReadView,continuitySourcePreview}from'../packages/dsh-social-runtime/continuity-view.mjs';
 import{ContextRenewals}from'../packages/dsh-social-runtime/context-renewal.mjs';
 import{selfMemoryView}from'../packages/dsh-social-runtime/self-memory.mjs';
 import {forumReadingView,saveForumReadingControl} from '../packages/dsh-social-runtime/forum-reading.mjs';
@@ -48,6 +48,10 @@ export function continuity(query={}){
  v.diagnostics={...v.diagnostics,applied:r.learningDiagnosticsEnabled===c.learningDiagnosticsEnabled,writeOK:r.learningDiagnosticsWriteOK??null};
  v.eventMotives.writerWriteOK=r.expansion?.eventWriteOK??null;
  return{...attachLearningReceiptDetails(v,r.learningReceipts),reportedStartedAt:r.startedAt??null,reportedStoppedAt:r.stoppedAt??null};
+}
+export function memorySource({scope,id,kind,qq}){
+ return continuitySourcePreview(paths.root,{scope,id,kind,qq,controls:settings(),
+  boundary:continuityBoundary()(scope),botQQ:identity().botQQ});
 }
 export function settings(){return loadControls(paths.admin)??{...CONTROL_DEFAULTS};}
 export function saveSettings(input){

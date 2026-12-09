@@ -11,6 +11,7 @@ import{retryLurking}from'./data.mjs';
 import {oneBotView,saveOneBot,OneBotConfigError} from './onebot-view.mjs';
 import {QzoneReader,QzoneReadError} from './qzone-reader.mjs';
 import{withContinuityAvailability}from'./continuity-availability.mjs';
+import{memorySource}from'./data.mjs';
 import {readContextRenewal, requestContextRenewal} from '../packages/dsh-social-runtime/context-renewal.mjs';
 import {SongError,SongPreviews} from './song-preview.mjs';
 import {Jukebox} from './jukebox.mjs';
@@ -159,6 +160,9 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
     return json(403,{error:'潜水重试仅限当前本机控制台'});
    const oneBotRoute=route==='/api/onebot';
    const collectionRoute=route==='/api/my-collections';
+   const memorySourceRoute=route==='/api/continuity/source';
+   if(memorySourceRoute&&(req.method!=='POST'||url.searchParams.size||req.headers['sec-fetch-site']==='same-site'))
+    return json(403,{error:'只可从当前本机控制台查看记忆出处'});
    const reminderRoute=route==='/api/my-reminders';
    if(reminderRoute&&(req.method!=='POST'||url.searchParams.size||req.headers['sec-fetch-site']==='same-site'))
     return json(403,{error:'请从本机控制台管理自己的提醒。'});
@@ -182,7 +186,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
     }
     if(req.headers.origin!==origin||req.headers['x-console-key']!==nonce||!/^application\/json/.test(req.headers['content-type']??''))return json(403,{error:'请求校验未通过，请刷新页面'});
     if(groupCultureRoute&&url.searchParams.size)return json(400,{error:'更新范围只接受请求中的群聊'});
-    const limit=agentRoute?8192:voiceConfig?131072:voiceRoute?4096:guideRoute?2048:oneBotRoute?65536:(collectionRoute||reminderRoute||qzoneRoute||route.startsWith('/api/jukebox')||route.startsWith('/api/music-accounts/')||route==='/api/song-preview/prepare'||qqSong||forumRoute||curiosityRoute||groupCultureRoute||lurkingRetryRoute)?8192:(route==='/api/song-preview'?25:12)*1024*1024;
+    const limit=agentRoute?8192:voiceConfig?131072:voiceRoute?4096:(guideRoute||memorySourceRoute)?2048:oneBotRoute?65536:(collectionRoute||reminderRoute||qzoneRoute||route.startsWith('/api/jukebox')||route.startsWith('/api/music-accounts/')||route==='/api/song-preview/prepare'||qqSong||forumRoute||curiosityRoute||groupCultureRoute||lurkingRetryRoute)?8192:(route==='/api/song-preview'?25:12)*1024*1024;
     if(Number(req.headers['content-length'])>limit)return json(413,{error:'上传文件过大'});
     const decoder=new StringDecoder('utf8');
     let body='',size=0;
@@ -192,6 +196,14 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
      body+=decoder.write(chunk);
     }
     const input=JSON.parse((body+decoder.end())||'{}');
+    if(memorySourceRoute){
+     if(!input||typeof input!=='object'||Array.isArray(input)||
+        Object.keys(input).some(key=>!['scope','id','kind','qq'].includes(key)||typeof input[key]!=='string')||
+        !/^(?:private|group):[1-9]\d{4,14}$/.test(input.scope??'')||!input.id||!input.kind)
+      return json(400,{error:'请选择一条当前会话的记忆'});
+     const source=memorySource(input);
+     return source?json(200,source):json(404,{error:'这条记忆的原文暂不可用。可返回查看已保存的摘要。'});
+    }
     if(agentRoute){
      if(!managed&&!['save','policy','preferences','rehearse','global-routing'].includes(input?.action))return json(503,{error:'请在已初始化的受管控制台检查外部 Agent'});
      return json(200,await externalAgent.command(input));
