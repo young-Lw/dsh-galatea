@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.50**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.51**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -15,8 +15,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.50
-Set-Location .\Galatea-1.70.50
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.51
+Set-Location .\Galatea-1.70.51
 ```
 
 ## 2. 初始化自己的角色
@@ -182,6 +182,10 @@ python .\scripts\package-windows-preview.py --source . --output ..\Galatea-rebui
 ## 让 CosyVoice 3 更快开口
 
 在「声音实验室 → 语音引擎接入与参考音管理 → 计算设备与额外依赖」选择本机可用的 NVIDIA 显卡（CUDA），点「保存引擎位置」。聊天仍使用你选定的参考音。开启聊天语音后，启动聊天服务会提前加载模型；连续发语音时复用，空闲两分钟自动释放，再有语音请求就重新唤醒。CPU 安装也能复用模型。选用 CosyVoice 时，一键唤醒可启动已配置的语音识别，聊天宿主负责加载 CosyVoice。
+
+## 查找已收藏的表情
+
+在「表情收藏夹」用关键词搜索备注、标签或文件名，也可以按状态和来源筛选。点开表情查看原图和使用备注。点「返回收藏夹」会保留搜索词、筛选和滚动位置。单张图的备注、标签和启用状态由详情里的「保存更改」确认。
 
 ## 按昵称查找画像
 

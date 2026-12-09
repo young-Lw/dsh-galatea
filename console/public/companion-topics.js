@@ -176,11 +176,11 @@
       note:'概率只在合适场合参与选择，最终还要有该会话可用的表情。',
     },
     {
-      id:'meme-library', page:'memes', title:'查找或修改单张表情的启用状态', question:'我关掉一张表情的“在聊天中启用”，还要保存吗？', scope:'选中的一张表情',
-      aliases:['怎么管理一张表情包','看不到已停用的表情','刚才取消勾选的表情会立即停用吗'], searchTerms:['单张表情','表情收藏夹','已停用的表情','表情标签','保存表情','停用表情'],
-      controls:{status:{...id('meme-status-filter','表情状态'),options:{enabled:'已启用',disabled:'已停用',all:'全部状态'}},origin:id('meme-origin-filter','收藏来源')}, landing:'status',
-      explanation:'收藏夹默认显示已启用项。换状态、来源或搜索词找到那张图，打开详情，修改后点“保存更改”才会生效。',
-      steps:['在表情收藏夹用{status}和{origin}筛选，点开目标图片。','核对启用状态、说明和标签，改好后点“保存更改”，再看该图的当前状态。'],
+      id:'meme-library', page:'memes', title:'按关键词和状态查找表情', question:'我关掉一张表情的“在聊天中启用”，还要保存吗？', scope:'选中的一张表情',
+      aliases:['怎么管理一张表情包','看不到已停用的表情','刚才取消勾选的表情会立即停用吗','怎么筛选表情再返回收藏夹'], searchTerms:['单张表情','表情收藏夹','已停用的表情','表情标签','保存表情','停用表情','表情备注'],
+      controls:{query:id('meme-search','关键词'),status:{...id('meme-status-filter','状态'),options:{enabled:'已启用',disabled:'已停用',all:'全部状态'}},origin:id('meme-origin-filter','来源')}, landing:'status',
+      explanation:'收藏夹默认显示已启用项。可以搜索备注、标签或文件名，用状态和来源缩小范围。',
+      steps:['用{query}、{status}和{origin}找到表情，点开图片查看使用备注和标签。','修改后点“保存更改”。点“返回收藏夹”会保留搜索词、筛选和列表位置。'],
       note:'停用并保存后，该图会离开默认清单。将{status}切到“已停用”可找回。',
     },
     {
