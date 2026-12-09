@@ -7,6 +7,7 @@
       {"id": "my-voice", "label": "我的参考音", "path": ""}
     ]
   },
+  "indextts25": {"python": "", "sourceRoot": "", "modelDir": ""},
   "gptReferences": [
     {"id": "my-recording", "label": "自选参考音", "path": "", "text": "", "language": "zh"}
   ]

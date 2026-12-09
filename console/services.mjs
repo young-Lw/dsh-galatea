@@ -10,7 +10,8 @@ export function localWakePlan(host=paths, cosy=false){
  if(cosy){
   const asr=!host.standalone||Boolean(host.commands.asr);
   const qq=!host.standalone||Boolean(host.commands.qq);
-  return {actions:['start-dsh',...(qq?['start-napcat']:[]),...(asr?['start-asr']:[])],voice:asr?['asr']:[],cosy:true};
+  return {actions:['start-dsh',...(qq?['start-napcat']:[]),...(asr?['start-asr']:[])],voice:asr?['asr']:[],cosy:true,
+   ...(cosy==='indextts25'?{engineLabel:'IndexTTS 2.5'}:{})};
  }
  if(!host.standalone)return {actions:['start-napcat','start-voice','start-dsh'],voice:['tts','asr']};
  const voice=['tts','asr'].filter(id=>host.commands[id]);

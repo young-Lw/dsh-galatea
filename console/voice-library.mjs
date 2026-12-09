@@ -6,6 +6,7 @@ import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
 import {atomicJson, safePath} from '../packages/dsh-social-runtime/store.mjs';
 import {readSongWav} from './song-wav.mjs';
+import {indexSetupIssue} from './voice-lab.mjs';
 
 const run = promisify(execFile);
 const types = new Set(['.wav', '.mp3', '.flac']);
@@ -75,7 +76,9 @@ export class VoiceLibrary {
   }
   view(cfg = this.config()) {
     const engine = cfg.cosyvoice3 ?? {};
-    return {cosyvoice3:Object.fromEntries(fields.map(k=>[k, engine[k] ?? (k === 'device' ? 'cpu' : '')])),
+    const index = cfg.indextts25 ?? {};
+    return {indextts25:Object.fromEntries(['python','sourceRoot','modelDir'].map(k=>[k,index[k] ?? ''])),
+      cosyvoice3:Object.fromEntries(fields.map(k=>[k, engine[k] ?? (k === 'device' ? 'cpu' : '')])),
       references:(engine.references ?? []).map(({id,label,path:wave,sourcePath})=>({id,label,path:sourcePath || wave}))};
   }
   save(cfg) {
@@ -98,6 +101,15 @@ export class VoiceLibrary {
     if (input.packageDir) engine.packageDir = entry(input.packageDir,true);
     else delete engine.packageDir;
     return this.save({...cfg, cosyvoice3:engine});
+  }
+  indexEngine(input) {
+    const keys = ['python','sourceRoot','modelDir'];
+    if (!object(input) || Object.keys(input).some(k=>!keys.includes(k))) throw failure(400,'IndexTTS 设置无效。');
+    const engine = Object.fromEntries(keys.map(k=>[k,entry(input[k],k!=='python')]));
+    if (!/^python(?:3(?:\.\d+)?)?(?:\.exe)?$/i.test(path.basename(engine.python))) throw failure(422,'请选择 IndexTTS 环境中的 Python。');
+    const issue = indexSetupIssue(engine);
+    if (issue) throw failure(422,issue);
+    return this.save({...this.config(),indextts25:engine});
   }
   scan(value) {
     const target = local(value);
@@ -187,6 +199,7 @@ export class VoiceLibrary {
     switch(input?.action) {
       case 'read': return this.view();
       case 'engine': return this.engine(input.cosyvoice3);
+      case 'index-engine': return this.indexEngine(input.indextts25);
       case 'scan': return this.scan(input.path);
       case 'add': return this.add(input.files);
       case 'remove': {
@@ -194,7 +207,7 @@ export class VoiceLibrary {
         const cfg = this.config(), engine = cfg.cosyvoice3 ?? {}, refs = engine.references ?? [];
         if (typeof input.id !== 'string' || !refs.some(r=>r.id===input.id)) throw failure(400,'请选择已登记的参考音。');
         const pref = readJson(safePath(this.dir,'preview-default.json'));
-        if (pref.engine==='cosyvoice3' && pref.reference===input.id) throw failure(409,'请先为聊天选择其他默认声音，再移除这段参考音。');
+        if (['cosyvoice3','indextts25'].includes(pref.engine) && pref.reference===input.id) throw failure(409,'请先为聊天选择其他默认声音，再移除这段参考音。');
         const remaining = refs.filter(r=>r.id!==input.id);
         const view = this.save({...cfg,cosyvoice3:{...engine,references:remaining}});
         this.discardUnused(refs.filter(r=>r.id===input.id && r.sourcePath).map(r=>r.path),remaining);

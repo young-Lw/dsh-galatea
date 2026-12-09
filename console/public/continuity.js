@@ -58,8 +58,8 @@ const continuityGroups = [
     ['feedbackReduction', '降频后保留多少比例的机会', 0.1, 1, 0.1]
   ]},
   {owner: 'voice', title: '按语境说话', items: [
-    ['voiceEmotionEnabled', '由语境选择既有语音声线', '用于 GPT-SoVITS 的语气档。CosyVoice 3 使用选定的参考音。'],
-    ['voiceProsodyEnabled', '由语境轻调语速与停顿', 'GPT-SoVITS 在基础速度上小幅调整，CosyVoice 3 使用原速。']
+    ['voiceEmotionEnabled', '由语境选择既有语音声线', '用于 GPT-SoVITS 的语气档。CosyVoice 3 和 IndexTTS 2.5 使用选定的参考音。'],
+    ['voiceProsodyEnabled', '由语境轻调语速与停顿', 'GPT-SoVITS 在基础速度上小幅调整，CosyVoice 3 和 IndexTTS 2.5 使用原速。']
   ], fields: []},
   {owner: 'memes', title: '表情回应', items: [
     ['memeOnlyEnabled', '允许只用一张表情回应', '确认只发图；提交前失败可回文字']

@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.46",
+  "version": "1.70.47",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -67,6 +67,7 @@
     "history-recall.mjs",
     "identity.mjs",
     "inbound-content.mjs",
+    "index-tts-preview.py",
     "index.mjs",
     "interest-curiosity.mjs",
     "interest-selection.mjs",

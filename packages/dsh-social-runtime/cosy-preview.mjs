@@ -6,12 +6,13 @@ import {fileURLToPath} from 'node:url';
 import {readSongWav} from './song-wav.mjs';
 
 const script = fileURLToPath(new URL('./cosy-preview.py', import.meta.url));
+const indexScript = fileURLToPath(new URL('./index-tts-preview.py', import.meta.url));
 const maxBytes = 44 + 24000 * 2 * 30;
 const error = (statusCode, message) => Object.assign(new Error(message), {name:'CosyPreviewError', statusCode});
 const localPath = value => typeof value === 'string' && path.isAbsolute(value) && !/^[\\/]{2}|[\u0000-\u001f]/.test(value);
 const failures = {
   2: [400, '请填写所选语言的可朗读台词。'],
-  3: [503, 'CosyVoice 3 环境或模型不完整，请检查 Python、权重和运行设备。'],
+  3: [503, '语音环境或模型不完整，请检查所选引擎的 Python、权重和运行设备。'],
   4: [422, '参考音须为本机 WAV，时长 1–30 秒，采样率至少 16 kHz。'],
   5: [422, '日语汉字与平假名需要本地 pyopenjtalk 和词典。'],
   6: [422, '试听音频为空或超过 30 秒，请缩短台词再试听。'],
@@ -22,7 +23,7 @@ function connection(config) {
   if (![config?.python,config?.sourceRoot,config?.modelDir].every(localPath)
       || [config.packageDir,config.cacheDir].some(value => value != null && !localPath(value))
       || !['cpu','cuda'].includes(config.device ?? 'cpu')) throw error(...failures[3]);
-  return {python:config.python, sourceRoot:config.sourceRoot, modelDir:config.modelDir, packageDir:config.packageDir,
+  return {engine:config.engine, python:config.python, sourceRoot:config.sourceRoot, modelDir:config.modelDir, packageDir:config.packageDir,
     cacheDir:config.cacheDir, device:config.device ?? 'cpu'};
 }
 
@@ -48,7 +49,7 @@ export class CosyWorker {
     const scratch = fs.mkdtempSync(path.join(parent,'cosy-preview-'));
     let child;
     try {
-      child = this.spawnWorker(config.python,['-B','-X','utf8',script,'--chat'], {
+      child = this.spawnWorker(config.python,['-B','-X','utf8',config.engine === 'indextts25' ? indexScript : script,'--chat'], {
         cwd:scratch, windowsHide:true, shell:false, stdio:['pipe','pipe','pipe'],
         env:{...process.env, TMPDIR:scratch, TMP:scratch, TEMP:scratch, PYTHONIOENCODING:'utf-8'},
       });
@@ -56,22 +57,22 @@ export class CosyWorker {
       fs.rmSync(scratch,{recursive:true,force:true});
       throw cause;
     }
-    const worker = {child, key, scratch, ready:false, pending:null, device:config.device};
+    const worker = {child, key, scratch, ready:false, pending:null, device:config.device, engine:config.engine ?? 'cosyvoice3'};
     // Keep a fixed diagnostic category only. Native logs can contain local filenames.
     let fragment = '';
     child.stderr?.on('data',bytes=>{
       const tail = fragment + bytes.toString();
-      const match = tail.match(/COSY_PHASE (imports|model|cuda) (\w{1,60})[\r\n]/);
+      const match = tail.match(/(?:COSY|VOICE)_PHASE (imports|model|cuda) (\w{1,60})[\r\n]/);
       if(match)worker.diagnostic=match[1]+'/'+match[2];
       fragment=tail.slice(-100);
     });
     this.worker = worker;
-    this.onState('loading',config.device);
+    this.onState('loading',config.device,undefined,worker.engine);
     child.on('error', () => this.retire(worker, error(...failures[3]), 'error'));
     child.stdin.on('error', () => {}); // An early Python exit reports its own code on close.
     worker.done = new Promise(resolve => child.once('close', async code => {
       worker.diagnostic ??= 'exit/'+code;
-      this.retire(worker,error(...(failures[code] ?? [502,'CosyVoice 3 进程已退出。'])), 'error');
+      this.retire(worker,error(...(failures[code] ?? [502,'语音引擎进程已退出，请检查运行环境和可用显存。'])), 'error');
       await fs.promises.rm(scratch,{recursive:true,force:true,maxRetries:3}).catch(()=>{});
       resolve();
     }));
@@ -84,7 +85,7 @@ export class CosyWorker {
     clearTimeout(this.idleTimer);
     worker.pending?.(reason);
     if (worker.child.exitCode === null && !worker.child.killed) worker.child.kill();
-    this.onState(state, worker.device, state==='error' ? worker.diagnostic ?? 'worker/'+reason.statusCode : undefined);
+    this.onState(state, worker.device, state==='error' ? worker.diagnostic ?? 'worker/'+reason.statusCode : undefined,worker.engine);
   }
   close() {
     this.closed = true;
@@ -113,7 +114,10 @@ export class CosyWorker {
         let size = 0, headerBytes = 0;
         const stop = reason => this.retire(worker,reason,'error');
         const abort = () => this.retire(worker,cancelled());
-        const timer = setTimeout(() => stop(error(504,'CosyVoice 3 合成超时。')),180000);
+        const index = config.engine === 'indextts25';
+        const timer = setTimeout(() => stop(error(504,index
+          ? 'IndexTTS 2.5 等待超时。请检查可用显存，稍后用短句重新试听。'
+          : '语音引擎合成超时。')),index ? 420000 : 180000);
         const cleanup = () => {
           clearTimeout(timer);
           worker.pending = null;
@@ -127,7 +131,7 @@ export class CosyWorker {
           const expected = header.readUInt32BE();
           size += chunk.length;
           if (expected > maxBytes || size > expected || (warmup ? expected !== 0 : expected < 44)) {
-            stop(error(502,'CosyVoice 3 返回的音频长度无效。')); return;
+            stop(error(502,'语音引擎返回的音频长度无效。')); return;
           }
           if (chunk.length) chunks.push(chunk);
           if (size === expected) { cleanup(); resolve(Buffer.concat(chunks,size)); }
@@ -140,10 +144,11 @@ export class CosyWorker {
       });
       if (!warmup) {
         const wav = readSongWav(audio);
-        if (wav.rate !== 24000 || wav.channels !== 1 || wav.seconds > 30) throw error(...failures[6]);
+        const rate = config.engine === 'indextts25' ? 22050 : 24000;
+        if (wav.rate !== rate || wav.channels !== 1 || wav.seconds > 30) throw error(...failures[6]);
       }
       worker.ready = true;
-      this.onState('ready',worker.device);
+      this.onState('ready',worker.device,undefined,worker.engine);
       return audio;
     } finally {
       if (worker === this.worker) {
