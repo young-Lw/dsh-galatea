@@ -27,7 +27,7 @@ def load(request):
         free_bytes, _ = torch.cuda.mem_get_info()
         model = IndexTTS2(cfg_path=str(weights / "config.yaml"), model_dir=str(weights),
                           device="cuda:0", use_bf16=torch.cuda.is_bf16_supported(), use_cuda_kernel=False)
-        if free_bytes < 6 * 1024**3:
+        if model.low_vram or free_bytes < 6 * 1024**3:
             # The speaker embedding is reused across turns. Compute it on CPU
             # when other applications already occupy much of the display GPU.
             model.semantic_model.cpu()
@@ -41,20 +41,6 @@ def load(request):
                 return encode(features.cpu(), attention_mask.cpu()).to(model.device)
 
             model.get_emb = encode_on_cpu
-        elif model.low_vram:
-            # The encoder is only needed for a new reference. Give its memory
-            # to the vocoder while generating speech from the cached embedding.
-            encode = model.get_emb
-
-            def encode_reference(*args, **kwargs):
-                model.semantic_model.to(model.device)
-                try:
-                    return encode(*args, **kwargs)
-                finally:
-                    model.semantic_model.cpu()
-                    torch.cuda.empty_cache()
-
-            model.get_emb = encode_reference
         return model
     except Exception as exc:
         print("VOICE_PHASE model", type(exc).__name__, file=sys.stderr, flush=True)
