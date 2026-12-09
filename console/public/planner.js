@@ -129,8 +129,18 @@ function showView(name){
 for(const name of ['agenda','calendar'])$id('show-'+name).addEventListener('click',()=>showView(name));
 for(const filter of [agendaScope,agendaType])filter.addEventListener('change',render);
 const tracking=$id('tracking'), trackingScope=$id('tracking-scope');
-$id('show-tracking').addEventListener('click',()=>tracking.showModal());
+let trackingOrigin;
+$id('show-tracking').addEventListener('click',event=>{
+  trackingOrigin=window.scrollY;
+  tracking.showModal();
+  event.currentTarget?.setAttribute('aria-expanded','true');
+});
 $id('tracking-close').addEventListener('click',()=>tracking.close());
+tracking.addEventListener('close',()=>{
+  $id('show-tracking').setAttribute('aria-expanded','false');
+  $id('show-tracking').focus({preventScroll:true});
+  if(Number.isFinite(trackingOrigin))window.scrollTo({top:trackingOrigin,behavior:'instant'});
+});
 trackingScope.addEventListener('change',renderTracking);
 
 function agendaNames(tasks){
@@ -156,12 +166,12 @@ function scopeOptions(select,names){
   select.dataset.options=key;
 }
 function renderTracking(){
-  scopeOptions(trackingScope,agendaNames(records.watches));
+  scopeOptions(trackingScope,agendaNames(records.destinations.concat(records.watches)));
   let visible=0;
   for(const task of records.watches){
     const match=!trackingScope.value || task.scope===trackingScope.value;
     const row=document.getElementById('planner-task-'+task.id);
-    if(row)row.hidden=!match;
+    if(row && tracking.contains(row))row.hidden=!match;
     if(match)visible++;
   }
   $id('new-watch').disabled=!canCreate();
@@ -177,14 +187,14 @@ function agendaRow(item,names){
   time.dateTime=new Date(at).toISOString();
   const info=dom('span',undefined,'planner-agenda-info');
   const badge=dom('span',kind==='reminder'?({required:'一定提醒',casual:'偶尔聊起',silent:'只记在手账'}[task.deliveryMode]??eventKinds[kind]):eventKinds[kind],'planner-agenda-kind '+kind);
-  const arrow=dom('span','›','planner-agenda-arrow');
-  arrow.setAttribute('aria-hidden','true');
+  button.dataset.plannerEntry=[task.id,kind,item.originalAt??at].join(':');
+  button.setAttribute('aria-haspopup','dialog');
   const details=[names.get(task.scope)];
   if(item.originalAt!=null && item.originalAt!==at)details.push('由 '+localDate(item.originalAt).slice(5)+' '+clock(item.originalAt)+' 移来');
   if(item.done)details.push('已办完');
   info.append(dom('strong',eventSubject(item)),dom('small',details.join(' · ')));
-  button.append(time,info,badge,arrow);
-  button.addEventListener('click',()=>window.myReminderPanel.show(task.id,item));
+  button.append(time,info,badge);
+  button.addEventListener('click',()=>window.myReminderPanel.show(task.id,item,button,'返回周议程'));
   row.append(button);
   return row;
 }
@@ -197,7 +207,7 @@ function renderAgenda(today){
     return;
   }
   const type=agendaType.value||'reminder';
-  const names=agendaNames(type==='reminder'?records.tasks:records.watches);
+  const names=agendaNames([...records.destinations,...records.tasks,...records.watches]);
   scopeOptions(agendaScope,names);
   const activeScope=agendaScope.value;
   const items=[...cells.values()].flat().filter(({kind,task})=>
@@ -326,7 +336,7 @@ grid.addEventListener('keydown',event=>{
 grid.addEventListener('click',event=>{
   const btn=event.target.closest('[data-slot]');if(!btn)return;
   const k=Number(btn.dataset.slot);setFocus(k);
-  open(monday+(k%7)*DAY+Math.floor(k/7)*HOUR,cells.get(k)??[]);
+  open(monday+(k%7)*DAY+Math.floor(k/7)*HOUR,cells.get(k)??[],'reminder',btn);
 });
 function selectDay(at){
   selectedDay=Math.max(firstDay,Math.min(lastDay,at));
@@ -432,7 +442,7 @@ function unavailable() {
   if(!ready)return '正在核对可用会话，请刷新手账后重试。';
   return records.enabled?'当前没有允许接收通知的会话。':'委托功能已关闭，可在手账底部打开并保存。';
 }
-function open(at,items,kind='reminder'){
+function open(at,items,kind='reminder',source){
   form.reset();attempt=null;
   $id('kind').value=kind;
   const options=records.destinations.map(d=>{const opt=dom('option',d.label);opt.value=d.scope;return opt;});
@@ -445,7 +455,7 @@ function open(at,items,kind='reminder'){
   $id('slot-label').textContent=localDate(at)+'　周'+weekdays[weekday(localDate(at))-1]+'　'+clock(at)+'（UTC+8）';
   $id('slot-items').replaceChildren(...items.map(item=>{
     const b=dom('button',clock(item.at)+'　'+eventText(item)+'　查看委托','button ghost small');
-    b.type='button';b.addEventListener('click',()=>{dialog.close();window.myReminderPanel.show(item.task.id,item);});return b;
+    b.type='button';b.addEventListener('click',()=>{dialog.close();window.myReminderPanel.show(item.task.id,item,source,'返回周历');});return b;
   }));
   configure();$id('fields').disabled=!canCreate();$id('submit').disabled=!canCreate();
   $id('note').textContent=canCreate()?'':unavailable();dialog.showModal();
@@ -494,11 +504,8 @@ form.addEventListener('submit',async event=>{
   finally{submitting=false;$id('fields').disabled=!canCreate();$id('submit').disabled=!canCreate();}
 });
 window.plannerHandbook={
-  showWatch(task){
-    if(trackingScope.value && trackingScope.value!==task.scope){trackingScope.value='';renderTracking();}
-    if(!tracking.open)tracking.showModal();
-  },
   activate(){render();return window.myReminderPanel.activate();},
+  restoreTrackingFilter:renderTracking,
   sync(data){records=data;hues=taskHues(data);ready=true;loadFailed=false;render();},
   failed(){ready=false;loadFailed=true;records={tasks:[],watches:[],destinations:[],enabled:false};render();},
   update(task){

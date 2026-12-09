@@ -5,6 +5,11 @@
   const watchNotice = document.querySelector('#planner-tracking-notice');
   const notice = document.querySelector('#reminder-notice');
   const refresh = document.querySelector('#reminder-refresh');
+  const tracking = document.querySelector('#planner-tracking');
+  const detail = document.querySelector('#planner-detail');
+  const detailBody = document.querySelector('#planner-detail-body');
+  const detailNotice = document.querySelector('#planner-detail-notice');
+  const detailReturn = document.querySelector('#planner-detail-return');
   const kinds = {once:'单次', daily:'每日', weekdays:'工作日（周一至周五）', weekly:'每周'};
   const states = {active:'进行中', paused:'已暂停', cancelled:'已取消', completed:'已结束'};
   const outcomes = {
@@ -19,9 +24,34 @@
   const days = ['','周一','周二','周三','周四','周五','周六','周日'];
   let busy = false;
   let loaded = false;
+  let entry;
 
-  function hasDraft(){return list.querySelector('form') || watchesList.querySelector('form');}
-  function setNotice(text){notice.textContent=text;watchNotice.textContent=text;}
+  function hasDraft(){
+    return [list,watchesList].some(container=>[...container.querySelectorAll('form')].some(form=>
+      !Object.hasOwn(form.dataset,'originalAt') || Object.hasOwn(form.dataset,'dirty')));
+  }
+  function setNotice(text){
+    notice.textContent=text;
+    watchNotice.textContent=text;
+    if(detail?.open)detailNotice.textContent=text;
+  }
+
+  detailReturn?.addEventListener('click',()=>detail.close());
+  detail?.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+  detail?.addEventListener('close',()=>{
+    if(!entry)return;
+    const {placeholder,source,scroll,entryKey,slot,inTracking}=entry;
+    entry=null;
+    placeholder.replaceWith(detailBody.firstElementChild);
+    window.plannerHandbook.restoreTrackingFilter();
+    const fallback=document.querySelector(inTracking?'#planner-tracking-scope':slot!==undefined?'#planner-show-calendar':'#planner-agenda-scope');
+    const target=source?.isConnected?source:entryKey
+      ? document.querySelector('[data-planner-entry="'+CSS.escape(entryKey)+'"]')
+      : slot!==undefined?document.querySelector('[data-slot="'+slot+'"]'):null;
+    (target??fallback)?.focus({preventScroll:true});
+    if(inTracking)tracking.scrollTop=scroll;
+    else window.scrollTo({top:scroll,behavior:'instant'});
+  });
 
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -195,7 +225,17 @@
     const zone=t.schedule?.timeZone??'Asia/Hong_Kong', dest=t.scope.split(':');
     const uploads=t.sourceKind==='bili_uploads';
     const goal=t.condition?.kind==='fact'?t.condition.text:t.condition?.kind==='updates'?(t.condition.text?'新增含「'+t.condition.text+'」的正文':'网页新增正文'):t.condition?.kind==='registration'?'等报名开放':t.condition?'等网页出现「'+t.condition.text+'」':'';
-    header.append(node('strong',t.sourceTitle || goal || (uploads?'B 站 UP 主 · UID '+new URL(t.url).pathname.split('/')[1]:t.url)),node('small',states[t.status]??'已结束','mini-tag'));
+    const title=t.sourceTitle || goal || (uploads?'B 站 UP 主 · UID '+new URL(t.url).pathname.split('/')[1]:t.url);
+    const status=states[t.status]??'已结束';
+    const summary=node('button',undefined,'planner-watch-summary');
+    summary.type='button';summary.setAttribute('aria-haspopup','dialog');
+    summary.dataset.plannerEntry='watch:'+t.id;
+    const info=node('span');
+    info.append(node('strong',title),node('small',t.nextCheckAt?'下次核查 '+moment(t.nextCheckAt,zone):'当前没有下次核查'));
+    summary.append(info,node('span',status,'mini-tag'));
+    summary.addEventListener('click',()=>window.myReminderPanel.show(t.id,null,summary,'返回追踪列表'));
+    header.append(node('strong',title),node('small',status,'mini-tag'));
+    row.append(summary);
     row.append(header,node('p',[dest[0]==='private'?'私聊 '+dest[1]:'群聊 '+dest[1],
       t.checkSchedule?'核查 '+scheduleText(t.checkSchedule)+'（'+t.checkSchedule.timeZone+'）':'每 '+t.intervalMinutes+' 分钟核查',modes[t.mode],goal?'':(uploads?'只报新投稿':t.filter==='stable'?'只看正式版':'全部条目'),
       t.titleContains?'标题含「'+t.titleContains+'」':''].filter(Boolean).join(' · '),'muted'));
@@ -249,9 +289,11 @@
     }
     return row;
   }
-  function occurrenceForm(row,task,item){
+  function occurrenceForm(row,task,item,focus=true){
     row.querySelector('.reminder-occurrence')?.remove();
     const box=node('form',undefined,'reminder-edit reminder-occurrence'), fields=node('fieldset');
+    box.dataset.originalAt=String(item.originalAt);
+    box.addEventListener('input',()=>{box.dataset.dirty='true';});
     const zone=task.schedule.timeZone,slot={originalAt:item.originalAt,expectedAt:item.at};
     fields.append(node('legend',moment(item.at,zone)+' · 这一次'));
     if(item.at!==item.originalAt)fields.append(node('p','原定 '+moment(item.originalAt,zone),'muted'));
@@ -268,7 +310,7 @@
         void change(row,task,'move_once',{...slot,when:{kind:'once',date,time,timeZone:zone}},item.originalAt);
       });
     }else box.addEventListener('submit',event=>event.preventDefault());
-    box.append(fields);row.append(box);done.focus();
+    box.append(fields);row.append(box);if(focus)done.focus();
   }
   function slotAt(task,at){
     const edit=task.edits?.find(e=>e.at===at);
@@ -324,6 +366,7 @@
   async function change(row, task, action, patch = {}, originalAt) {
     if (busy) return;
     busy = true; refresh.disabled = true;
+    if(detail?.open)detailReturn.disabled=true;
     const controls = [...row.querySelectorAll('button,fieldset')];
     controls.forEach(el => {el.disabled = true;});
     try {
@@ -339,11 +382,12 @@
     } catch (e) { setNotice(e.message); }
     finally {
       controls.forEach(el => {el.disabled = false;});
+      if(detail?.open)detailReturn.disabled=false;
       busy = false; refresh.disabled = false;
     }
   }
   async function load() {
-    if (busy) return;
+    if (busy || detail?.open) return;
     if (hasDraft() && !window.confirm('重新读取将放弃尚未保存的修改，继续吗？')) return;
     busy = true; refresh.disabled = true;
     setNotice('正在读取委托…');
@@ -370,12 +414,24 @@
       }
       window.plannerHandbook.update(task);setNotice('已保存，可在手账中管理。');
     },
-    show(id,item){
+    show(id,item,source,returnLabel){
       const row=document.getElementById('planner-task-'+id);
-      if(row && watchesList.contains(row))window.plannerHandbook.showWatch({scope:row.dataset.scope});
-      else panel.open=true;
-      if(row && item?.kind==='reminder' && item.originalAt!=null && item.task.status!=='cancelled')occurrenceForm(row,item.task,item);
-      if(row){row.tabIndex=-1;row.focus();row.scrollIntoView({block:'nearest'});}
+      if(!row || detail.open || busy)return;
+      const inTracking=tracking.open;
+      const placeholder=node('div');
+      placeholder.style.height=row.getBoundingClientRect().height+'px';
+      placeholder.hidden=row.hidden;
+      placeholder.setAttribute('aria-hidden','true');
+      entry={placeholder,source,inTracking,scroll:inTracking?tracking.scrollTop:window.scrollY,
+        entryKey:source?.dataset.plannerEntry,slot:source?.dataset.slot};
+      row.replaceWith(placeholder);
+      row.hidden=false;detailBody.replaceChildren(row);
+      if(item?.kind==='reminder' && item.originalAt!=null && item.task.status!=='cancelled'
+          && row.querySelector('.reminder-occurrence')?.dataset.originalAt!==String(item.originalAt)){
+        occurrenceForm(row,item.task,item,false);
+      }
+      detailNotice.textContent='';detailReturn.textContent=returnLabel;
+      detail.showModal();detail.scrollTop=0;
     }
   };
 })();
