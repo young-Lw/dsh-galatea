@@ -24,7 +24,50 @@ function sharedVideoReceipt(scope,pending,ref){
  const row=candidates.find(row=>videoCandidates([{...row,text:directText(row)}]).some(candidate=>candidate.url===ref.url));
  return row?sourceReceipt(scope,row):null;
 }
-export function videoView(root,admin,now=Date.now()){const c=loadControls(admin)??CONTROL_DEFAULTS,shared=backgroundBudget(readJSON(safePath(root,'expansion-state.json'),{}),c,{kind:'video',now});const d=readJSON(safePath(root,'video-state.json'),{jobs:[],auto:{},usage:{}}),status=readJSON(safePath(admin,'video-status.json'),{});const reportedStoppedAt=readJSON(safePath(admin,'runtime-status.json'),{}).stoppedAt;return{...status,reportedStoppedAt,selectionReportedApplied:status.selectionSettings?.enabled===c.videoInterestSelection&&status.selectionSettings?.exploreRatio===c.videoExploreRatio&&status.selectionSettings?.resumeEnabled===(c.videoResumeEnabled!==false)&&status.selectionSettings?.crossPartEnabled===(c.videoCrossPartEnabled!==false),budgets:{shared,videoDaily:{used:(d.modelCalls??[]).filter(t=>dateKey(t)===dateKey(now)).length,limit:c.videoModelCalls,settingKey:'videoModelCalls'},tasksDaily:{used:d.jobs.filter(j=>dateKey(j.at)===dateKey(now)).length,limit:c.videoDaily},tasksHour:{used:d.jobs.filter(j=>dateKey(j.at)===dateKey(now)&&now-j.at<3600000).length,limit:2}},jobs:d.jobs.slice(-20).reverse().map(j=>({id:j.id,scope:j.scope==='self'?'自主观看':j.scope,at:j.at,status:j.status,title:j.metadata?.title??'视频任务',url:j.metadata?.url,range:j.range,coverage:j.coverage,chatUsage:j.chatUsage,error:j.error,failure:videoFailure(j),rounds:j.rounds,detailRounds:j.detailRounds,stage:j.stage,audio:j.audio,initialFrameCount:j.initialFrameCount,sheetCount:j.sheetCount,sceneStatus:j.sceneStatus,detailDecisions:j.detailDecisions?.map(({times,reason,level})=>({times,reason,level})),delivery:j.delivery,autonomous:j.autonomous,frames:j.frameTimes?.length??0,evidenceState:evidenceStateView(j)})),recent:(d.experiences??[]).slice(-8).reverse(),usage:d.usage??{}};}
+function videoJobView(job, experience) {
+ const evidenceState = evidenceStateView(job);
+ const source = bilibiliReference(job.metadata?.url) ?? bilibiliReference(job.reference);
+ // Summaries made in response to QQ questions stay in their original conversations.
+ const summary = job.status === 'done' && job.scope === 'self' && job.autonomous === true &&
+  experience?.autonomous === true && !job.evidenceStale && (!evidenceState.available || evidenceState.usable) &&
+  typeof experience.summary === 'string' ? experience.summary : '';
+ return {
+  id:job.id,scope:job.scope==='self'?'自主观看':job.scope,at:job.at,status:job.status,
+  title:job.metadata?.title??source?.bvid??'视频任务',url:source?.url,
+  range:job.range,coverage:job.coverage,chatUsage:job.chatUsage,error:job.error,
+  failure:videoFailure(job),rounds:job.rounds,detailRounds:job.detailRounds,stage:job.stage,
+  audio:job.audio,initialFrameCount:job.initialFrameCount,sheetCount:job.sheetCount,
+  sceneStatus:job.sceneStatus,detailDecisions:job.detailDecisions?.map(({times,reason,level})=>({times,reason,level})),
+  delivery:job.delivery,autonomous:job.autonomous,frames:job.frameTimes?.length??0,evidenceState,
+  ...(summary ? {summary:cut(summary,700)} : {}),
+ };
+}
+export function videoView(root,admin,now=Date.now()){
+ const c=loadControls(admin)??CONTROL_DEFAULTS;
+ const shared=backgroundBudget(readJSON(safePath(root,'expansion-state.json'),{}),c,{kind:'video',now});
+ const d=readJSON(safePath(root,'video-state.json'),{jobs:[],auto:{},usage:{}});
+ const status=readJSON(safePath(admin,'video-status.json'),{});
+ const reportedStoppedAt=readJSON(safePath(admin,'runtime-status.json'),{}).stoppedAt;
+ const today=d.jobs.filter(j=>dateKey(j.at)===dateKey(now));
+ const experiences=d.experiences??[];
+ const byJob=new Map(experiences.map(e=>[e.id,e]));
+ return {
+  ...status,reportedStoppedAt,
+  selectionReportedApplied:status.selectionSettings?.enabled===c.videoInterestSelection&&
+   status.selectionSettings?.exploreRatio===c.videoExploreRatio&&
+   status.selectionSettings?.resumeEnabled===(c.videoResumeEnabled!==false)&&
+   status.selectionSettings?.crossPartEnabled===(c.videoCrossPartEnabled!==false),
+  budgets:{
+   shared,
+   videoDaily:{used:(d.modelCalls??[]).filter(t=>dateKey(t)===dateKey(now)).length,limit:c.videoModelCalls,settingKey:'videoModelCalls'},
+   tasksDaily:{used:today.length,limit:c.videoDaily},
+   tasksHour:{used:today.filter(j=>now-j.at<3600000).length,limit:2},
+  },
+  jobs:d.jobs.slice(-20).reverse().map(job=>videoJobView(job,byJob.get(job.id))),
+  recent:experiences.slice(-8).reverse(),
+  usage:d.usage??{},
+ };
+}
 export function videoCommand(admin,input){if(!input||Object.keys(input).some(k=>!['action','job'].includes(k))||input.action!=='cancel'||!/^[a-f0-9-]{36}$/.test(input.job))throw new Error('视频操作格式不正确');const f=safePath(admin,'video-commands.json'),rows=readJSON(f,[]);rows.push({id:uuid(),action:'cancel',job:input.job,at:Date.now()});atomicJson(f,rows.slice(-20));return{queued:true};}
 export class SocialVideo{
  constructor(rt,{media,now=Date.now,generate,deliver}={}){Object.assign(this,{rt,now,generate,deliver});fs.mkdirSync(safePath(rt.cfg.adminRoot),{recursive:true});this.file=safePath(rt.cfg.root,'video-state.json');this.data=readJSON(this.file,{version:1,jobs:[],auto:{},usage:{},experiences:[],commands:[]});this.media=media??(rt.cfg.video?new VideoMedia({root:safePath(rt.cfg.root,'video-cache'),config:rt.cfg.video}):null);this.controllers=new Map();this.running=false;this.closed=false;for(const j of this.data.jobs){if(ACTIVE.has(j.status)){j.status='interrupted';j.delivery='no-retry';}if(j.delivery==='dispatching')j.delivery='uncertain';}if(this.media&&rt.expansion){rt.expansion.diary.videoResumeProjects=()=>videoResumeProjects(this,rt.expansion.diary);rt.expansion.diary.videoLifecycleSource=()=>this;rt.expansion.diary.data.videoManaged=true;preserveVideoProjectSources(rt.expansion.diary,{persist:false});rt.expansion.diary.save();}this.save();}

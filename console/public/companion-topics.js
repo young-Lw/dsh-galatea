@@ -82,6 +82,14 @@
       note:'一次最多提交选中素材的一段 12 秒音频，这段里可能有说话声。服务返回候选，翻唱或解说可能影响识别。',
     },
     {
+      id:'video-records', page:'video', title:'查看视频结果、来源或失败原因', question:'视频处理失败的原因在哪里看？', scope:'视频小窗的观看记录',
+      aliases:['哪里看视频处理结果','视频失败原因在哪看','怎么返回视频原记录'], searchTerms:['视频记录','视频小窗','观看记录','失败原因','视频处理结果'],
+      controls:{records:id('video-records-title','观看记录'),refresh:id('refresh-video','刷新记录')}, landing:'records',
+      explanation:'在{records}点开一条任务，先看结果或失败原因，再看来源及回信状态。',
+      steps:['需要更新时点{refresh}。','点记录看详情。点“返回记录”会回到刚才打开的任务。'],
+      note:'QQ 推荐视频的具体答复在原会话查看。只有实际处理的片段会列为证据。',
+    },
+    {
       id:'video-duration', page:'video', title:'区分单条视频时长、任务数和理解次数', question:'一条视频最多能看几分钟？', scope:'B 站视频任务',
       aliases:['十五分钟的视频为什么看不了','视频时长限制','单次看视频时间能改吗'], searchTerms:['单条视频','视频时长','最多几分钟','视频任务上限','视频理解调用'],
       controls:{minutes:setting('videoMaxMinutes','单次最多处理分钟'),tasks:setting('videoDaily','每日视频任务上限'),calls:setting('videoModelCalls','每日视频理解调用次数'),save}, landing:'minutes',
