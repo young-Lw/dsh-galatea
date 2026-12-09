@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.56",
+  "packageVersion": "1.70.57",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "79d109474c4f21d533bcd2c664e10272d11afaa81447bb48db2f1cfe5d7d2aa7",
+      "sha256": "917ee02c0e674e8ba0b778a1c793248cab89932711bb461989e3efd577ea3e23",
       "bytes": 11908
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "56ea442de6cc314f7e1f2476468958f40bfecfbd0bdb078b14d3682e423672ce",
+      "sha256": "3831ce28c97f8afd77fa2e8bd7f46bb74d53e92f6fffcabbfdbfe36a15abcf85",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "910f9091ac53cb23d3b6fa90b6af73b160b021ae53a0e9ae8282eaf7e9d51fdc",
+      "sha256": "a9a488fa5dc9b3ff8942e5c00fb614357e7596f6febe76389954850ad0c5f0e5",
       "bytes": 162
     },
     {
@@ -286,8 +286,8 @@
     },
     {
       "path": "console/public/app.js",
-      "sha256": "3f7943ed4c3050caad2400ad9b5fda2efc19a67887eea122f7ce8fb7df5dbbbc",
-      "bytes": 21993
+      "sha256": "5d65f8e487240b645bf0b7947291e2ce81524672f7b220c5482dd73a903d1c6e",
+      "bytes": 22066
     },
     {
       "path": "console/public/companion-guide.css",
@@ -306,7 +306,7 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "82cbebf06ef34fd3af40d7589e5ee2835a1af101d50a570874a35bc3a4b6496a",
+      "sha256": "9895b08138506c2d292b6ea24bed3c0891ab1f69e4854febe7da70e9c47ef501",
       "bytes": 85931
     },
     {
@@ -396,7 +396,7 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "e56fae4e5bc46bebbf2d270eadb63611e15aa2e76f544e15eb3e02843daef1ae",
+      "sha256": "ea6f2a2dc9a500c9259d073d9d3e80c8f9c33efe1ba910a069b7053501bdb729",
       "bytes": 110488
     },
     {
@@ -556,8 +556,8 @@
     },
     {
       "path": "console/services.mjs",
-      "sha256": "8009a358a445c1e4aad615eb7bef3add748e45f0536267da2121d11af4776994",
-      "bytes": 13986
+      "sha256": "c719e3e84fd06bbe9d774a014e9c8a9154a06fd5b5edea17f7982fa86abe8e5f",
+      "bytes": 14435
     },
     {
       "path": "console/song-length.mjs",
@@ -621,7 +621,7 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "bda77e629cdaf710c7d9d70eb52603caa1d83daab2c3449452e6e5b7271d5c1f",
+      "sha256": "05ce089a0f3d11a0d8d977b69380582d047376609a14629f02b04180fd387d9b",
       "bytes": 108403
     },
     {
@@ -636,7 +636,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "72a4349beced237f3b27e95d641989287f9479785c208ad9d0b48e6b93fafe2f",
+      "sha256": "ad0fcf79e6c03d991d2d77f04a1216c162632dd6f05612eb3dccc008b5ec282d",
       "bytes": 12753
     },
     {
@@ -651,7 +651,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "40cd82583523be75fe2e6965761c7bb128f3a223b6f638f45322527f53108853",
+      "sha256": "34e70fd79bd19882234973f7023b411166427e4edca0a1c76765b5f2b19d6711",
       "bytes": 25617
     },
     {
@@ -801,7 +801,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/acp-session.mjs",
-      "sha256": "432e47db47e2a2c5a19dc76eac581441ee9d3952d1aa2fce7853cd6ec69c0bfe",
+      "sha256": "3161a27b44595623d281ff256ea316976b0897a3a5717f33feaaa8b12384f463",
       "bytes": 7539
     },
     {
@@ -1321,7 +1321,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "e3ccf7515f7cf552cebc1b9cdc2dce6862ce787783fb29d976ce6fda54f79c14",
+      "sha256": "ca8d1d710c87809f93aa8e824130c92480feb00156fde202fdbce6b45894d497",
       "bytes": 5007
     },
     {
@@ -1606,8 +1606,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/voice-lab.mjs",
-      "sha256": "86ca66383119e33b5589ce0fedf58f50dcfe3bba9d3a47d1cd970957f2a92466",
-      "bytes": 17436
+      "sha256": "f1b6c90e9195a9a372b37e0b7eb5450f775ec0c5ca77d3c3438f5acfd5dd242f",
+      "bytes": 17504
     },
     {
       "path": "packages/dsh-social-runtime/voice-language.mjs",

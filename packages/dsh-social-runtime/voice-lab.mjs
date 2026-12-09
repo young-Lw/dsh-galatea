@@ -45,7 +45,7 @@ export class ChatVoiceAdapter extends VoiceAdapter {
     if (action === 'restart') await this.worker.release();
     // Verify the configured reference as well as model loading. Discard the
     // result locally. This request cannot supply a path or send to QQ.
-    await this.render('你好，语音准备好了。',{language:'zh'});
+    await this.render('你好。',{language:'zh'});
   }
   async render(text, options = {}) {
     options.signal?.throwIfAborted();
@@ -93,7 +93,9 @@ export function voiceServicePoller(rt, now = Date.now) {
         ![cosyId,indexId].includes(request.engine) || !['start','restart','stop'].includes(request.action) ||
         !Number.isFinite(request.at) || now()-request.at>30000 || request.at>now()) return;
     lastId=request.id;
-    const status = (state,reason) => rt.status({localVoiceRequest:{id:request.id,state,reason}});
+    const status = (state,reason) => rt.status({localVoiceRequest:{
+      id:request.id,engine:request.engine,action:request.action,state,reason,at:new Date(now()).toISOString()
+    }});
     pending=true;
     status('running');
     Promise.resolve().then(() => rt.voice.applyServiceRequest(request)).then(
