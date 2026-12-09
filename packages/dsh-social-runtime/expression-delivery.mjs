@@ -1,5 +1,6 @@
 import crypto from'node:crypto';
 import {chatVoiceEnabled} from './voice-lab.mjs';
+import {promisedLineCurrent} from './voice-followup.mjs';
 import{continuityOn}from'./continuity-controls.mjs';
 import {isVoiceLanguage, resolveVoiceLanguage} from './voice-language.mjs';
 import{emotionVoice}from'./effective-emotion.mjs';import{speechStyle}from'./voice-emotion.mjs';import{voiceFailureCode}from'./voice.mjs';
@@ -13,7 +14,7 @@ export function deliveryAdvice(v,{token,memeIds=new Set(),voiceAllowed=false,sta
 }
 export function stripExpression(value){let count=0,block=null,invalid=false;const clean=String(value).replace(/<social_expression>([\s\S]*?)(?:<\/social_expression>|$)/gi,(all,s)=>{count++;try{block=JSON.parse(s);if(!all.toLowerCase().endsWith('</social_expression>'))invalid=true;}catch{invalid=true;}return'';}).trim();return{clean,block:count===1&&!invalid?block:null,invalid:invalid||count>1};}
 export function expressionAdvice(rt,p){
- if(p?.voice?.reason==='text-requested')return {mode:'text'};
+ if(['text-requested','promise-delivered','unresolved-promise'].includes(p?.voice?.reason))return {mode:'text'};
  const a=continuityOn(rt.cfg?.controls)?p?.deliveryAdvice??p?.socialProposal?.delivery:undefined;
  return a&&p?.voice?.forced&&p.voice.use?{...a,mode:'voice'}:a;
 }
@@ -59,12 +60,14 @@ export async function sendVoice(rt,chat,p,text,{signal,advice,tool=false}={}){
  const send=async(c,segments)=>{
   const allowed=()=>{
     const ok=!signal?.aborted&&!rt.closed&&rt.active.get(key)===p&&chatVoiceEnabled(rt, true)&&p.voice?.use&&speechOptions(rt,key,p,advice).signature===options.signature;
-    if(!ok)d.blockedBeforeWire=true;
-    return ok;
+    const current=ok && promisedLineCurrent(rt,chat,p);
+    if(!current)d.blockedBeforeWire=true;
+    return current;
   };
   if(!allowed())return false;
   return rt.bridge.sendSegments(c,segments,allowed,timing);
  };
+ text=p.voice.line??text;
  const language=speechLanguage(text,p,advice);
  try{
   const reported=reportedLanguage(p,advice);
