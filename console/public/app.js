@@ -185,7 +185,7 @@ function renderGallery(){const query=$('#meme-search').value.trim().toLowerCase(
 }
 async function scan(){try{memes=(await json('memes')).memes;renderGallery();}catch(e){toast(e.message);}}
 function openMeme(id){selectedMeme=memes.find(e=>e.id===id);if(!selectedMeme)return;$('#meme-dialog-image').src='/meme/'+id;$('#meme-caption').value=selectedMeme.caption;$('#meme-tags').value=selectedMeme.tags.join('，');$('#meme-enabled').checked=selectedMeme.enabled;$('#meme-dialog').showModal();}
-document.addEventListener('click',e=>{const view=e.target.closest('[data-view],[data-go]');if(view){e.preventDefault();go(view.dataset.view??view.dataset.go);}const a=e.target.closest('[data-action]');if(a)action(a.dataset.action);const m=e.target.closest('[data-meme]');if(m)openMeme(m.dataset.meme);});
+document.addEventListener('click',e=>{const view=e.target.closest('[data-view],[data-go]');if(view){e.preventDefault();go(view.dataset.view??view.dataset.go);}const a=e.target.closest('[data-action]');if(a)action(a.dataset.action);const m=e.target.closest('[data-meme]');if(m)openMeme(m.dataset.meme,m);});
 document.addEventListener('input',e=>{if(!e.target.dataset.setting)return;const input=e.target,name=input.dataset.setting;draft[name]=input.type==='checkbox'?input.checked:input.type==='range'||input.type==='number'||name==='proactiveMax'?Number(input.value):input.value;for(const other of $$('[data-setting]'))if(other!==input&&other.dataset.setting===name){if(other.type==='checkbox')other.checked=draft[name];else other.value=draft[name];}updateOutputs();dirty();});
 $('#save-settings').addEventListener('click',()=>save());
 $('#save-quiet').addEventListener('click',()=>save({quietHours:draft.quietHours}));
