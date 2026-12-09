@@ -41,6 +41,22 @@ def load(request):
                 return encode(features.cpu(), attention_mask.cpu()).to(model.device)
 
             model.get_emb = encode_on_cpu
+            # The acoustic decoder no longer needs GPT once its speech codes
+            # exist. Keep the current stage on the GPU and reuse the same weights.
+            flow = model.s2mel.models["cfm"]
+            decode = flow.inference
+            vocoder = model.bigvgan.cpu()
+            model.bigvgan = lambda mel: vocoder(mel.cpu())
+
+            def decode_codes(*args, **kwargs):
+                model.gpt.cpu()
+                torch.cuda.empty_cache()
+                try:
+                    return decode(*args, **kwargs)
+                finally:
+                    model.gpt.to(model.device)
+
+            flow.inference = decode_codes
         return model
     except Exception as exc:
         print("VOICE_PHASE model", type(exc).__name__, file=sys.stderr, flush=True)

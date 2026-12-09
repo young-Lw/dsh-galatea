@@ -1116,8 +1116,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/index-tts-preview.py",
-      "sha256": "609e5ca5a534b0544ac7c5296a87396d1bc7e627ceb4f14407b572e8e4540ea4",
-      "bytes": 4067
+      "sha256": "21426b1eb8d4d871c4f8491606b979a813500b8ad7be19e8e2190c86c01b288c",
+      "bytes": 4717
     },
     {
       "path": "packages/dsh-social-runtime/index.mjs",
