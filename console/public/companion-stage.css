@@ -26,7 +26,7 @@
   & [hidden] { display: none !important; }
   /* Hold the baseline while the composer appears at the character's feet.
      This transparent space lets clicks through to the underlying page. */
-  &:has(#companion-guide-panel[hidden]) { padding-bottom: var(--underfoot); }
+  &[data-free-position]:has(#companion-guide-panel[hidden]) { padding-bottom: var(--underfoot); }
 
   & #companion-guide-launcher {
     position: relative;
@@ -326,11 +326,13 @@
   @media (max-width: 539px) {
     --actor-width: clamp(94px, 26vw, 122px);
     --composer-width: min(300px, calc(100vw - 2 * var(--guide-edge)));
+    max-width: calc(100% - 2 * var(--guide-edge));
+    & #companion-guide-panel:not([hidden]) { max-width: 100%; min-width: 0; }
     & .guide-scroll, &.guide-on-left .guide-scroll {
       left: auto;
       right: 0;
       bottom: calc(var(--underfoot) + var(--actor-height) + 3px);
-      width: min(326px, calc(100vw - 2 * var(--guide-edge)));
+      width: 100%;
       max-height: min(330px, calc(100dvh - var(--guide-bottom) - var(--underfoot) - var(--actor-height) - 13px));
       padding: 5px 4px 12px;
     }
@@ -349,6 +351,18 @@
     --actor-width: clamp(78px, 21vh, 113px);
     --composer-height: 43px;
     --tools-height: 26px;
+  }
+  @media (max-width: 539px) and (max-height: 360px) {
+    /* Give the answer the space above the composer at large browser zoom. */
+    &:not([data-free-position]):has(#companion-guide-panel:not([hidden])) {
+      --actor-width: 23px;
+      & #companion-guide-launcher { position: absolute; bottom: 0; left: 0; }
+      &.guide-on-left #companion-guide-launcher { left: auto; right: 0; }
+      & .guide-scroll {
+        bottom: calc(var(--underfoot) + 3px);
+        max-height: calc(100dvh - var(--guide-bottom) - var(--underfoot) - 13px);
+      }
+    }
   }
   &[data-pet-dragging] #companion-guide-launcher { cursor: grabbing; }
   & .guide-private-expression { display: none; }
@@ -402,40 +416,53 @@
   }
 }
 
-/* When the guide is idle on these pages, keep it in the navigation column.
+/* Dock the idle character in the navigation column across console pages.
    Opening the guide uses the existing floating conversation and drag behavior. */
-body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
-  --pilot-sidebar: 234px;
-  --pilot-avatar: 106px;
-  --pilot-dock-bottom: 48px;
-  --pilot-dock-space: 201px;
+body {
+  --dock-sidebar: 234px;
+  --dock-avatar: 106px;
+  --dock-bottom: 48px;
+  --dock-space: 201px;
 }
-body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar {
-  padding-bottom: var(--pilot-dock-space);
+body:has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar {
+  padding-bottom: var(--dock-space);
 }
-body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .sidebar-note {
+body:has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .sidebar-note {
   display: none;
 }
-body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) #companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]):has(#companion-guide-panel[hidden]) {
-  inset: auto auto var(--pilot-dock-bottom) calc((var(--pilot-sidebar) - var(--pilot-avatar)) / 2);
-  --actor-width: var(--pilot-avatar);
+body #companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]):has(#companion-guide-panel[hidden]) {
+  inset: auto auto var(--dock-bottom) calc((var(--dock-sidebar) - var(--dock-avatar)) / 2);
+  --actor-width: var(--dock-avatar);
   padding-bottom: 0;
 }
+/* Keep the steps link inside the rail alongside its launcher. */
+#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]):has(#companion-guide-panel[hidden]) #companion-guide-launcher-label {
+  top: 100%;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+#companion-guide #companion-guide-launcher[data-resume] #companion-guide-launcher-label {
+  pointer-events: auto;
+}
 @media (min-width: 851px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .local-note {
+  body:has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .local-note {
     position: absolute; inset: auto 22px 16px; margin: 0; padding-top: 12px;
   }
 }
 @media (max-width: 1180px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) { --pilot-sidebar: 196px; }
+  body { --dock-sidebar: 196px; }
 }
 @media (max-width: 850px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
-    --pilot-sidebar: 80px; --pilot-avatar: 58px; --pilot-dock-bottom: 8px; --pilot-dock-space: 92px;
+  body {
+    --dock-sidebar: 80px; --dock-avatar: 58px; --dock-bottom: 25px; --dock-space: 109px;
   }
 }
 @media (max-width: 520px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
-    --pilot-sidebar: 60px; --pilot-avatar: 46px; --pilot-dock-bottom: 8px; --pilot-dock-space: 74px;
+  body {
+    --dock-sidebar: 60px; --dock-avatar: 46px; --dock-bottom: 25px; --dock-space: 91px;
   }
 }

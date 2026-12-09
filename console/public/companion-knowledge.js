@@ -219,7 +219,7 @@
       id:'quiet-hours',question:'怎么调整所有聊天的静默时段？',title:'给所有会话设置安静时间',page:'global',pageTitle:'全局设置',scope:'所有私聊和群聊',
       aliases:['夜里不想收主动消息','手账通知的安静时间在哪改'],searchTerms:['静默时段','静默时间','夜间免打扰'],
       controls:{hours:setting('quietHours','主动发言和手账通知的静默时段'),save:id('save-quiet','保存静默时段')},landing:'hours',
-      explanation:'在{hours}填写起止时间，按 UTC+8，可以跨午夜。',steps:['例如填 22:30-07:30，然后点{save}。','在输入框下核对已保存的时间。'],note:'主动发言和手账通知共用这个时段。用户发来的普通文字仍可照常接话。'
+      explanation:'在{hours}填写起止时间，按 UTC+8，可以跨午夜。',steps:['例如填 22:30-07:30，然后点{save}。','保存后回到时段输入框，可在下方核对已保存的时间。'],note:'主动发言和手账通知共用这个时段。用户发来的普通文字仍可照常接话。'
     }),
     card({
       id:'global-proactive', question:'所有会话都不主动', title:'检查所有会话的主动交流总控',
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:74, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:75, entries, settings, get, search, rank});
 })();
