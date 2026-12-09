@@ -311,12 +311,12 @@
     }),
     card({
       id:'voice-cosy-setup', question:'怎么自己接入 CosyVoice 3？', title:'配置本机引擎与录音文件',
-      page:'voice', pageTitle:'声音实验室', scope:'本机 CosyVoice 3 配置',
-      aliases:['语音引擎接入与参考音管理','声音引擎接入在哪里','音源文件夹在哪里选','有好多条录音怎么加','参考音的标签是文件夹名吗','怎么导入多个音源文件','QQ 语音为什么这么慢','语音怎样用显卡加速','怎么设置 CosyVoice 3 的安装路径','参考音能用 MP3 吗','如何查看参考音的实际文件路径','我的参考音要放在哪里'],
+      page:'voice', pageTitle:'声音实验室', scope:'本机语音引擎配置',
+      aliases:['语音引擎接入与参考音管理','声音引擎接入在哪里','音源文件夹在哪里选','有好多条录音怎么加','参考音的标签是文件夹名吗','怎么导入多个音源文件','QQ 语音为什么这么慢','语音怎样用显卡加速','怎么设置 CosyVoice 3 的安装路径','参考音能用 MP3 吗','如何查看参考音的实际文件路径','我的参考音要放在哪里','IndexTTS 2.5 怎么接入 QQ','如何安装 IndexTTS 2.5'],
       searchTerms:['添加参考音','音源文件夹','参考音路径','录音文件','多个参考音','录音别名','引擎位置','导入音源'],
-      controls:{open:id('voice-setup-summary','语音引擎接入与参考音管理'),save:id('voice-save-engine','保存引擎位置'),files:id('voice-pick-files','选择录音文件'),folder:id('voice-pick-folder','从文件夹挑选'),add:id('voice-add-refs','添加勾选的录音')},landing:'open',
-      explanation:'展开{open}，就可以设置 CosyVoice 3 的安装路径和参考音。录音名称默认取自文件名，清单里也能看到实际路径。GPT-SoVITS 的本机 TTS 服务与语音档在部署配置中设置。',
-      steps:['在{open}填写 Python 解释器、CosyVoice 源码和模型权重的位置，有可用 NVIDIA 环境时在计算设备选 CUDA，点{save}。聊天会提前加载模型，空闲两分钟自动释放。选用 CosyVoice 时，一键唤醒会保留语音识别，只加载当前聊天所需的合成引擎。','点{files}多选录音，或点{folder}查看这一层目录的候选。勾选需要的条目，填上可选别名，再点{add}。','回到上方选择其中一条参考音试听。长录音请先截取 1–30 秒干净人声。'],
+      controls:{open:id('voice-setup-summary','语音引擎接入与参考音管理'),save:id('voice-save-engine','保存引擎位置'),indexSave:id('voice-save-index','保存 IndexTTS 位置'),files:id('voice-pick-files','选择录音文件'),folder:id('voice-pick-folder','从文件夹挑选'),add:id('voice-add-refs','添加勾选的录音')},landing:'open',
+      explanation:'展开{open}，就可以设置 CosyVoice 3 或 IndexTTS 2.5 的安装路径和参考音。录音名称默认取自文件名，清单里也能看到实际路径。GPT-SoVITS 的本机 TTS 服务与语音档在部署配置中设置。',
+      steps:['在{open}填写 Python 解释器、CosyVoice 源码和模型权重的位置，有可用 NVIDIA 环境时在计算设备选 CUDA，点{save}。聊天会提前加载模型，空闲两分钟自动释放。选用 CosyVoice 时，一键唤醒会保留语音识别，只加载当前聊天所需的合成引擎。','用 IndexTTS 2.5 时，在同名区域选择安装了 CUDA 版 PyTorch 的 Python、2.5 源码和完整权重目录，点{indexSave}。','点{files}多选录音，或点{folder}查看这一层目录的候选。勾选需要的条目，填上可选别名，再点{add}。','回到上方选择其中一条参考音试听。长录音请先截取 1–30 秒干净人声。'],
       note:'WAV 可以直接登记，MP3 和 FLAC 由本机 FFmpeg 转为 WAV。原始文件路径仅在本机管理清单中显示。每次合成使用选中的一条录音。',
     }),
     card({
@@ -347,10 +347,10 @@
         style:id('voice-style','这次的语气'), preview:id('voice-preview','生成并试听'),
       }, landing:'enable',
       steps:[
-        '在语音偏好里用{enable}开关控制聊天语音。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 采用选定的参考音和原速。想改变普通聊天随机发语音的概率，调{chance}。',
+        '在语音偏好里用{enable}开关控制聊天语音。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。想改变普通聊天随机发语音的概率，调{chance}。',
         '刚要了两种语言的语音，只收到其中一条时，可以接着问“中文的呢”。想读文字就说“这次只回文字”。需要角色听懂发来的录音时，打开{listen}。改完点{save}。',
       ],
-      explanation:'使用 GPT-SoVITS 时，可以调{speed}。CosyVoice 3 聊天采用选定的参考音和原速。想更常收到语音，调{chance}，改好再点{save}。',
+      explanation:'使用 GPT-SoVITS 时，可以调{speed}。CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。想更常收到语音，调{chance}，改好再点{save}。',
       note:'本机接好 GPT-SoVITS 后，可在试听区选它、调整{style}并点{preview}。聊天偏好会保存在这次安装的管理目录，等运行中的 DSH 读取设置。',
     }),
     card({
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:67, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:68, entries, settings, get, search, rank});
 })();

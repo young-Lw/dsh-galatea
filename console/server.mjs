@@ -67,7 +67,10 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
  const externalAgent=createAgentBridge(paths.admin,{readUsage:readAgentUsage,identity:()=>data.identity(),plannerRoot:paths.root});
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
- const usesCosy=()=>voiceLab.snapshot?.().chatEngine==='cosyvoice3';
+ const usesCosy=()=>{
+  const engine=voiceLab.snapshot?.().chatEngine;
+  return ['cosyvoice3','indextts25'].includes(engine) ? engine : false;
+ };
  voiceLibrary??=new VoiceLibrary(paths.admin);
  qzoneReader??=new QzoneReader(paths);
  if(managed){

@@ -10,6 +10,8 @@ const styles = ['warm', 'neutral', 'happy', 'shy', 'soft', 'teasing'];
 const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 const gptId = 'gpt-sovits';
 const cosyId = 'cosyvoice3';
+const indexId = 'indextts25';
+const engineIds = [gptId, cosyId, indexId];
 
 export class VoiceLabError extends Error {
   constructor(statusCode, message) {
@@ -30,8 +32,8 @@ export class ChatVoiceAdapter extends VoiceAdapter {
   prewarm() {
     if (!this.worker || this.preparing) return;
     const state = this.lab.catalog();
-    if (state.chatEngine !== cosyId) return;
-    this.preparing = this.worker.run(state.cosy,{warmup:true}).catch(()=>{}).finally(()=>{this.preparing=null;});
+    if (![cosyId, indexId].includes(state.chatEngine)) return;
+    this.preparing = this.worker.run(state.localEngines[state.chatEngine],{warmup:true}).catch(()=>{}).finally(()=>{this.preparing=null;});
   }
   async render(text, options = {}) {
     options.signal?.throwIfAborted();
@@ -50,7 +52,7 @@ export class ChatVoiceAdapter extends VoiceAdapter {
     const started = performance.now();
     this.busy = true;
     try {
-      const audio = await this.lab.renderCosy(state.cosy, {text, language:options.language ?? resolveVoiceLanguage(text),
+      const audio = await this.lab.renderCosy(state.localEngines[state.chatEngine], {text, language:options.language ?? resolveVoiceLanguage(text),
         referencePath:ref.path, signal:options.signal, chat:true});
       options.signal?.throwIfAborted();
       return {audio, seconds:wavDuration(audio), style:options.style ?? 'warm'};
@@ -132,6 +134,19 @@ function engineView(id, label, refs, reason) {
     references: Array.from(refs.values(), ({id, label}) => ({id, label})), ...(reason ? {reason} : {})};
 }
 
+export function indexSetupIssue(cfg) {
+  if (!cfg || cfg.enabled === false) return '请先接入本机 IndexTTS 2.5。';
+  if (!installed(cfg.python)) return '请选择安装了 IndexTTS 2.5 和 CUDA 版 PyTorch 的 Python。';
+  if (!installed(cfg.sourceRoot,true) || !installed(path.join(cfg.sourceRoot,'indextts/infer_v2_5.py')))
+    return '请选择含 indextts/infer_v2_5.py 的 IndexTTS 2.5 源码目录。';
+  if (!installed(cfg.modelDir,true)) return '请选择 IndexTTS 2.5 权重目录。';
+  const files = ['config.yaml','gpt.pth','s2mel.pth','codec.pth','feat1.pt','feat2.pt','wav2vec2bert_stats.pt',
+    'multilingual_zh_ja_yue_char_del.tiktoken','hf_cache/w2v-bert-2.0/config.json','hf_cache/w2v-bert-2.0/preprocessor_config.json',
+    'hf_cache/w2v-bert-2.0/model.safetensors','hf_cache/campplus_cn_common.bin','hf_cache/bigvgan/config.json','hf_cache/bigvgan/bigvgan_generator.pt'];
+  const missing = files.find(name => !installed(path.join(cfg.modelDir,name)));
+  return missing ? 'IndexTTS 2.5 权重目录缺少 '+missing+'。请按依赖说明补齐。' : '';
+}
+
 export class VoiceLab {
   constructor({paths, settings = () => ({}), voiceConfig, fetcher = fetch, renderCosy = renderCosyPreview}) {
     this.paths = paths;
@@ -152,6 +167,8 @@ export class VoiceLab {
     }
     for (const [id, ref] of registered) gptRefs.set(id, ref);
     const cosyRefs = references(cfg.cosyvoice3?.references, false);
+    const localEngines = {[cosyId]:cfg.cosyvoice3 && {...cfg.cosyvoice3,engine:cosyId},
+      [indexId]:cfg[indexId] && {...cfg[indexId],engine:indexId,device:'cuda'}};
     const engines = [
       engineView(gptId, 'GPT-SoVITS', gptRefs,
         !voice?.enabled || !gptEndpoint(voice.endpoint) ? '请先配置本机 GPT-SoVITS 的 /tts 接口。'
@@ -159,10 +176,12 @@ export class VoiceLab {
       engineView(cosyId, 'CosyVoice 3', cosyRefs,
         cosySetupIssue(cfg.cosyvoice3) || (!cosyRefs.size ? '请在下方添加一段可用的参考录音。' : '')),
     ];
+    engines.push(engineView(indexId, 'IndexTTS 2.5', cosyRefs,
+      indexSetupIssue(localEngines[indexId]) || (!cosyRefs.size ? '请在下方添加一段参考录音。' : '')));
     const defaultFile = safePath(dir, 'preview-default.json');
     const saved = readConfig(defaultFile);
     // An unreadable preference must not silently select the first installed speaker.
-    const invalidDefault = fs.existsSync(defaultFile) && (!saved || ![gptId, cosyId].includes(saved.engine));
+    const invalidDefault = fs.existsSync(defaultFile) && (!saved || !engineIds.includes(saved.engine));
     const sharedDefault = Boolean(invalidDefault || saved && Object.hasOwn(saved, 'reference'));
     const available = engines.filter(e => e.available);
     const preferred = available.find(e => e.id === saved?.engine);
@@ -173,18 +192,18 @@ export class VoiceLab {
       ? preview?.references.find(ref => ref.id === saved?.reference)?.id ?? null
       : preview?.references[0]?.id ?? null;
     // Pre-existing preview-only preferences did not authorize a change to QQ.
-    const chat = sharedDefault ? (defaultReference ? preview : null) : available[0];
+    const chat = sharedDefault ? (defaultReference ? preview : null) : available.find(engine => engine.id !== indexId);
     const chatEngine = chat?.id ?? null;
     const chatReference = sharedDefault ? defaultReference : chat?.references[0]?.id ?? null;
     return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference,
-      defaultFile, voice, cosy: cfg.cosyvoice3, gptRefs, cosyRefs};
+      defaultFile, voice, cosy: cfg.cosyvoice3, localEngines, gptRefs, cosyRefs};
   }
   snapshot() {
     const {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference} = this.catalog();
     return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference};
   }
   saveDefault(engine, reference) {
-    if (![gptId, cosyId].includes(engine)) throw new VoiceLabError(400, '请选择一个本地试听引擎。');
+    if (!engineIds.includes(engine)) throw new VoiceLabError(400, '请选择一个本地试听引擎。');
     const {engines, defaultFile, sharedDefault} = this.catalog();
     const selected = engines.find(row => row.id === engine && row.available);
     if (!selected) throw new VoiceLabError(409, '可用引擎已变化，请刷新后再选择。');
@@ -224,7 +243,7 @@ export class VoiceLab {
     this.busy = true;
     try {
       signal?.throwIfAborted();
-      if (id === cosyId) return await this.renderCosy(state.cosy, {text, language, referencePath:ref.path, signal});
+      if (id !== gptId) return await this.renderCosy(state.localEngines[id], {text, language, referencePath:ref.path, signal});
       return await this.gptPreview(state.voice, ref, {text, style, language, signal});
     } catch (err) {
       if (err instanceof VoiceLabError || Number.isInteger(err?.statusCode) && err?.name === 'CosyPreviewError') throw err;

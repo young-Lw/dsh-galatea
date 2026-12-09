@@ -134,12 +134,13 @@ function renderHome(data,services){
  const voice=$('#home-voice-status');
  const prefix=reply?.scope==='all'?'语音回复':'日常语音';
  const enabled=data.home?.voiceEnabled;
- voice.textContent=typeof enabled!=='boolean'?'语音设置待读取':prefix+(!enabled?'已关闭':wake?.cosy?'已开启 · CosyVoice 3 随聊天唤醒':services.tts.ready?'已开启 · 合成就绪':'已开启 · 合成待确认');
+ const localVoice=wake?.engineLabel || 'CosyVoice 3';
+ voice.textContent=typeof enabled!=='boolean'?'语音设置待读取':prefix+(!enabled?'已关闭':wake?.cosy?'已开启 · '+localVoice+' 随聊天唤醒':services.tts.ready?'已开启 · 合成就绪':'已开启 · 合成待确认');
  const parts=[];
  if(managed&&wake){
   if(wake.actions.includes('start-dsh'))parts.push('DSH（QQ 宿主）');
   if(wake.actions.includes('start-napcat'))parts.push('本机 QQ 客户端');
-  if(wake.cosy&&enabled)parts.push('CosyVoice 3（随聊天唤醒）');
+  if(wake.cosy&&enabled)parts.push(localVoice+'（随聊天唤醒）');
   for(const id of wake.voice)parts.push(id==='tts'?'语音合成':'语音识别');
   for(const launcher of wake.launchers||[]){
    parts.push(launcher.label+' · '+(launcher.file||'未选启动器')+(launcher.available?'':'（检查路径）'));

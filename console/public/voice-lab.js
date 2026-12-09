@@ -195,7 +195,7 @@
 
   function showReference() {
     const id = get('voice-reference').value;
-    const selected = get('voice-engine').value === 'cosyvoice3' && recorded.find(row => row.id === id);
+    const selected = ['cosyvoice3','indextts25'].includes(get('voice-engine').value) && recorded.find(row => row.id === id);
     const line = get('voice-selected-source');
     line.hidden = !selected;
     line.textContent = selected ? '当前选择 · ' + selected.label + ' · ' + (selected.sourcePath || selected.path) : '';
@@ -229,6 +229,7 @@
     return run(async () => {
       const data = await request('read');
       for (const key of keys) get('voice-cosy-' + key).value = data.cosyvoice3?.[key] || (key === 'device' ? 'cpu' : '');
+      for (const key of ['python','sourceRoot','modelDir']) get('voice-index-' + key).value = data.indextts25?.[key] || '';
       registered(data.references);
       loaded = true;
       return '';
@@ -244,13 +245,20 @@
     await window.voiceLab.activate();
     return '已保存引擎位置，可继续添加参考音。';
   }));
-  for (const button of setup.querySelectorAll('[data-voice-pick]')) {
-    const key = button.dataset.voicePick;
+  get('voice-save-index').addEventListener('click', () => run(async () => {
+    const indextts25 = Object.fromEntries(['python','sourceRoot','modelDir'].map(key => [key,get('voice-index-' + key).value.trim()]));
+    await request('index-engine', {indextts25});
+    await window.voiceLab.activate();
+    return '已保存 IndexTTS 2.5 位置。选好参考音后可在上方试听。';
+  }));
+  for (const button of setup.querySelectorAll('[data-voice-pick], [data-index-pick]')) {
+    const key = button.dataset.indexPick ?? button.dataset.voicePick;
+    const prefix = button.dataset.indexPick ? 'voice-index-' : 'voice-cosy-';
     button.addEventListener('click', () => run(async () => {
       const {paths} = await request('pick', {kind:key === 'python' ? 'python' : 'folder'});
       if (!paths.length) return '已取消选择。';
-      get('voice-cosy-' + key).value = paths[0];
-      return '已选好位置，点击「保存引擎位置」后生效。';
+      get(prefix + key).value = paths[0];
+      return button.dataset.indexPick ? '已选好位置，点击「保存 IndexTTS 位置」后生效。' : '已选好位置，点击「保存引擎位置」后生效。';
     }));
   }
 

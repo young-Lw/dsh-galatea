@@ -431,7 +431,10 @@ export class SocialRuntime {
     const {seedInterests,publicSelfSearchTerms}=this.interestProfile;
     this.life=new LifeState(cfg.root,{profile:cfg.lifeProfile});this.memes=new MemeStore(this.store,{food:this.life.profile.food});
     this.voice=new ChatVoiceAdapter(cfg.voice??{},{admin:cfg.adminRoot,
-      onCosyState:(state,device,diagnostic)=>this.status({cosyChatWorker:{state,device,diagnostic,at:new Date().toISOString()}})});
+      onCosyState:(state,device,diagnostic,engine)=>{
+        const status={state,device,diagnostic,at:new Date().toISOString()};
+        this.status({localVoiceWorker:{...status,engine},...(engine==='cosyvoice3'?{cosyChatWorker:status}:{})});
+      }});
     this.psyche=new Psyche(cfg.root,{seedInterests,lifeProfile:this.life.profile});this.selfMemory=new SelfMemory(cfg.root,{ownerQQ:cfg.ownerQQ,seedInterests,imageSearchTerms:publicSelfSearchTerms});this.psyche.selfMemory=this.selfMemory;this.selfMemory.corrections=this.store.corrections;this.selfMemory.curiosityBoundary=this.store.contextBoundary;
     this.learning=new LearningDiagnostics(cfg.root,{enabled:()=>this.cfg.controls?.learningDiagnosticsEnabled!==false});this.continuity=new Continuity(cfg.root,{controls:()=>this.cfg.controls,diagnostics:this.learning,corrections:this.store.corrections,results:this.store.results});this.store.continuity=this.continuity;this.selfMemory.continuityControls=()=>this.cfg.controls;this.selfMemory.diagnostics=this.learning;this.store.learning=this.learning;this.store.results.diagnostics=this.learning;this.conversationCuriosity=new ConversationCuriosity(this);
     this.voiceInbox=new VoiceInbox({config:cfg.asr??{},conn:bridge.opts.conn});this.inboundVoice=new WeakMap();this.replyTimers=new Map();this.quoteCache=new Map();
