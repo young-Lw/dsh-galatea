@@ -99,7 +99,7 @@ export function voiceChoice({text='',source,seed,now=Date.now(),lastAt=0,enabled
     ||/^(?:(?:can|could|would|will) you |please[, ]+)?(?:send (?:me )?|record |reply (?:with|in) )(?:a |an |your )?voice (?:message|note|reply)\b/iu.test(addressed)
     ||/^(?:日本語で|英語で|中国語で)?(?:音声(?:メッセージ)?で(?:返事|返信)(?:して|お願い)|音声メッセージを送って)/u.test(addressed);
   if(requested||source?.voice)return{use:true,forced:true,reason:requested?'requested':'voice-in'};
-  if(chance>0&&!proactive&&now-lastAt>10*60000&&draw(seed,(source?.id??String(now))+':voice')<Math.min(.08,chance))return{use:true,forced:false,reason:'rare'};
+  if(chance>0&&now-lastAt>10*60000&&draw(seed,(source?.id??String(now))+':voice')<Math.min(.08,chance))return{use:true,forced:false,reason:proactive?'proactive-rare':'rare'};
   return{use:false,reason:'text'};
 }
 const speechHandoffs = {

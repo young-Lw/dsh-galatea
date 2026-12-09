@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.54**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.55**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -17,8 +17,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.54
-Set-Location .\Galatea-1.70.54
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.55
+Set-Location .\Galatea-1.70.55
 ```
 
 ## 2. 初始化自己的角色
@@ -180,6 +180,8 @@ python .\scripts\package-windows-preview.py --source . --output ..\Galatea-rebui
 ```
 
 在同一段 QQ 对话里要了两种语言的语音，只收到一条时，可以直接问“中文的呢”或“日语的呢”。聊天语音已开启时，角色会按上一轮的发送记录补上缺的那一版，随机语音概率设为零也可以用。已经换了话题时，直接说“给我发一条中文语音”就好。想看文字时说“这次只回文字”。
+
+私聊里，角色刚答应念出之前写给你的台词，可以接着说“补发那句日语吧”。插件会回到本次私聊找原句；已经有送达回执时会用文字回应。换话题后，请指明想听哪句。主动开口也可以偶尔发语音，在「声音实验室 → 语音偏好」调节概率并保存，最高 8%。设为零后仍可明确索要语音。
 
 ## 让 CosyVoice 3 更快开口
 

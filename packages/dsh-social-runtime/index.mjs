@@ -61,7 +61,7 @@ import {QQRecallActions,hasRecalledInput,retainQQInputs} from './qq-recall-actio
 import {ContextRenewals} from './context-renewal.mjs';
 import {VoiceInbox} from './voice-inbox.mjs';
 import {createReplyPacer,responsePlan,timingHint,spokenReply,urgent} from './reply-timing.mjs';
-import {qqVoiceChoice} from './voice-followup.mjs';
+import {qqVoiceChoice,promisedLineCurrent,settledVoiceLanguages,staleVoicePromise} from './voice-followup.mjs';
 import {speechStyle} from './voice-emotion.mjs';
 import{readEmotion,emotionHint,emotionVoice}from'./effective-emotion.mjs';
 import{settlementOn,settleSocial,emotionOpportunity,emotionDeliveryGate}from'./emotion-social.mjs';
@@ -1223,11 +1223,12 @@ export class SocialRuntime {
       this.lastEvidence ??= new Map(); this.lastEvidence.set(key, deliveredIds);
       const permitMeme=this.bridge.opts.config?.memeEnabled!==false&&((this.behavior(key).repliesSinceMeme??2)>=(this.cfg.controls?.memeGap??1)||/表情包|来张图|发张图/.test(job.source?.text??''));
       const memeCandidates=permitMeme?this.memes.candidates(key,job.source?.text??job.text):[];
-      const choice=job.proactive?{use:false,reason:'proactive'}:qqVoiceChoice(this,job,{seed:this.life.data.seed,enabled:chatVoiceEnabled(this),lastAt:this.voice.lastAt.get(key)??0,chance:this.cfg.controls?.voiceChance??.008});
+      const choice=qqVoiceChoice(this,job,{seed:this.life.data.seed,enabled:chatVoiceEnabled(this),lastAt:this.voice.lastAt.get(key)??0,chance:this.cfg.controls?.voiceChance??.008});
       if(choice.use)this.voice.prewarm?.();
       const effectToken=(this.cfg.modelEffects?.enabled||this.selfMemory)&&!job.proactive&&!job.internalVideo&&job.source?crypto.randomBytes(8).toString('hex'):null;
       const pending = { generation:boundary?.generation??null, memoryRevision:this.store.corrections.revision(key,Object.keys(this.store.ensure(key).data.people)),correctionRevision:this.store.corrections.revision(key,[job.source?.qq]), expressionToken:crypto.randomBytes(8).toString('hex'),settlementMode:settlementOn(this.cfg.controls)?'source-model':'legacy',emotionOpportunityId:emotionalId,emotion:job.emotion,evidence: deliveredIds, visible:[...assembled.visible.recent,...assembled.visible.quoted],topicSources:assembled.topicSources,visibleTopics:assembled.visible.social?.topics??[],visibleFeedback:assembled.visible.social?.feedbackPosts??[],visibleConcerns:assembled.visible.social?.concerns??[],visibleEpisodes:assembled.visible.sharedExperiences??[],visibleImpressions:assembled.visible.relationshipImpressions??[],visibleCuriosity:assembled.perspective?.binding?[assembled.perspective.binding]:assembled.visible.curiosity??[],episodeBoundary:boundary,proactiveJob:job.proactive?job:null,startedAt: Date.now(),controller:new AbortController(), proactive: job.proactive,intentContext,internalVideo:job.internalVideo,soft:job.soft, source:job.source,sources:job.sources,job:job.packets?job:null,effectToken,voice:choice,interactionCue:job.timing?.cue,urgent:job.timing?.urgent,publication, maintenance: assembled.maintenance, memeIds:new Set(memeCandidates.map(e=>e.id)) };
       pending.cultureMaterial=assembled.cultureMaterial;
+      if(job.proactive)pending.settledVoices=settledVoiceLanguages(this,key);
       if(choice.use && job.source?.qq) {
         const recent = assembled.visible.recent.filter(row=>row.qq===job.source.qq).map(row=>row.text);
         const current = (job.sources??[job.source]).filter(row=>row?.qq===job.source.qq && !isForwarded(row)).map(directText);
@@ -1304,6 +1305,8 @@ export class SocialRuntime {
         + (/说说|空间|签名/.test(job.source?.text??'')?'\n[自己的动态记录，只有success已确认发布；其他结果不能称成功] '+JSON.stringify(this.actions.recentStatus()):'')
         + '\n[本轮表达许可] expressionToken='+pending.expressionToken+'；voiceAllowed='+choice.use+'；显式语音要求='+Boolean(choice.forced)+'。此许可限制普通语音台词。翻唱另按本人本轮明确委托与曲库开关处理，仅受理时不能声称已唱或已发。原录音可在控制台声音实验室播放。'
         + '\n[可用表情包，仅选合适的ID，一轮最多一张；无合适图就不用]\n'+JSON.stringify(memeCandidates)
+        + (pending.settledVoices?.length?'\n[本会话语音回执] 之前答应补发的这些语种已送达，不再当作未完的事提起：'+pending.settledVoices.join(', '):'')
+        + (choice.reason==='unresolved-promise'?'\n无法从相邻谈话确定是哪句，简短问对方指哪句。':choice.reason==='promise-delivered'?'\n原句已有语音回执，可简短告知。':'')
         + (choice.language?'\n[本条语音] 只用'+({zh:'中文',ja:'日语',en:'英语'}[choice.language])+'写一条可直接朗读的台词。'+(choice.reason==='missing-voice-language'?'对方在等上次单独要的这一版，直接接上原话。':''):'')
         + (relationship?.frozen?'\n[程序关系状态] 当前安静状态，无具体问题只说'+JSON.stringify(frozenReply)+'，有具体问题可极简回答。':'')
         + (job.packets&&job.sources.some(s=>asksBond(directText(s),botAliases))?'\n[这批消息中有明确查分请求，可信结果] '+bondReply(relationship?.total??0,frozenReply):'')
@@ -1416,6 +1419,7 @@ export class SocialRuntime {
         if(pending.socialSlot&&!this.expansion.schedule.noteSelection(slot)){
           this.settleOpportunity(chat,slot,'opportunity-closed');return;
         }
+        if(staleVoicePromise(decision.clean,pending.settledVoices??[])){this.settleOpportunity(chat,slot,'voice-already-delivered');return;}
         input=decision.clean;
       }
       const effects=stripEffectBlocks(stripSocialState(input)),waiting=!pending?.reminderReceipt && /^__WAIT__\s*[。.!！]?$/i.test(effects.clean);
@@ -1480,6 +1484,10 @@ export class SocialRuntime {
         clean = await this.collections.prepareReply(key, pending, clean);
         if (this.active.get(key) !== pending || pending.controller?.signal.aborted) return;
       }
+      if(pending?.voice?.line){
+        if(!chat.socialVoiceSent&&!promisedLineCurrent(this,chat,pending))return;
+        clean=pending.voice.line;
+      }
       if(clean&&!activity)clean=respectCultureBoundary(this.store,key,pending,clean);
       if (clean && !/^__SKIP__\s*[。.!！]?$/i.test(clean)) {
         if(!proactive&&pending?.source?.messageId)chat.lastReplyId=pending.source.messageId;
@@ -1503,7 +1511,7 @@ export class SocialRuntime {
             }
           }
         }else if(chat.socialVoiceSent)textNeeded=false;
-        if(textNeeded&&canTextFallback(pending))await this.originalSendText(chat, clean);
+        if(textNeeded&&(!pending?.voice?.line||promisedLineCurrent(this,chat,pending))&&canTextFallback(pending))await this.originalSendText(chat, clean);
         if (pending?.qqInputWithdrawn) return;
         const state = this.bridge.proactiveStates.get(key);
         if (state) {
@@ -1750,7 +1758,12 @@ export function installBridge(bridge, cfg = settings()) {
     if (ok && !bridge.opts.config.dryRun && !current?.activity && (!song || chat.socialLastSentMessageId)) {
       const material=!song&&current?.cultureMaterial;
       const cultureTerm=cultureTermInDelivery(material,segments,chat.socialVoiceText);
-      rt.store.sent(chat.ref.key, segments.map(s => s.type === 'image' ? { type: 'image', data: {note:'已发送受控图片',...(chat.socialMemeTrace??{})} } : s.type==='record'?{type:'record',data:{note:'已发送受控语音',transcript:chat.socialVoiceText?.slice(0,160)??'',...(current?.expressionDelivery?.language?{language:current.expressionDelivery.language}:{})}}:s.type==='file'&&song?{type:'file',data:{name:s.data.name,note:'已发送点歌音频文件'}}:s),{message_id:chat.socialLastSentMessageId},{replyToMessageId:song?.messageId??current?.source?.messageId,cultureTerm});
+      rt.store.sent(chat.ref.key, segments.map(s => s.type === 'image' ? { type: 'image', data: {note:'已发送受控图片',...(chat.socialMemeTrace??{})} } : s.type==='record'?{type:'record',data:{note:'已发送受控语音',...(current?.voice?.sourceId?{promiseSource:current.voice.sourceId}:{}),transcript:chat.socialVoiceText?.slice(0,160)??'',...(current?.expressionDelivery?.language?{language:current.expressionDelivery.language}:{})}}:s.type==='file'&&song?{type:'file',data:{name:s.data.name,note:'已发送点歌音频文件'}}:s),{message_id:chat.socialLastSentMessageId},{replyToMessageId:song?.messageId??current?.source?.messageId,cultureTerm});
+      if(current?.voice?.sourceId && /^-?\d+$/.test(chat.socialLastSentMessageId) && segments.some(s=>s.type==='record')){
+        const completed=rt.behavior(chat.ref.key).spokenPromises??={};
+        completed[current.voice.language]={source:current.voice.sourceId,requestSeq:current.voice.requestSeq,through:current.source.seq};
+        rt.saveBehavior(chat.ref.key);
+      }
       if(current?.globalSelection&&chat.socialLastSentMessageId&&!song)recordGlobalNativeReceipt(rt,chat,current,segments);
       if(material&&rt.active.get(chat.ref.key)===current&&/^-?\d{1,20}$/.test(chat.socialLastSentMessageId)&&
          segments.some(s=>s.type==='text'&&s.data?.text?.trim()||s.type==='record'&&chat.socialVoiceText?.trim())){
