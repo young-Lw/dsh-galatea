@@ -347,7 +347,7 @@
         style:id('voice-style','这次的语气'), preview:id('voice-preview','生成并试听'),
       }, landing:'enable',
       steps:[
-        '在语音偏好里用{enable}开关控制聊天语音。语音合成未就绪时可点{start}。CosyVoice 3 和 IndexTTS 2.5 会用当前参考音试合成一句；空闲释放后，下次语音会按需唤醒。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。普通聊天和主动开口都可以偶尔发语音，调{chance}选择概率。设为零仍可明确要求语音。',
+        '在语音偏好里用{enable}开关控制聊天语音。语音合成未就绪时可点{start}。CosyVoice 3 和 IndexTTS 2.5 会用当前参考音试合成一句；空闲释放后，下次语音会按需唤醒。自动档会避开繁忙的 GPU，CPU 合成仍需系统内存。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。普通聊天和主动开口都可以偶尔发语音，调{chance}选择概率。设为零仍可明确要求语音。',
         '刚要了两种语言的语音，只收到其中一条时，可以接着问“中文的呢”。想读文字就说“这次只回文字”。需要角色听懂发来的录音时，打开{listen}。改完点{save}。',
       ],
       explanation:'使用 GPT-SoVITS 时，可以调{speed}。CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。想更常收到语音，调{chance}，改好再点{save}。',
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:79, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:80, entries, settings, get, search, rank});
 })();
