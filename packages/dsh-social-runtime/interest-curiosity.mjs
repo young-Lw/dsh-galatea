@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {atomicJson,safePath} from './store.mjs';
-import {directText,isForwarded} from './inbound-content.mjs';
+import {bilibiliReference,directText,isForwarded} from './inbound-content.mjs';
 import {safeCorrectionText} from './memory-corrections.mjs';
 import {readTopicSource,sourceReceipt,topicTerms} from './topic-sources.mjs';
 import {videoIdentity} from './video-evidence.mjs';
@@ -245,7 +245,19 @@ export function applyCuriosityReview(rows=[],job,input,{root,corrections,boundar
  return {status:'saved',rows:rows.map(old=>old.id===row.id?next:old)};
 }
 
-export function curiosityProjection(rows=[],{root,scope='self',corrections,boundaryFor,videoState,external=false,now=Date.now(),cutoff=Infinity}={}){
+function publicCuriosityEvidence(proof,claim,videoState){
+ const job=videoState?.jobs?.find(row=>row.id===proof?.job);
+ if(!publicJob(job)||!claim)return;
+ const ref=claim.refs.find(item=>claim.basis==='speech'?
+  ['subtitles','asr'].includes(item.kind)&&item.quote===claim.text:item.kind==='frame');
+ const url=bilibiliReference('https://www.bilibili.com/video/'+job.metadata.bvid+'?p='+job.metadata.part)?.url;
+ if(!ref||!url)return;
+ const from=Number.isFinite(ref.from)&&ref.from>=0?ref.from:undefined;
+ const to=from!==undefined&&Number.isFinite(ref.to)&&ref.to>=from?ref.to:undefined;
+ return {kind:ref.kind,quote:claim.text,url,from,to};
+}
+
+export function curiosityProjection(rows=[],{root,scope='self',corrections,boundaryFor,videoState,external=false,includeEvidence=false,now=Date.now(),cutoff=Infinity}={}){
  const pauses=readPauses(root),options={root,corrections,boundaryFor,videoState,now,cutoff};
  if(!rowsValid(rows)||!pauses||external&&scope!=='self')return [];
  return rows.filter(row=>row.scope===scope&&validAt(row,options)).sort((a,b)=>b.at-a.at).flatMap(row=>{
@@ -257,8 +269,11 @@ export function curiosityProjection(rows=[],{root,scope='self',corrections,bound
   if(external&&forum&&!['material','open'].includes(status))return [];
   if(external&&(!terms.length||!(['open','material'].includes(status)||status==='answered'&&opinion)||!source.text.includes(topic)))return [];
   if(external&&status==='answered')return [{id,revision,topic,status,terms:[],view:opinion.text,relation:opinion.relation}];
+  const proof=review?.proof??row.origin;
+  const evidence=includeEvidence&&!external&&!forum&&scope==='self'?
+   publicCuriosityEvidence(proof,review?videoEvidence(proof,scope,options):source,videoState):undefined;
   return [{id,revision,scope,topic,why,question,status,terms,at,pauseRevision:pauses[id]?.revision??0,sourceKind:scope==='self'?'public-video':'chat',
    ...(!forum&&review?.outcome==='answered'?{answer:review.answer}:{}),...(!forum&&review?.outcome==='material'?{remaining:review.remaining}:{}),
-   ...(!forum&&opinion?{view:opinion.text,relation:opinion.relation}:{}),...(forum&&!pauses[id]?.paused?forum:{})}];
+   ...(!forum&&opinion?{view:opinion.text,relation:opinion.relation}:{}),...(forum&&!pauses[id]?.paused?forum:{}),...(evidence?{evidence}:{})}];
  });
 }

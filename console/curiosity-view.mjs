@@ -34,14 +34,14 @@ function interestSnapshot(root,admin,{scope='self',controls,now=Date.now()}={}){
   const renewals=new ContextRenewals(root,admin);
   let videoState;
   try{videoState=readState(root,'video-state.json',undefined);}catch{}
-  const projected=curiosityProjection(records,{root,scope,corrections,boundaryFor:key=>renewals.boundary(key),videoState,now});
-  view.rows=projected.map(({id,revision,pauseRevision,topic,why,question,status,sourceKind,view:opinion,relation,answer,remaining,forumState,forumSource})=>({
+  const projected=curiosityProjection(records,{root,scope,corrections,boundaryFor:key=>renewals.boundary(key),videoState,includeEvidence:true,now});
+  view.rows=projected.map(({id,revision,pauseRevision,topic,why,question,status,sourceKind,view:opinion,relation,answer,remaining,forumState,forumSource,evidence})=>({
    id,revision,pauseRevision,topic,why,question,status,
    sourceKind:['public-video','chat'].includes(sourceKind)?sourceKind:undefined,
    view:typeof opinion==='string'?opinion:undefined,
    relation:['supplement','qualify','replace'].includes(relation)?relation:undefined,
    answer:typeof answer==='string'?answer:undefined,
-   forumState,forumSource,
+   forumState,forumSource,evidence,
    remaining:Array.isArray(remaining)?remaining.filter(value=>typeof value==='string').slice(0,2):undefined,
   }));
   return {view,records};
