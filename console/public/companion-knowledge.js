@@ -342,12 +342,12 @@
     card({
       id:'chat-voice', question:'调节语音在哪？', title:'调整聊天语音', page:'voice', pageTitle:'声音实验室', scope:'聊天语音',
       controls:{
-        enable:setting('voiceEnabled','启用语音回复'), chance:setting('voiceChance','普通聊天偶尔用语音'),
+        start:id('voice-start','启动语音'), enable:setting('voiceEnabled','启用语音回复'), chance:setting('voiceChance','普通聊天偶尔用语音'),
         speed:setting('ttsSpeed','说话速度'), listen:setting('asrEnabled','识别收到的语音'), save:sharedSave,
         style:id('voice-style','这次的语气'), preview:id('voice-preview','生成并试听'),
       }, landing:'enable',
       steps:[
-        '在语音偏好里用{enable}开关控制聊天语音。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。普通聊天和主动开口都可以偶尔发语音，调{chance}选择概率。设为零仍可明确要求语音。',
+        '在语音偏好里用{enable}开关控制聊天语音。语音合成未就绪时可点{start}。CosyVoice 3 和 IndexTTS 2.5 会用当前参考音试合成一句；空闲释放后，下次语音会按需唤醒。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。普通聊天和主动开口都可以偶尔发语音，调{chance}选择概率。设为零仍可明确要求语音。',
         '刚要了两种语言的语音，只收到其中一条时，可以接着问“中文的呢”。想读文字就说“这次只回文字”。需要角色听懂发来的录音时，打开{listen}。改完点{save}。',
       ],
       explanation:'使用 GPT-SoVITS 时，可以调{speed}。CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。想更常收到语音，调{chance}，改好再点{save}。',
@@ -455,7 +455,7 @@
     {name:'start-reading', terms:['陪读','共读','陪看','一起看网页','一起看画面','一起看这页','共享页面','共享网页','选页共享','分享标签页'],
       aliases:['想让角色陪我读网页','让她跟我一起看浏览器里的页面','怎么分享正在看的网页']},
     {name:'chat-voice', terms:['聊天语音','语音','语速','声音设置','声音偏好','声音实验室','调声音','调节声音','用声音回答','tts'],
-      aliases:['让她说话慢一点','说话能不能快一些','说得太快了想调慢一点','调一下她的声音','怎么调说话的快慢','中文的呢怎么让她补发语音','主动说话能不能发语音','答应念的那句怎么补发','追问另一种语言的语音怎么发']},
+      aliases:['让她说话慢一点','说话能不能快一些','说得太快了想调慢一点','调一下她的声音','怎么调说话的快慢','中文的呢怎么让她补发语音','主动说话能不能发语音','语音合成一直未就绪','CosyVoice 怎么启动语音合成','答应念的那句怎么补发','追问另一种语言的语音怎么发']},
     {name:'guide-appearance', terms:['向导外观','向导皮肤','向导的皮肤','本机角色外观','静态书签','书签伙伴','鼠标跟随','跟着鼠标','跟随鼠标','减少动态效果','指针跟随','光标跟随'],
       aliases:['怎么更换使用向导的外观','想让向导别跟着鼠标动','让向导的眼睛别再追着我的鼠标了','鼠标靠近你会看过来吗','你的眼睛会跟着我的光标移动吗','你会跟着我的鼠标走吗','能跟着指针动吗','眼睛会追着鼠标看吗','光标移动的时候会跟着看吗','整个小人会跟着鼠标跑吗','鼠标跟随为什么没反应','鼠标跟随没有反应','怎么显示随包的动态角色','安装后怎么打开控制台的小人','控制台的动态向导需要安装 Live2D 吗']},
   ];
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:76, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:77, entries, settings, get, search, rank});
 })();

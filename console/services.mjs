@@ -3,6 +3,9 @@ import{paths}from'./paths.mjs';import{loadControls}from'../packages/dsh-social-r
 import {SeedReadiness} from './seed-readiness.mjs';
 import {oneBotView} from './onebot-view.mjs';
 import {localServiceController} from './managed-local.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import {atomicJson} from '../packages/dsh-social-runtime/store.mjs';
 const exec=promisify(execFile),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export const SERVICE_ACTIONS=Object.freeze(['inspect-services','start-all','start-dsh','stop-dsh','restart-dsh','start-napcat','start-voice','restart-voice','stop-voice']);
 export function localWakePlan(host=paths, cosy=false){
@@ -10,8 +13,9 @@ export function localWakePlan(host=paths, cosy=false){
  if(cosy){
   const asr=!host.standalone||Boolean(host.commands.asr);
   const qq=!host.standalone||Boolean(host.commands.qq);
-  return {actions:['start-dsh',...(qq?['start-napcat']:[]),...(asr?['start-asr']:[])],voice:asr?['asr']:[],cosy:true,
-   ...(cosy==='indextts25'?{engineLabel:'IndexTTS 2.5'}:{})};
+  return {actions:['start-dsh',...(qq?['start-napcat']:[]),'start-voice'],voice:['tts',...(asr?['asr']:[])],cosy:true,
+   engine:cosy==='indextts25'?cosy:'cosyvoice3',
+   engineLabel:cosy==='indextts25'?'IndexTTS 2.5':'CosyVoice 3'};
  }
  if(!host.standalone)return {actions:['start-napcat','start-voice','start-dsh'],voice:['tts','asr']};
  const voice=['tts','asr'].filter(id=>host.commands[id]);
@@ -26,9 +30,12 @@ export const unmanagedStatus=()=>Object.fromEntries(['dsh','napcat','tts','asr']
 async function probe(url,auth=false){if(!url)return false;try{const r=await fetch(url,{signal:AbortSignal.timeout(2500),redirect:'error'});await r.body?.cancel();return r.ok||(auth&&r.status===401);}catch{return false;}}
 const listening=port=>new Promise(resolve=>{const s=net.connect({port,host:'127.0.0.1'});s.setTimeout(1500);s.once('connect',()=>{s.destroy();resolve(true);});s.once('error',()=>resolve(false));s.once('timeout',()=>{s.destroy();resolve(false);});});
 export class Services{
- constructor({usesCosy=()=>false,seedReadiness=new SeedReadiness(),command,now=Date.now,delay=sleep,probeHttp=probe,probeTcp=listening,connection=()=>oneBotView(paths.admin).connection}={}){
+ constructor({usesCosy=()=>false,seedReadiness=new SeedReadiness(),command,now=Date.now,delay=sleep,probeHttp=probe,probeTcp=listening,connection=()=>oneBotView(paths.admin).connection,
+  runtime=()=>{try{return JSON.parse(fs.readFileSync(path.join(paths.admin,'runtime-status.json'),'utf8'));}catch{return {};}},
+  requestVoice=request=>atomicJson(path.join(paths.admin,'local-voice-request.json'),request)}={}){
   this.local=paths.standalone&&!command?localServiceController(paths):null;
   this.usesCosy=usesCosy;
+  this.runtime=runtime;this.requestVoice=requestVoice;
   this.seedReadiness=seedReadiness;this.command=command??this.local?.command??ps;this.now=now;this.delay=delay;this.probeHttp=probeHttp;this.probeTcp=probeTcp;this.connection=connection;this.job=null;this.history=[];this.cache=null;this.pending=null;this.nativeCache=null;this.nativePending=null;this.seedPending=null;this.managed=false;this.voiceDesired=true;this.fails=0;this.recoveries=[];
  }
  get wakePlan(){return localWakePlan(paths,this.usesCosy());}
@@ -45,10 +52,13 @@ export class Services{
  async status(force=false){
   if(!paths.managed)return unmanagedStatus();
   if(!force&&this.cache&&this.now()-this.cache.at<4000)return this.cache.value;if(this.pending)return this.pending;
-  this.pending=(async()=>{const endpoints=paths.endpoints,[dsh,qq,tts,asr]=await Promise.all([this.probeHttp(endpoints.dsh,true),endpoints.qq?this.probeTcp(endpoints.qq):false,this.probeHttp(endpoints.tts),this.probeHttp(endpoints.asr)]);
+  this.pending=(async()=>{const endpoints=paths.endpoints,plan=this.wakePlan,[dsh,qq,tts,asr]=await Promise.all([this.probeHttp(endpoints.dsh,true),endpoints.qq?this.probeTcp(endpoints.qq):false,!plan.cosy&&this.probeHttp(endpoints.tts),this.probeHttp(endpoints.asr)]);
    const connection=this.connection(),native=this.local?await this.local.command('inspect'):
     (this.nativeCache&&this.now()-this.nativeCache.at<30000?this.nativeCache.value:{});
-   const value={dsh:{ready:dsh},napcat:{ready:dsh&&connection.ready,portOpen:qq,desktop:native.desktop===true},tts:{ready:tts,process:native.ttsProcess===true},asr:{ready:asr,process:native.asrProcess===true}};this.cache={at:this.now(),value};return value;})();try{return await this.pending;}finally{this.pending=null;}
+   const runtime=dsh&&plan.cosy?this.runtime():null,worker=runtime?.localVoiceWorker;
+   const state=worker&&worker.engine===plan.engine&&!runtime.stoppedAt?worker.state:'idle';
+   const synthesis=plan.cosy?{ready:dsh&&state==='ready',process:state==='loading',engineLabel:plan.engineLabel,localState:dsh?state:'host-offline'}:{ready:tts,process:native.ttsProcess===true};
+   const value={dsh:{ready:dsh},napcat:{ready:dsh&&connection.ready,portOpen:qq,desktop:native.desktop===true},tts:synthesis,asr:{ready:asr,process:native.asrProcess===true}};this.cache={at:this.now(),value};return value;})();try{return await this.pending;}finally{this.pending=null;}
  }
  event(message,kind='info'){this.history.unshift({at:new Date().toISOString(),message,kind});this.history=this.history.slice(0,25);}
  begin(action){if(!paths.managed||!SERVICE_ACTIONS.includes(action))throw new Error('不支持的服务操作');if(this.job?.state==='running')throw new Error('上一个操作还在进行中');
@@ -61,6 +71,40 @@ export class Services{
    if(seed?.state!=='ready'||!seed.reference||!seed.separator)this.event('歌声预检发现待配置项目，详见声音实验室。','warning');
   }).finally(()=>{if(this.seedPending===pending)this.seedPending=null;});
   this.seedPending=pending;return pending;
+ }
+ async localVoice(plan,action,job){
+  const failure=message=>Object.assign(Error('Local voice service action failed'),{serviceStage:message});
+  if(!(await this.status(true)).dsh.ready) {
+   if(action==='stop')return;
+   throw failure('请先启动 DSH，'+plan.engineLabel+' 由聊天宿主管理。');
+  }
+  const id=crypto.randomUUID(),at=this.now();
+  this.requestVoice({id,at,engine:plan.engine,action});
+  const deadline=at+(plan.engine==='indextts25'?445000:210000);
+  while(this.now()<deadline){
+   const ack=this.runtime().localVoiceRequest;
+   if(ack?.id===id){
+    if(ack.state==='done'){this.cache=null;return;}
+    if(ack.state==='error'){
+     const diagnosis={
+      'configuration':'请检查保存的引擎和参考音。',
+      'timeout':'等待本机合成超时。',
+      'worker':'请检查本机模型、Python 环境和可用显存。'
+     };
+     throw failure(plan.engineLabel+' 未能合成测试短句。'+(diagnosis[ack.reason]??'请检查声音实验室的引擎和参考音。'));
+    }
+   }else if(this.now()-at>15000)throw failure('聊天宿主未响应语音启动请求，请确认已更新并重启 DSH。');
+   job.stage='正在'+(action==='stop'?'释放':'准备')+plan.engineLabel+'；'+(action==='stop'?'等待当前语音合成结束。':'会用当前参考音在本机合成一句。');
+   await this.delay(900);
+  }
+  throw failure(plan.engineLabel+' 本次操作超时，请检查服务状态。');
+ }
+ async runLocalVoice(plan,action,job){
+  const asr=plan.voice.includes('asr');
+  const results=await Promise.allSettled([this.localVoice(plan,action,job),
+    asr ? Promise.resolve().then(()=>this.command(action==='stop'?'stop-asr':'start-asr')).then(()=>action==='stop'?undefined:this.wait(['asr'],{})) : undefined]);
+  if(results[0].status==='rejected')throw results[0].reason;
+  if(results[1].status==='rejected')throw Object.assign(Error('ASR action failed'),{serviceStage:'语音识别未完成，请查看识别服务状态。'});
  }
  async run(action,job){
   if(!paths.managed)throw Error('未配置受管本机服务');
@@ -77,14 +121,16 @@ export class Services{
   }
   if(action==='start-all'){
    this.managed=true;this.voiceDesired=true;job.stage='正在唤醒已配置的本机服务';
-   const {actions,voice}=this.wakePlan;
+   const plan=this.wakePlan,{voice}=plan;
+   const actions=plan.cosy?plan.actions.filter(action=>action!=='start-voice'):plan.actions;
    const extra = Promise.resolve().then(()=>this.wakeExternalAgent?.()).catch(()=> '外部 Agent 启动器未能启动，请检查「Agent 与额度」中的路径。');
    const [results,external] = await Promise.all([Promise.allSettled(actions.map(action=>Promise.resolve().then(()=>this.command(action)))),extra]);
    if(external)this.event(external,external.includes('未能')?'warning':'info');
    this.cache=null;this.nativeCache=null;
    const failures=results.map((result,i)=>result.status==='rejected'?actions[i]:null).filter(Boolean);
-   const names=[...(failures.includes('start-dsh')?[]:['dsh']),...(failures.some(name=>name==='start-voice'||name==='start-asr')?[]:voice)];
+   const names=[...(failures.includes('start-dsh')?[]:['dsh']),...(plan.cosy||failures.includes('start-voice')?[]:voice)];
    if(names.length)await this.wait(names,job);
+   if(plan.cosy&&!failures.includes('start-dsh'))await this.runLocalVoice(plan,'start',job);
    if(failures.length){const labels={'start-napcat':'QQ 客户端','start-voice':'语音','start-asr':'语音识别','start-dsh':'聊天'};throw Object.assign(new Error('Service start failed'),{serviceStage:failures.map(action=>labels[action]).join('、')+'启动未完成；其他已就绪服务仍可使用。'});}
    const qqReady=(await this.status(true)).napcat.ready;
    const readyLabel=voice.length?'聊天和已配置的语音服务已就绪':'DSH 已就绪';
@@ -93,13 +139,28 @@ export class Services{
    if(this.seedPending)this.event('歌声准备检查仍在进行。');return;
   }
   if(action==='restart-dsh'){await this.command('stop-dsh');action='start-dsh';}
-  if(action==='start-voice'||action==='restart-voice'){this.voiceDesired=true;this.managed=true;job.stage='等待语音模型就绪';const plan=this.wakePlan;await this.command(plan.cosy?'start-asr':action);await this.wait(plan.voice,job);return;}
+  if(action==='start-voice'||action==='restart-voice'){
+   this.voiceDesired=true;this.managed=true;job.stage='等待语音模型就绪';
+   const plan=this.wakePlan;
+   if(plan.cosy){
+    await this.runLocalVoice(plan,action==='restart-voice'?'restart':'start',job);
+    job.completionMessage=plan.engineLabel+' 已合成测试短句，语音就绪';
+   }else{await this.command(action);await this.wait(plan.voice,job);}
+   return;
+  }
   if(action==='stop-voice'){this.voiceDesired=false;}
+  if(action==='stop-voice'&&this.wakePlan.cosy){
+   await this.runLocalVoice(this.wakePlan,'stop',job);
+   job.completionMessage='本机语音已释放，下次聊天语音按需启动';
+   return;
+  }
   await this.command(action);if(action==='start-dsh')await this.wait(['dsh'],job);
  }
  async supervise(){if(!paths.managed||!this.managed||!this.voiceDesired||!this.voiceServices.length||this.job?.state==='running')return;const settings=loadControls(paths.admin);if(settings?.autoRecover===false||settings?.voiceEnabled===false)return;
-  const s=await this.status(true);if(this.voiceServices.every(name=>s[name].ready)){this.fails=0;return;}this.fails++;
+  const s=await this.status(true);
+  const supervised=this.voiceServices.filter(name=>!this.wakePlan.cosy||name!=='tts');
+  if(supervised.every(name=>s[name].ready)){this.fails=0;return;}this.fails++;
   this.recoveries=this.recoveries.filter(t=>Date.now()-t<30*60000);
-  if(this.fails>=5&&this.recoveries.length<2){this.recoveries.push(Date.now());this.fails=0;this.event('语音服务持续无响应，尝试恢复受管服务','warning');const existing=this.usesCosy()?{}:await this.inspectNative();if(!this.voiceDesired||this.job?.state==='running')return;this.begin(existing.ttsProcess?'restart-voice':'start-voice');}
+  if(this.fails>=5&&this.recoveries.length<2){this.recoveries.push(Date.now());this.fails=0;this.event('语音服务持续无响应，尝试恢复受管服务','warning');if(this.wakePlan.cosy){await this.command('start-asr').catch(()=>{});return;}const existing=await this.inspectNative();if(!this.voiceDesired||this.job?.state==='running')return;this.begin(existing.ttsProcess?'restart-voice':'start-voice');}
  }
 }

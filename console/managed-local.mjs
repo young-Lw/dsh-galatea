@@ -143,6 +143,7 @@ export function localServiceController(config, {launch=spawn, occupied=localPort
       return;
     }
     if (action === 'start-asr') return start('asr');
+    if (action === 'stop-asr') return stop('asr');
     if (action === 'start-napcat') return start('qq');
     if (action === 'stop-voice') return Promise.all(voice.map(stop));
     if (action === 'restart-voice') await Promise.all(voice.map(stop));

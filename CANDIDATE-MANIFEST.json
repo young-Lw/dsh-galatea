@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.55",
+  "packageVersion": "1.70.56",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "d16d8a7e5a9d0b031a628848fe46dadbdf17620316762ea35e63578a96d1d7e8",
+      "sha256": "79d109474c4f21d533bcd2c664e10272d11afaa81447bb48db2f1cfe5d7d2aa7",
       "bytes": 11908
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "1c2d9233e241c99b5323d5de87a894f3cbf207e61a2f79d4872bad463edc698f",
+      "sha256": "56ea442de6cc314f7e1f2476468958f40bfecfbd0bdb078b14d3682e423672ce",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "1066025044b894ac2e133d08296bbc4922b215186e18c2404ca156ef298da8ab",
+      "sha256": "910f9091ac53cb23d3b6fa90b6af73b160b021ae53a0e9ae8282eaf7e9d51fdc",
       "bytes": 162
     },
     {
@@ -206,8 +206,8 @@
     },
     {
       "path": "console/managed-local.mjs",
-      "sha256": "1d6c1cc5f71ee9aa6a8e4049687392a2e9c34b40fbebd781eedfa2607a15855f",
-      "bytes": 8570
+      "sha256": "b4c37ffe8b9673fa96e64943838ce1c269a9f095dde3b6c863f305bbf6cde191",
+      "bytes": 8621
     },
     {
       "path": "console/music-accounts-qq-requirements.txt",
@@ -286,8 +286,8 @@
     },
     {
       "path": "console/public/app.js",
-      "sha256": "202f534d7daf663234c050cdde8866befb28391cedfb8b048e22b7b204ea55ea",
-      "bytes": 21591
+      "sha256": "3f7943ed4c3050caad2400ad9b5fda2efc19a67887eea122f7ce8fb7df5dbbbc",
+      "bytes": 21993
     },
     {
       "path": "console/public/companion-guide.css",
@@ -306,8 +306,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "85b5f38291a62d24fba865927908a79637aa40f8f5b71fab92f06542a5b3cb77",
-      "bytes": 85668
+      "sha256": "82cbebf06ef34fd3af40d7589e5ee2835a1af101d50a570874a35bc3a4b6496a",
+      "bytes": 85931
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -396,8 +396,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "2bb62af68c2aa22a285828855e72cc33d9b72b7bf1671cffea959b05017d0a1d",
-      "bytes": 110471
+      "sha256": "e56fae4e5bc46bebbf2d270eadb63611e15aa2e76f544e15eb3e02843daef1ae",
+      "bytes": 110488
     },
     {
       "path": "console/public/jukebox.css",
@@ -551,13 +551,13 @@
     },
     {
       "path": "console/server.mjs",
-      "sha256": "ec0cbc297841bc34d850cccab041208de35263d5fb0122ed93978fe8ae3f9f74",
-      "bytes": 33918
+      "sha256": "eeb9d6bb51d8b6dd3fbc4aee56d573ec93b11fd6622c0610d818107ff0aaa350",
+      "bytes": 33952
     },
     {
       "path": "console/services.mjs",
-      "sha256": "0279c3509ec4e1fc99738f2519b53f0449543765a0ef72b899d3a7b5e1ea6463",
-      "bytes": 10471
+      "sha256": "8009a358a445c1e4aad615eb7bef3add748e45f0536267da2121d11af4776994",
+      "bytes": 13986
     },
     {
       "path": "console/song-length.mjs",
@@ -621,8 +621,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "5e1120f7e30399a1aa7ba7a8f7fd74e68af64350de6e8819246d11cbaba36903",
-      "bytes": 108236
+      "sha256": "bda77e629cdaf710c7d9d70eb52603caa1d83daab2c3449452e6e5b7271d5c1f",
+      "bytes": 108403
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -636,7 +636,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "6648398527745d8819439786ebdcf23d257b1421e955719d2b5bc94b0a502964",
+      "sha256": "72a4349beced237f3b27e95d641989287f9479785c208ad9d0b48e6b93fafe2f",
       "bytes": 12753
     },
     {
@@ -651,8 +651,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "2dddb0e6e5a5e370492c1c05b1baa1e651d215a7183288b1b4ce164b300cc358",
-      "bytes": 25240
+      "sha256": "40cd82583523be75fe2e6965761c7bb128f3a223b6f638f45322527f53108853",
+      "bytes": 25617
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -801,7 +801,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/acp-session.mjs",
-      "sha256": "aaa3b728172b6a89bc37454714f68c4d6b90942f5283de00a6fd0868ff37d9d9",
+      "sha256": "432e47db47e2a2c5a19dc76eac581441ee9d3952d1aa2fce7853cd6ec69c0bfe",
       "bytes": 7539
     },
     {
@@ -936,8 +936,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/cosy-preview.mjs",
-      "sha256": "3703bf2258f4d80733863a7e640ca778f6e3a4e5bd1a4e2ced4fedd18b852ef8",
-      "bytes": 7999
+      "sha256": "6fb95d49855a3d3dc7db7f1f265f1c95a622e26e72cc9e9e2a6b780ecac61bfb",
+      "bytes": 8182
     },
     {
       "path": "packages/dsh-social-runtime/cosy-preview.py",
@@ -1121,8 +1121,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/index.mjs",
-      "sha256": "71b085a9c53bcbb53e9f73e5ad76f981a8d0461264e12b72ccd9904ac07d54a3",
-      "bytes": 153465
+      "sha256": "61b6a6e9c53b26fdab7c5fed88a61ec9a61e61652cdee7e3023907a1f9d6820e",
+      "bytes": 153553
     },
     {
       "path": "packages/dsh-social-runtime/interest-curiosity.mjs",
@@ -1321,7 +1321,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "7c6711c1cd22575ade00e91f74e6037926e1379082a9544ce6710bc73b5c53c3",
+      "sha256": "e3ccf7515f7cf552cebc1b9cdc2dce6862ce787783fb29d976ce6fda54f79c14",
       "bytes": 5007
     },
     {
@@ -1606,8 +1606,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/voice-lab.mjs",
-      "sha256": "875954226d268181c940dce950515be94afe99abb2ac7805ca061ee0506e2c65",
-      "bytes": 15739
+      "sha256": "86ca66383119e33b5589ce0fedf58f50dcfe3bba9d3a47d1cd970957f2a92466",
+      "bytes": 17436
     },
     {
       "path": "packages/dsh-social-runtime/voice-language.mjs",
