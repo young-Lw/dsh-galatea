@@ -115,10 +115,10 @@
     },
     {
       id:'relationship-profile', page:'relationships', title:'查看某个朋友的好感与相处印象', question:'怎么看她眼里的我、我的好感度和相处习惯？', scope:'选中朋友及有来源的会话',
-      aliases:['用户画像在哪','想看我的好感度','她记得我的哪些相处习惯'], searchTerms:['用户画像','好感度','相处印象','关系画像','相处习惯'],
-      controls:{refresh:id('refresh-people','刷新好感度')}, landing:'refresh',
-      explanation:'到关系与画像点{refresh}，在人员列表找到对应朋友并打开详情。好感记录和有依据的相处印象在这里分别展示。',
-      steps:['刷新人员列表，用昵称或 QQ 查找要看的朋友。','打开这个人的详情，查看好感与按来源会话展示的相处印象。'],
+      aliases:['两个同名的人怎么选对画像','用户画像在哪','想看我的好感度','她记得我的哪些相处习惯'], searchTerms:['用户画像','好感度','相处印象','关系画像','相处习惯','搜索昵称'],
+      controls:{search:id('people-search','昵称或 QQ 号'),refresh:id('refresh-people','刷新联系人')}, landing:'search',
+      explanation:'在{search}输入保存过的昵称或 QQ 号。有人同名时，先核对每条结果的 QQ 号。',
+      steps:['点对应那一行打开画像。详情顶部会再显示 QQ 号。','点「返回联系人」继续看刚才的位置，搜索词会保留。列表需要更新时点{refresh}。'],
       note:'同样的好感度可以对应不同的相处习惯。缺少可核对的记录时，详情可能还没有印象。',
     },
     {

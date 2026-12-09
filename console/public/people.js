@@ -1,6 +1,5 @@
-let relationRows=[],openPeople=new Set(),personSearchTimer;
-let peoplePageSession=null,peopleListVersion=0;
-const personDetailRequests=new WeakMap();
+let personSearchTimer,peoplePageSession=null,peopleListVersion=0,loadedPeopleQuery,personPreview;
+const personDialog=$('#person-detail'),personBody=$('#person-detail-body');
 const dateLabel=value=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'暂无记录';
 function cultureReceiptLabel(row){
  if(!row)return '暂无有材料且确认送达的回复。';
@@ -40,65 +39,80 @@ function relationshipMarkup(relationship){
  return `<section class="relationship-impressions"><h3>相处印象</h3><p class="muted">供相处时参考，和好感分开。私聊与群聊各按来源会话生效。</p>${paused}${sections||`<p class="muted">${message}</p>`}</section>`;
 }
 function detailMarkup(p){return `<div class="relation-diagnostics"><div><strong>最近一次判断</strong><p>${esc(p.lastDecision?.reason??(p.legacySeen?'旧版已有判断记录，未触发分数变化；新版明细从现在开始记录。':'还没有直接交流的计分记录。'))}</p><small>${dateLabel(p.lastDecision?.at)}${p.lastDecision?' · 当时心情 '+Number(p.lastDecision.mood??0).toFixed(2):''}</small></div><div><strong>交流判断累计</strong><p>已判断 ${p.stats?.evaluated??0} 次 · 正向 ${p.stats?.positive??0} 次 · 负向 ${p.stats?.negative??0} 次</p><small>由同次回复按语义建议；正向至少间隔30分钟，每日最多3点。查询不加分。</small></div></div><p class="muted">当前小数积累：${Number(p.carry??0).toFixed(1)} 点，累计满1点后计入经验。新规则不追溯改写旧分数。</p><div class="relation-changes">${p.changes.length?p.changes.map(e=>`<div><time>${dateLabel(e.at)}</time><b>${e.to-e.from>0?'+':''}${e.to-e.from}</b><span>${esc(e.reason)}</span><small>${e.from} → ${e.to}</small></div>`).join(''):'<p class="muted">暂时没有分数变更记录。不会为了显示进度补造历史分数。</p>'}</div>${relationshipMarkup(p.relationship)}`;}
-function renderPeople(){
- $('#people-count').textContent=relationRows.length+' 位 · 同一QQ跨群与私聊共用';
+function personName(person){return person.nickname || 'QQ '+person.qq;}
+function renderPeople(rows){
+ $('#people-count').textContent=rows.length+' 位联系人';
  const list=$('#people-list');
- list.innerHTML=relationRows.length?relationRows.map(p=>`<details class="person-row" data-person="${p.qq}" ${openPeople.has(p.qq)?'open':''}><summary><span class="person-qq">${esc(p.qq)} ${p.owner?'<em>主人</em>':''}</span><span class="person-stage">LV${p.level} <small>${esc(p.stage)}</small></span><span class="bond-meter"><meter min="0" max="100" value="${Math.max(0,Math.min(100,p.exp))}"></meter><small>${p.exp}/100</small></span><span class="person-time">${dateLabel(p.lastChangedAt)}</span><span class="expand-label">展开⌄</span></summary><div class="person-expanded"><p class="muted">正在读取关系记录…</p></div></details>`).join(''):'<p class="muted">没有匹配的QQ号。</p>';
- for(const row of list.querySelectorAll('details[data-person][open]'))loadPersonDetail(row);
+ const markup=rows.map(person=>`<button type="button" class="person-entry" data-person="${esc(person.qq)}" aria-haspopup="dialog">
+  <span class="person-identity"><strong>${esc(personName(person))}</strong>
+   <span class="person-qq">${person.nickname?'QQ '+esc(person.qq):'未记录昵称'}${person.owner?' <em>主人</em>':''}</span>
+   ${person.matchedAlias?`<small>曾用昵称 ${esc(person.matchedAlias)}</small>`:''}
+  </span><span class="person-level">LV${esc(person.level)} · ${esc(person.stage)}</span>
+  <span class="person-open">查看画像</span>
+ </button>`).join('')||'<p class="muted">没有匹配的昵称或 QQ 号。</p>';
+ if(list.innerHTML!==markup)list.innerHTML=markup;
 }
 async function loadPeople(){
  const session=peoplePageSession;
- if(!session)return;
- const version=++peopleListVersion;
- const current=()=>session===peoplePageSession && version===peopleListVersion;
+ if(!session||personDialog.open)return;
+ const version=++peopleListVersion,query=$('#people-search').value.trim();
+ const current=()=>session===peoplePageSession&&version===peopleListVersion&&!personDialog.open;
  try{
-  const query=encodeURIComponent($('#people-search').value.trim());
-  const result=await json('people?query='+query,undefined,session.signal);
-  if(current()){relationRows=result.people;renderPeople();}
+  const result=await json('people?query='+encodeURIComponent(query),undefined,session.signal);
+  if(current()){loadedPeopleQuery=query;renderPeople(result.people);}
  }catch(e){if(current())toast(e.message);}
 }
-async function loadPersonDetail(row){
- const session=peoplePageSession;
- if(!session||personDetailRequests.has(row))return;
- const request=Symbol(),qq=row.dataset.person,detail=row.querySelector('.person-expanded');
- personDetailRequests.set(row,request);
- const current=()=>session===peoplePageSession&&personDetailRequests.get(row)===request&&row.isConnected&&row.open;
- try{
-  const p=(await json('people/'+qq,undefined,session.signal)).person;
-  if(p?.qq!==qq)throw Error('返回的关系记录不匹配，请刷新。');
-  if(current())detail.innerHTML=detailMarkup(p);
- }catch(e){if(current())detail.textContent=e.message;}
+function profileMarkup(person){
+ const claims=person.claims??[];
+ return `<section class="person-profile"><h3>已保存的画像</h3>${claims.length?
+  '<ul>'+claims.map(claim=>'<li>'+esc(claim)+'</li>').join('')+'</ul>':'<p class="muted">暂无可共享的画像记录。</p>'}</section>`;
 }
-document.addEventListener('toggle',e=>{
- const row=e.target;
- if(!peoplePageSession||!row.matches?.('details[data-person]')||!row.isConnected)return;
- const qq=row.dataset.person;
- if(row.open){
-  openPeople.add(qq);
-  loadPersonDetail(row);
- }else{
-  openPeople.delete(qq);
-  personDetailRequests.delete(row);
-  row.querySelector('.person-expanded').innerHTML='<p class="muted">正在读取关系记录…</p>';
+$('#people-list').addEventListener('click',async event=>{
+ const button=event.target.closest('button[data-person]');
+ if(!peoplePageSession||!button||personDialog.open||personPreview||loadedPeopleQuery!==$('#people-search').value.trim())return;
+ const qq=button.dataset.person;
+ const request={button,scroll:window.scrollY,controller:new AbortController()};
+ personPreview=request;
+ $('#person-detail-title').textContent=button.querySelector('strong').textContent;
+ $('#person-detail-qq').textContent='QQ '+qq;
+ personBody.textContent='正在读取画像…';
+ personDialog.showModal();personDialog.scrollTop=0;
+ try{
+  const {person}=await json('people/'+encodeURIComponent(qq),undefined,request.controller.signal);
+  if(personPreview!==request||!personDialog.open)return;
+  if(person?.qq!==qq)throw Error('返回的关系记录不匹配，请刷新。');
+  personBody.innerHTML=`<p class="person-detail-stage">LV${esc(person.level)} · ${esc(person.stage)} · 本级经验 ${esc(person.exp)}/100</p>`+
+   profileMarkup(person)+detailMarkup(person);
+ }catch(error){
+  if(personPreview===request&&personDialog.open)personBody.textContent=error.message;
  }
-},true);
-$('#people-search').addEventListener('input',()=>{clearTimeout(personSearchTimer);personSearchTimer=setTimeout(loadPeople,220);});$('#refresh-people').addEventListener('click',loadPeople);
+});
+$('#person-detail-return').addEventListener('click',()=>personDialog.close());
+personDialog.addEventListener('close',()=>{
+ const request=personPreview;
+ personPreview=null;personBody.textContent='';
+ request?.controller.abort();
+ if(!request||!peoplePageSession)return;
+ const target=request.button.isConnected?request.button:$('#people-search');
+ target.focus({preventScroll:true});
+ window.scrollTo({top:request.scroll,behavior:'instant'});
+});
+$('#people-search').addEventListener('input',()=>{
+ ++peopleListVersion;loadedPeopleQuery=undefined;
+ $('#people-count').textContent='正在查找…';
+ clearTimeout(personSearchTimer);personSearchTimer=setTimeout(loadPeople,220);
+});
+$('#refresh-people').addEventListener('click',loadPeople);
 document.addEventListener('social-view-changed',({detail:view})=>{
  if(view==='relationships'){
   if(!peoplePageSession)peoplePageSession=new AbortController();
   void loadPeople();
  }else if(peoplePageSession){
   peoplePageSession.abort();peoplePageSession=null;
-  clearTimeout(personSearchTimer);
-  openPeople.clear();relationRows=[];
-  $('#people-search').value='';
-  $('#people-count').textContent='';
-  const list=$('#people-list');
-  for(const row of list.querySelectorAll('details[open]')){
-   row.open=false;
-   row.querySelector('.person-expanded').textContent='';
-  }
-  list.replaceChildren();
+  personPreview?.controller.abort();if(personDialog.open)personDialog.close();
+  personBody.textContent='';
+  clearTimeout(personSearchTimer);loadedPeopleQuery=undefined;
+  $('#people-search').value='';$('#people-count').textContent='';$('#people-list').replaceChildren();
  }
  if(['expansion','interests','identity'].includes(view)&&status)renderSocialState(status.runtime);
 });
@@ -147,5 +161,5 @@ for(const form of [formAliases,formOwner]){
  form.addEventListener('input',identityFeedback);
  form.addEventListener('submit',saveIdentitySection);
 }
-async function initSocial(){try{identity=(await json('identity')).identity;populateIdentity();if(status)renderSocialState(status.runtime);setInterval(()=>{if(peoplePageSession&&!document.querySelector('.person-row[open]'))loadPeople();},12000);}catch(e){toast('身份状态暂未载入，请刷新控制台。');}}
+async function initSocial(){try{identity=(await json('identity')).identity;populateIdentity();if(status)renderSocialState(status.runtime);setInterval(()=>{if(peoplePageSession&&!personDialog.open)loadPeople();},12000);}catch(e){toast('身份状态暂未载入，请刷新控制台。');}}
 initSocial();

@@ -258,9 +258,15 @@
 
 <section class="view" id="view-relationships">
 <div class="page-heading"><div><h1>关系与画像</h1><p>按联系人查看好感、画像与有来源的相处印象。</p></div></div>
-<div class="section-title"><h2>和每个人，一点点熟悉</h2><button class="button ghost small" id="refresh-people">刷新好感度</button></div>
-<div class="people-toolbar"><input type="search" id="people-search" aria-label="搜索QQ号" placeholder="搜索QQ号…" inputmode="numeric" maxlength="15"><span id="people-count"></span></div>
-<article class="panel people-panel"><div class="people-header"><span>QQ号</span><span>关系阶段</span><span>本级经验</span><span>最近变动</span><span></span></div><div id="people-list"></div></article>
+<article class="panel people-panel">
+ <div class="panel-title"><h2>联系人</h2><button type="button" class="button ghost small" id="refresh-people">刷新联系人</button></div>
+ <div class="people-toolbar"><label class="field">昵称或 QQ 号<input type="search" id="people-search" placeholder="搜索昵称或 QQ 号" maxlength="60"></label><p id="people-count" role="status"></p></div>
+ <div id="people-list"></div>
+</article>
+<dialog id="person-detail" aria-labelledby="person-detail-title" aria-describedby="person-detail-qq">
+ <div class="panel-title"><div><h2 id="person-detail-title"></h2><p id="person-detail-qq"></p></div><button type="button" id="person-detail-return" class="button ghost small" autofocus>返回联系人</button></div>
+ <div id="person-detail-body" aria-live="polite"></div>
+</dialog>
 <div class="continuity-grid" id="continuity-relationships-settings"></div>
 <div class="related-settings"><button type="button" class="text-button" data-go="continuity">查找会话记忆与更正 →</button> <button type="button" class="text-button" data-go="personality">设置会话互动频率 →</button></div>
 </section>
@@ -701,6 +707,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="system-link" data-go="continuity">按会话查看整理回执</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="70"></div>
+<div id="companion-guide" data-companion-knowledge="71"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong id="draft-scope">本页有未保存的设置</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>
