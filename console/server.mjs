@@ -69,7 +69,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
  const usesCosy=()=>{
-  const engine=voiceLab.snapshot?.().chatEngine;
+  const voice=voiceLab.snapshot?.(), engine=voice?.chatEngine??voice?.savedEngine;
   return ['cosyvoice3','indextts25'].includes(engine) ? engine : false;
  };
  voiceLibrary??=new VoiceLibrary(paths.admin);

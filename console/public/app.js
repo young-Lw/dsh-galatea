@@ -106,7 +106,7 @@ async function save(changes,submitter){
   else if(document.activeElement===document.body&&field?.closest('.view.active')&&submitter.getClientRects().length)submitter.focus();
  }
 }
-function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
+function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='tts'&&s.engineLabel){if(s.localState==='host-offline')return['','等待 DSH 启动'];if(s.localState==='loading')return['loading','正在加载 '+s.engineLabel];if(s.localState==='error')return['','合成失败 · 可查看服务记录'];return['','空闲 · 随聊天唤醒'];}if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
 function renderRepairs(data,services){
  const rows=[];
  if(!services.napcat.ready){
@@ -158,13 +158,13 @@ function renderHome(data,services){
  const prefix=reply?.scope==='all'?'语音回复':'日常语音';
  const enabled=data.home?.voiceEnabled;
  const localVoice=wake?.engineLabel || 'CosyVoice 3';
- voice.textContent=typeof enabled!=='boolean'?'语音设置待读取':prefix+(!enabled?'已关闭':wake?.cosy?'已开启 · '+localVoice+' 随聊天唤醒':services.tts.ready?'已开启 · 合成就绪':'已开启 · 合成待确认');
+ voice.textContent=typeof enabled!=='boolean'?'语音设置待读取':prefix+(!enabled?'已关闭':services.tts.ready&&wake?.cosy?'已开启 · '+localVoice+' 已就绪':wake?.cosy?'已开启 · '+localVoice+' '+serviceState('tts',services.tts)[1]:services.tts.ready?'已开启 · 合成就绪':'已开启 · 合成待确认');
  const parts=[];
  if(managed&&wake){
   if(wake.actions.includes('start-dsh'))parts.push('DSH（QQ 宿主）');
   if(wake.actions.includes('start-napcat'))parts.push('本机 QQ 客户端');
-  if(wake.cosy&&enabled)parts.push(localVoice+'（随聊天唤醒）');
-  for(const id of wake.voice)parts.push(id==='tts'?'语音合成':'语音识别');
+  if(wake.cosy&&enabled)parts.push(localVoice+'（本机合成）');
+  for(const id of wake.voice)if(id!=='tts'||!wake.cosy)parts.push(id==='tts'?'语音合成':'语音识别');
   for(const launcher of wake.launchers||[]){
    parts.push(launcher.label+' · '+(launcher.file||'未选启动器')+(launcher.available?'':'（检查路径）'));
   }

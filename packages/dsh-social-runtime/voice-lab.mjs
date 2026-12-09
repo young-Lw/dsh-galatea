@@ -35,6 +35,18 @@ export class ChatVoiceAdapter extends VoiceAdapter {
     if (![cosyId, indexId].includes(state.chatEngine)) return;
     this.preparing = this.worker.run(state.localEngines[state.chatEngine],{warmup:true}).catch(()=>{}).finally(()=>{this.preparing=null;});
   }
+  async applyServiceRequest({engine, action}) {
+    const selected = this.lab.catalog().chatEngine;
+    if (action === 'stop') {
+      if (this.worker.worker?.engine === engine) await this.worker.release();
+      return;
+    }
+    if (selected !== engine) throw new VoiceLabError(409,'聊天语音引擎或参考音已变更');
+    if (action === 'restart') await this.worker.release();
+    // Verify the configured reference as well as model loading. Discard the
+    // result locally. This request cannot supply a path or send to QQ.
+    await this.render('你好，语音准备好了。',{language:'zh'});
+  }
   async render(text, options = {}) {
     options.signal?.throwIfAborted();
     if (!this.lab) return super.render(text, options);
@@ -69,6 +81,25 @@ export function chatVoiceEnabled(rt, turnAlreadyAllowed = false) {
   if (rt.cfg.voice?.enabled === true || (turnAlreadyAllowed && rt.cfg.voice?.enabled === undefined)) return true;
   try { return Boolean(rt.voice?.lab?.catalog().chatEngine); }
   catch { return false; }
+}
+
+export function voiceServicePoller(rt, now = Date.now) {
+  const file = safePath(rt.cfg.adminRoot,'local-voice-request.json');
+  let lastId, pending = false;
+  return () => {
+    if (pending || rt.closed) return;
+    const request = readConfig(file);
+    if (!request || request.id===lastId || !/^[a-f0-9-]{36}$/.test(request.id) ||
+        ![cosyId,indexId].includes(request.engine) || !['start','restart','stop'].includes(request.action) ||
+        !Number.isFinite(request.at) || now()-request.at>30000 || request.at>now()) return;
+    lastId=request.id;
+    const status = (state,reason) => rt.status({localVoiceRequest:{id:request.id,state,reason}});
+    pending=true;
+    status('running');
+    Promise.resolve().then(() => rt.voice.applyServiceRequest(request)).then(
+      () => status('done'), error => status('error',error instanceof VoiceLabError?'configuration':error?.statusCode===504?'timeout':'worker')
+    ).finally(() => {pending=false;});
+  };
 }
 function readConfig(file) {
   try {
@@ -195,12 +226,12 @@ export class VoiceLab {
     const chat = sharedDefault ? (defaultReference ? preview : null) : available.find(engine => engine.id !== indexId);
     const chatEngine = chat?.id ?? null;
     const chatReference = sharedDefault ? defaultReference : chat?.references[0]?.id ?? null;
-    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference,
+    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, savedEngine:saved?.engine,
       defaultFile, voice, cosy: cfg.cosyvoice3, localEngines, gptRefs, cosyRefs};
   }
   snapshot() {
-    const {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference} = this.catalog();
-    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference};
+    const {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, savedEngine} = this.catalog();
+    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, savedEngine:sharedDefault && engineIds.includes(savedEngine)?savedEngine:null};
   }
   saveDefault(engine, reference) {
     if (!engineIds.includes(engine)) throw new VoiceLabError(400, '请选择一个本地试听引擎。');

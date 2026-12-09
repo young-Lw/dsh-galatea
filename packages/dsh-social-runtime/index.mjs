@@ -40,7 +40,7 @@ import { createBrowserCompanion } from './browser-companion.mjs';
 import {LifeState,asksLife} from './life.mjs';
 import {SocialActions} from './social-actions.mjs';
 import {voiceFailureCode} from './voice.mjs';
-import {ChatVoiceAdapter,chatVoiceEnabled} from './voice-lab.mjs';
+import {ChatVoiceAdapter,chatVoiceEnabled,voiceServicePoller} from './voice-lab.mjs';
 import{SelfMemory,STYLE_BASE,STYLE_EXAMPLES,SELF_PROTOCOL}from'./self-memory.mjs';
 import{CURIOSITY_CHAT_PROTOCOL}from'./interest-curiosity.mjs';
 import{ConversationCuriosity}from'./conversation-curiosity.mjs';
@@ -1645,7 +1645,8 @@ export function installBridge(bridge, cfg = settings()) {
   enforce();
   let controlHash='';const reloadControls=()=>{try{rt.memeLibrary?.commands();const controls=loadControls(cfg.adminRoot),hash=JSON.stringify(controls);if(controls&&hash!==controlHash){applyControls(rt,controls);controlHash=hash;}else rt.browserShare.reconfigure();}catch{rt.status({consoleSettingsError:'控制台设置无效，沿用上一份设置'});}};
   const readModelCatalog=dshModelCatalogWorker(cfg.adminRoot,bridge.opts.ctx?.llm,()=>rt.closed);
-  reloadControls();rt.controlTimer=setInterval(()=>{reloadControls();void readModelCatalog();},3000);rt.controlTimer.unref?.();
+  const pollVoiceService=voiceServicePoller(rt);
+  reloadControls();rt.controlTimer=setInterval(()=>{reloadControls();void readModelCatalog();pollVoiceService();},3000);rt.controlTimer.unref?.();
   if (bridge.opts.config.enabled && !bridge.opts.config.dryRun && chatVoiceEnabled(rt)) rt.voice.prewarm();
   rt.identityTimer=setInterval(()=>rt.refreshIdentity(),3000);rt.identityTimer.unref?.();
   if(rt.expansion){rt.expansionTimer=setInterval(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},30000);rt.expansionTimer.unref?.();rt.expansionStart=setTimeout(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},1200);rt.expansionStart.unref?.();}

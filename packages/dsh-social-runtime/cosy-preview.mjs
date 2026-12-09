@@ -92,6 +92,14 @@ export class CosyWorker {
     this.retire(this.worker);
     return this.retired;
   }
+  release() {
+    const task = this.tail.then(async () => {
+      this.retire(this.worker);
+      await this.retired;
+    });
+    this.tail = task.catch(()=>{});
+    return task;
+  }
   run(config, options) {
     const task = this.tail.then(() => this.exchange(connection(config), options));
     this.tail = task.catch(()=>{});
