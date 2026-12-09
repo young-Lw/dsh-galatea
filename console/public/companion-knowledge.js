@@ -115,7 +115,7 @@
       searchTerms:['全局记忆','共享画像','共享记忆','私聊原文','别人的私聊','跨会话记忆','同一个QQ','同一QQ','群里@','同名','私聊没回','共同群查不到'],
       controls:{scope:id('memory-sharing-scope','全局记忆会共享什么'),group:setting('crossChatEnabled','共同群话题跨会话回想'),save:sharedSave}, landing:'scope',
       explanation:'同一 QQ 号换到另一个群或私聊，角色仍能沿用这个人的常用画像、可共享的偏好和好感。每个私聊的原文和摘要只留在原会话。例如你说过喜欢乌龙茶，群里再聊茶时她可以记得你的口味，别人看不到当时的私聊记录。群里点 QQ 自带的 @ 或引用原消息，角色能区分谁在说话、在说谁。只发同名昵称时，她可能需要你指明。旁人说没收到回复，她能听懂转述，没依据就无法核实原因。',
-      steps:['在「话题与记忆」看{scope}。想看某个人的画像和好感，可到「关系与画像」按 QQ 号找人。','需要在私聊里回想共同群话题时，打开{group}并点{save}。这个开关单独管理共同群回想。'],
+      steps:['在「话题与记忆」看{scope}。想看某个人的画像和好感，可到「关系与画像」按昵称或 QQ 号找人。同名时核对 QQ 号。','需要在私聊里回想共同群话题时，打开{group}并点{save}。这个开关单独管理共同群回想。'],
       note:'即使开启共同群回想，私聊原文和摘要也只在原会话提供。跨会话沿用的是同一 QQ 的常用画像、可共享的偏好和好感。共同群的话题还要核实成员身份和可见时段。查指定话题没有匹配时会返回空结果。',
     }),
     card({
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:70, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:71, entries, settings, get, search, rank});
 })();

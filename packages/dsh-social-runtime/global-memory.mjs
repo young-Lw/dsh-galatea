@@ -17,6 +17,15 @@ function grounded(body,events){
   });
 }
 const score=(query,value)=>{const chars=normalized(query);let n=0;for(let i=0;i<chars.length-1;i++)if(normalized(value).includes(chars.slice(i,i+2)))n++;return n;};
+export function visibleProfileClaims(profile,scope,query,corrections){
+ const {qq}=profile;
+ if(profile.sharing==='local_only' && scope!==`private:${qq}`)return [];
+ const replacements=(corrections?.active('@shared',[qq])??[]).filter(row=>row.publicReplacement)
+  .map(row=>({text:row.replacement,kind:'self_report',at:row.at,correctionId:row.id}));
+ return [...(profile.claims??[]),...replacements].filter(row=>typeof row?.text==='string'&&!row.supersededAt&&corrections?.profileAllowed(qq,row)!==false)
+  .sort((a,b)=>score(query,b.text)-score(query,a.text)||b.at-a.at).filter((row,i,all)=>all.findIndex(x=>x.text===row.text)===i)
+  .slice(0,3).map(row=>row.text);
+}
 export function shareableClaim(scope,claim,events){
  const qq=String(claim.qq??''),body=String(claim.claim??claim.text??'').trim().slice(0,180),evidence=(claim.evidence??[]).map(id=>events.get(id)).filter(e=>e?.direction==='in'&&e.qq===qq&&!isForwarded(e));
  return claim.kind==='self_report'&&body.length>0&&evidence.length>0&&!SENSITIVE.test(body)&&PREFERENCE.test(body)&&!evidence.some(e=>e.private||e.confidential||SENSITIVE.test(directText(e)))&&evidence.some(e=>PREFERENCE.test(directText(e)))&&grounded(body,evidence);
@@ -128,9 +137,9 @@ export class GlobalMemory{
     return{applied:true,delta,credit,carry,qq,id:crypto.createHash('sha256').update(scope+':'+sources.map(s=>s.id).sort().join(',')).digest('hex'),mood:effect.mood};
   }
   view(qq,scope,query=''){
-    const p=this.ensure(qq),allowed=p.sharing!=='local_only'||scope===`private:${qq}`;
+    const p=this.ensure(qq);
     return{qq:p.qq,nickname:p.aliases[0]??'',relationship:bondBehavior(p.relationship.total,{owner:p.qq===this.ownerQQ,group:scope.startsWith('group:')}),
-      claims:allowed?[...p.claims,...(this.corrections?.active('@shared',[qq])??[]).filter(r=>r.publicReplacement).map(r=>({text:r.replacement,kind:'self_report',at:r.at,correctionId:r.id}))].filter(c=>!c.supersededAt&&this.corrections?.profileAllowed(qq,c)!==false).sort((a,b)=>score(query,b.text)-score(query,a.text)||b.at-a.at).filter((c,i,a)=>a.findIndex(x=>x.text===c.text)===i).slice(0,3).map(c=>c.text):[]};
+      claims:visibleProfileClaims(p,scope,query,this.corrections)};
   }
   search(qqs,scope,query){
     return [...new Set(qqs)].slice(-32).flatMap(qq=>this.view(qq,scope,query).claims.map(text=>({type:'shared_profile',qq,text,score:score(query,text)}))).filter(v=>v.score>0);
