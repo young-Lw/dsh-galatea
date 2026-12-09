@@ -351,8 +351,8 @@
     },
     {
       "path": "console/public/continuity.css",
-      "sha256": "83bd38f69c209b594f80cbe58288744f5f5fc39b2f421717f568fe61b8222fb2",
-      "bytes": 4592
+      "sha256": "0d5cd5313861ee718d5f77e313a6bd7f1271c74dc6edc87e02d3d9c978a3e5e2",
+      "bytes": 4594
     },
     {
       "path": "console/public/continuity.js",

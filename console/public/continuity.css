@@ -27,5 +27,5 @@ body:has(#memory-source:modal) {overflow:hidden;}
 .memory-quote blockquote {margin:0;white-space:pre-wrap;line-height:1.7;}
 @container memory (max-width:460px) {
  .memory-card {align-items:start;flex-direction:column;gap:6px;}
- .memory-card .button {align-self:end;}
+ .memory-card .button {align-self:start;}
 }
