@@ -1,5 +1,6 @@
 """Render one local CosyVoice 3 request. Stdout carries only a PCM16 WAV."""
 import io
+import faulthandler
 import json
 import os
 from pathlib import Path
@@ -116,7 +117,8 @@ def load_model(request):
         import torch
         from cosyvoice.cli.cosyvoice import AutoModel
     except (ImportError, OSError) as exc:
-        print("COSY_PHASE imports", type(exc).__name__, file=sys.stderr, flush=True)
+        category = "MemoryPressure" if getattr(exc, "winerror", None) in (8, 14, 1455) else type(exc).__name__
+        print("COSY_PHASE imports", category, file=sys.stderr, flush=True)
         raise SystemExit(3)
     torch.set_num_threads(4)
     torch.set_num_interop_threads(1)
@@ -126,7 +128,8 @@ def load_model(request):
     try:
         model = AutoModel(model_dir=request["modelDir"], fp16=False, load_vllm=False, load_trt=False)
     except Exception as exc:
-        print("COSY_PHASE model", type(exc).__name__, file=sys.stderr, flush=True)
+        category = "MemoryPressure" if isinstance(exc, MemoryError) or getattr(exc, "winerror", None) in (8, 14, 1455) else type(exc).__name__
+        print("COSY_PHASE model", category, file=sys.stderr, flush=True)
         raise SystemExit(3)
     if model.__class__.__name__ != "CosyVoice3" or model.sample_rate != 24000:
         raise SystemExit(3)
@@ -176,6 +179,7 @@ def render(request, model):
 
 
 if __name__ == "__main__":
+    faulthandler.enable()
     # Native dependencies can print to file descriptor 1, so isolate it before
     # importing them. No intermediary file contains the reference or spoken text.
     with os.fdopen(os.dup(sys.stdout.fileno()), "wb") as audio:

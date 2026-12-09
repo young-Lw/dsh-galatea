@@ -97,6 +97,8 @@ export class Services{
      const diagnosis={
       'configuration':'请检查保存的引擎和参考音。',
       'timeout':'等待本机合成超时。',
+      'memory':'系统内存或分页文件余量不足，可在内存释放后重试。',
+      'crash':'本机语音引擎进程崩溃，可点恢复语音服务重试。',
       'worker':'请检查本机模型、Python 环境和可用显存。'
      };
      throw failure(plan.engineLabel+' 未能合成测试短句。'+(diagnosis[ack.reason]??'请检查声音实验室的引擎和参考音。'));

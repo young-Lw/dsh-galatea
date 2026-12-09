@@ -189,12 +189,12 @@ function renderStatus(data){status=data;const r=data.runtime,s={...data.services
   const [tone,label]=serviceState(id,s[id]),state=$('#service-state-'+id);
   state.className='state '+tone;state.textContent=label;
  }
- $('#voice-pill').textContent=!managed?'QQ 语音服务由本机管理':s.tts.ready?'QQ 语音服务已就绪':s.tts.process?'QQ 语音服务加载中':'QQ 语音服务未启动';
+ $('#voice-pill').textContent=!managed?'QQ 语音服务由本机管理':s.tts.engineLabel?serviceState('tts',s.tts)[1]:s.tts.ready?'QQ 语音服务已就绪':s.tts.process?'QQ 语音服务加载中':'QQ 语音服务未启动';
  document.dispatchEvent(new CustomEvent('companion-meal',{detail:online ? r.mealMotionUntil : 0}));
  $('#life-activity').textContent=r.life?.detail??r.life?.activity??'生活状态暂未载入';$('#life-detail').textContent=r.life?`${r.life.place} · 当地 ${r.life.localTime}${r.life.until?' · 持续至 '+r.life.until:''}`:'启动聊天后，这里会显示角色的日常。';
  $('#role-status').textContent=r.roleCard==='provided'?'已就位':'待载入';$('#turns').textContent=r.turns+' 回';$('#cache-ratio').textContent=Number.isFinite(r.usage.cacheHitRatio)?Math.round(r.usage.cacheHitRatio*100)+'%':'—';
  $('#mood-label').textContent=r.emotion?.feeling??(r.mood>.2?'有点雀跃':r.mood<-.15?'想缓一缓':'平和放松');$('#mood-fill').style.width=Math.round(50+(r.mood??0)*45)+'%';
- const failure=r.voiceFailure,map={TTS_UNAVAILABLE:'当时语音服务未启动，或尚未就绪。',TTS_TIMEOUT:'当时本机合成等待超时。',QQ_SEND_REJECTED:'当时QQ没有确认语音送达。',QQ_SEND_ERROR:'当时QQ发送接口异常。',TTS_NOT_READY:'语音参考或引擎配置尚未完成。'};
+ const failure=r.voiceFailure,map={TTS_MEMORY_PRESSURE:'当时系统内存或分页文件余量不足。',TTS_NATIVE_CRASH:'当时本机语音引擎进程崩溃。',TTS_UNAVAILABLE:'当时语音服务未启动，或尚未就绪。',TTS_TIMEOUT:'当时本机合成等待超时。',QQ_SEND_REJECTED:'当时QQ没有确认语音送达。',QQ_SEND_ERROR:'当时QQ发送接口异常。',TTS_NOT_READY:'语音参考或引擎配置尚未完成。'};
  $('#voice-error').innerHTML=failure?`<code>${esc(failure.code)}</code><p>${esc(map[failure.code]??'当时的语音请求未完成。')}</p><small>发生于 ${esc(new Date(failure.at).toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong'}))} · 当前服务状态请看上方</small>`:'这一轮进程暂未记录语音回退。';
  $('#events').innerHTML=data.events.length?data.events.map(e=>`<div class="event ${esc(e.kind)}"><time>${formatTime(e.at)}</time><span>${esc(e.message)}</span></div>`).join(''):'控制台已连接。服务操作会显示在这里。';
  const job=data.job,banner=$('#job-banner');banner.classList.toggle('hidden',!job||(job.state==='done'&&job.id!==requestedJob));banner.classList.toggle('error',job?.state==='error');if(job){$('#job-title').textContent=job.state==='running'?'服务操作进行中':job.state==='done'?'服务操作结束':'操作未完成';$('#job-stage').textContent=job.stage;}

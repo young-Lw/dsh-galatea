@@ -19,6 +19,8 @@ const failures = {
   6: [422, '试听音频为空或超过 30 秒，请缩短台词再试听。'],
 };
 const cancelled = () => error(409, '本次语音已取消。');
+const memoryPressure = () => Object.assign(error(503, '系统内存或分页文件余量不足，暂时无法加载语音模型。'),{voiceCode:'TTS_MEMORY_PRESSURE'});
+const nativeCrash = () => Object.assign(error(502, '本机语音引擎在模型或音频处理中崩溃。'),{voiceCode:'TTS_NATIVE_CRASH'});
 const exec = promisify(execFile);
 // Headroom for the full-precision CosyVoice 3 model and its first inference.
 const cosyFreeMiB = 4608;
@@ -28,9 +30,10 @@ async function freeCudaMemory() {
   if (visible!==undefined && !/^(?:\d+|GPU-[0-9a-f-]+)$/i.test(visible)) return 0;
   try {
     const {stdout} = await exec('nvidia-smi',[
-      '--id='+ (visible??'0'),'--query-gpu=memory.free','--format=csv,noheader,nounits'
+      '--id='+ (visible??'0'),'--query-gpu=memory.free,utilization.gpu','--format=csv,noheader,nounits'
     ],{windowsHide:true,timeout:2000,maxBuffer:4096});
-    return /^\d+\s*$/.test(stdout.trim()) ? Number(stdout.trim()) : 0;
+    const reading = /^(\d+),\s*(\d+)$/.exec(stdout.trim());
+    return reading && Number(reading[2])<80 ? Number(reading[1]) : 0;
   } catch { return 0; }
 }
 
@@ -90,7 +93,10 @@ export class CosyWorker {
     child.stdin.on('error', () => {}); // An early Python exit reports its own code on close.
     worker.done = new Promise(resolve => child.once('close', async code => {
       worker.diagnostic ??= 'exit/'+code;
-      this.retire(worker,error(...(failures[code] ?? [502,'语音引擎进程已退出，请检查运行环境和可用显存。'])), 'error');
+      const failure=worker.diagnostic.endsWith('/MemoryPressure') ? memoryPressure()
+        : Number.isInteger(code) && (code>>>0)===0xc0000005 ? nativeCrash()
+        : error(...(failures[code] ?? [502,'语音引擎进程已退出，请检查运行环境和可用显存。']));
+      this.retire(worker,failure,'error');
       await fs.promises.rm(scratch,{recursive:true,force:true,maxRetries:3}).catch(()=>{});
       resolve();
     }));

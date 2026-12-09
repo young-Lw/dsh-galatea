@@ -99,7 +99,10 @@ export function voiceServicePoller(rt, now = Date.now) {
     pending=true;
     status('running');
     Promise.resolve().then(() => rt.voice.applyServiceRequest(request)).then(
-      () => status('done'), error => status('error',error instanceof VoiceLabError?'configuration':error?.statusCode===504?'timeout':'worker')
+      () => status('done'), error => status('error',error instanceof VoiceLabError?'configuration'
+        : error?.voiceCode==='TTS_MEMORY_PRESSURE'?'memory'
+        : error?.voiceCode==='TTS_NATIVE_CRASH'?'crash'
+        : error?.statusCode===504?'timeout':'worker')
     ).finally(() => {pending=false;});
   };
 }
