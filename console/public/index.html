@@ -652,6 +652,26 @@
 <div class="section-title"><h2>正在看，以及刚刚看过</h2><span class="muted">仅显示公开视频资料，不展示私聊问题</span></div><div id="video-jobs" class="video-jobs"></div><article class="panel"><h2>留在生活里的片段</h2><div id="video-experiences"></div><p class="muted">抽样画面不等于逐秒连续观看。卡片和封面不算正文证据；未读区间、缺失字幕会明确记录。任务中断后不自动补发旧回复。</p></article></section>
 <section class="view" id="view-continuity">
 <div class="page-heading"><div><h1>话题与记忆</h1><p>查找已保存的前因、收藏与会话记忆，管理旧话题的取用和更正。</p></div><button class="button ghost small" id="refresh-continuity">刷新记忆状态</button></div>
+<article class="panel continuity-workbench"><div class="panel-title"><h2>会话记忆</h2></div>
+ <div class="memory-toolbar"><label class="field">选择要查看的群或私聊<select id="continuity-scope" aria-label="选择来源会话"></select></label><button type="button" class="button secondary small" id="continuity-reveal" aria-expanded="false" aria-controls="continuity-detail">展开所选会话摘要</button></div>
+ <div id="memory-filters" class="memory-toolbar" hidden>
+  <label class="field">关键词<input id="memory-query" type="search" maxlength="80" placeholder="搜索记忆标题或摘要"></label>
+  <label class="field">类型<select id="memory-kind"><option value="all">全部记忆</option><option value="topic">话题</option><option value="experience">共同经历</option></select></label>
+  <p id="memory-count" class="continuity-muted" role="status"></p>
+ </div>
+ <div id="continuity-detail"></div><div id="continuity-additional-details" hidden><div id="learning-recent"></div><div id="event-motive-list"></div></div>
+ <details class="learning-panel"><summary>按 QQ 查看相处习惯</summary><div class="memory-toolbar"><label class="field">QQ 号<input id="continuity-qq" inputmode="numeric" maxlength="15" placeholder="留空使用当前对象"></label><button type="button" class="button ghost small" id="continuity-lookup">查看相处习惯</button></div></details>
+<details id="group-culture-panel" class="learning-panel group-culture-panel" hidden>
+ <summary>本群的称呼和说法</summary>
+ <p class="muted">这里显示所选群的称呼和梗。在「角色与称呼」把「圈内用语的表达范围」设为「只理解」或更高，就能查看一种说法被使用、引用、解释或否定的语境。本人改口只修正本人的意思。停用后，角色会跳过这条资料。</p>
+ <button type="button" class="button ghost small" id="refresh-group-culture">刷新本群用法</button>
+ <p id="group-culture-status" class="continuity-muted" role="status"></p>
+ <div id="group-culture-rows"></div>
+</details></article>
+<dialog id="memory-source" aria-labelledby="memory-source-heading">
+ <div class="panel-title"><h2 id="memory-source-heading">记忆出处</h2><button type="button" class="button ghost small" id="memory-return" autofocus>返回记忆列表</button></div>
+ <div id="memory-source-content" role="status"></div>
+</dialog>
 <details id="my-collections" class="panel learning-panel curiosity-panel"><summary>我的稍后看与资料收藏</summary>
 <p class="muted">这里展示维护者私聊可见的收藏。群内资料图可在原群找回。</p>
 <form id="collection-search" class="curiosity-toolbar"><label class="field">找收藏<input id="collection-query" maxlength="160" placeholder="输入记得的标题或备注"></label><label class="field">状态<select id="collection-status"><option value="all">全部</option><option value="unread">稍后看</option><option value="seen">已看过</option></select></label><button type="submit" class="button ghost small">查找</button></form>
@@ -663,14 +683,6 @@
 <button type="button" class="text-button" data-setting-link="relayEnabled">想请角色给好友捎句话？查看好友转达 →</button></article>
 <div class="section-title"><h2>实际留下了什么</h2><span class="muted">真实数量，空记录不会补造</span></div>
 <div class="continuity-stats" id="continuity-stats"></div>
-<article class="panel"><div class="continuity-field-pair"><label class="field">选择要查看的群或私聊<select id="continuity-scope" aria-label="选择来源会话"></select></label><label class="field">查看这个QQ的相处习惯<input id="continuity-qq" inputmode="numeric" maxlength="15" placeholder="留空使用当前对象"><button class="button ghost small" id="continuity-lookup">查看QQ</button></label></div><button class="button secondary small" id="continuity-reveal">展开所选会话摘要</button><div id="continuity-detail"></div><div id="continuity-additional-details" hidden><div id="learning-recent"></div><div id="event-motive-list"></div></div>
-<details id="group-culture-panel" class="learning-panel group-culture-panel" hidden>
- <summary>本群的称呼和说法</summary>
- <p class="muted">这里显示所选群的称呼和梗。在「角色与称呼」把「圈内用语的表达范围」设为「只理解」或更高，就能查看一种说法被使用、引用、解释或否定的语境。本人改口只修正本人的意思。停用后，角色会跳过这条资料。</p>
- <button type="button" class="button ghost small" id="refresh-group-culture">刷新本群用法</button>
- <p id="group-culture-status" class="continuity-muted" role="status"></p>
- <div id="group-culture-rows"></div>
-</details></article>
 <div class="related-settings"><button type="button" class="text-button" data-go="relationships">查看关系与画像 →</button> <button type="button" class="text-button" data-go="services">查看学习诊断 →</button></div>
 </section>
 <section class="view" id="view-services">
@@ -689,6 +701,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="system-link" data-go="continuity">按会话查看整理回执</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="69"></div>
+<div id="companion-guide" data-companion-knowledge="70"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong id="draft-scope">本页有未保存的设置</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="panel-title"><h2 id="meme-dialog-title">编辑表情</h2><button type="button" id="close-dialog" class="close-button" aria-label="关闭">×</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">什么时候适合用它<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用、描述和标签一起保存。关闭窗口会放弃未保存的修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

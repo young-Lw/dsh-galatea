@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:69, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:70, entries, settings, get, search, rank});
 })();

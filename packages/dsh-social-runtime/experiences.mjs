@@ -232,3 +232,11 @@ export function episodeOverview(rows,options={}){
     return {id:row.id,at:row.at,state:'available',...projectEpisode(row,topic),sourceCount:read.sources.length,participants:read.participants};
   });
 }
+
+export function episodeSourcePreview(rows,id,options){
+  const row=usableRows(rows).find(item=>item?.id===id);
+  if(!episodeShape(row,options.key) || options.qq && !row.sources.some(source=>source.qq===options.qq))return null;
+  const read=readRecord(row,options);
+  if(read.reason || readTopicState(row,options).reason)return null;
+  return {title:row.title,sources:read.sources};
+}

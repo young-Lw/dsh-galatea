@@ -3,6 +3,8 @@ import{eventMotivesView}from'./event-motives.mjs';
 // Local administrator read model. Source previews are bounded; no writes or model calls.
 import{feedbackSummary}from'./proactive-feedback.mjs';
 import{learningDiagnosticsView}from'./learning-diagnostics.mjs';
+import{readTopicSource}from'./topic-sources.mjs';
+import{episodeSourcePreview}from'./experiences.mjs';
 import fs from'node:fs';import path from'node:path';import{Continuity}from'./continuity.mjs';import{continuityConfig}from'./continuity-controls.mjs';import{knownScopes,SCOPE}from'./expansion-settings.mjs';
 export const IMPLEMENTATION_STATUS=Object.freeze([
  [1,'跨会话能力说明','已接入','已修正旧能力提示，受控转达/共同群检索继续校验受众。','工具调用经合成连接验证；真实QQ送达未人工测试。','crossChatEnabled'],
@@ -36,4 +38,38 @@ export function continuityReadView(root,{controls={},runtimeControls,appliedAt,s
    : {status:'unavailable',id:row.id,at:row.at,sourceCount:row.sourceCount});
  }
  result.diagnostics=learningDiagnosticsView(root,{enabled:controls.learningDiagnosticsEnabled!==false,now});return result;
+}
+
+export function continuitySourcePreview(root,{scope,id,kind,qq,controls={},boundary,botQQ,now=Date.now()}){
+ if(!SCOPE.test(scope) || !['topic','experience'].includes(kind) ||
+    !(kind==='topic'?/^[a-f0-9]{24}$/:/^e[a-f0-9]{24}$/).test(id) ||
+    qq!==undefined && !/^[1-9]\d{4,14}$/.test(qq))return null;
+ const state=new Continuity(root,{controls,now:()=>now});
+ const selected=state.data.scopes[scope];
+ if(!selected)return null;
+ let title,sources;
+ if(kind==='experience'){
+  if(!state.episodesEnabled())return null;
+  const preview=episodeSourcePreview(selected.sharedExperiences,id,state.episodeOptions(scope,{boundary,qq}));
+  if(!preview)return null;
+  ({title,sources}=preview);
+ }else{
+  const topic=selected.topics?.slice(0,9).find(item=>item.id===id);
+  if(!topic || state.corrections.unavailable ||
+     !state.corrections.rowAllowed(scope,{...topic,text:[topic.topic,topic.question,topic.result].join(' ')},topic.participants))return null;
+  title=topic.topic;
+  sources=[];
+  for(const anchor of topic.anchors.slice(0,4)){
+   const receipt=selected.sourceRefs?.[anchor];
+   if(receipt?.id!==anchor || boundary && (!Number.isSafeInteger(boundary.seq) || receipt.seq<=boundary.seq))continue;
+   const row=readTopicSource(root,scope,receipt,{includeSourceVisibility:true,botQQ});
+   if(!row || row.confidential || row.voice || scope.startsWith('group:') && row.private ||
+      scope.startsWith('private:') && row.qq!==(row.direction==='out'?botQQ:scope.slice(8)) ||
+      state.corrections.history(scope,row))continue;
+   sources.push(row);
+  }
+ }
+ const excerpts=sources.map(row=>({at:row.at,qq:row.qq,direction:row.direction,
+  text:row.directText??row.text,truncated:row.directTruncated})).filter(row=>row.text.trim());
+ return excerpts.length?{scope,title,excerpts}:null;
 }
