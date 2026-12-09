@@ -130,12 +130,12 @@
       note:'同样的好感度可以对应不同的相处习惯。缺少可核对的记录时，详情可能还没有印象。',
     },
     {
-      id:'interest-questions', page:'interests', title:'查看自主兴趣、看法与还没解决的问题', question:'在哪里看她最近对什么好奇、还有什么想弄明白？', scope:'角色自主兴趣或所选会话',
-      aliases:['兴趣清单在哪','她有什么未解的问题','群里聊出的兴趣在哪里看'], searchTerms:['自主兴趣','兴趣进展','兴趣来源','未决问题','兴趣清单','具体看法'],
-      controls:{scope:id('curiosity-scope','兴趣来源'),refresh:id('refresh-curiosity','刷新兴趣进展')}, landing:'scope',
-      explanation:'在兴趣与好奇里用{scope}选自主兴趣或一个具体会话，再点{refresh}看关注原因、问题与已有看法。',
-      steps:['看角色自己的兴趣时保留自主兴趣。看某个会话时改选该会话。','点{refresh}，查看哪条问题仍待解决。'],
-      note:'读过新材料可以留下线索。只有材料给出相应答案时，问题才有解决的依据。',
+      id:'interest-questions', page:'interests', title:'查看好奇问题的答案、线索和出处', question:'在哪里看她最近对什么好奇、还有什么想弄明白？', scope:'角色自主兴趣或所选会话',
+      aliases:['兴趣清单在哪','她有什么未解的问题','群里聊出的兴趣在哪里看','怎么看好奇问题的依据是哪段'], searchTerms:['自主兴趣','兴趣进展','兴趣来源','未决问题','兴趣清单','具体看法','好奇问题的依据'],
+      controls:{scope:id('curiosity-scope','兴趣来源'),refresh:id('refresh-curiosity','刷新问题')}, landing:'scope',
+      explanation:'进入兴趣与好奇，从{scope}选自主兴趣或一个会话。点一条问题，会看到答案、还缺什么及已核对的出处。',
+      steps:['点问题查看详情。有答案时可以核对原文，只有线索时可以看到还在等什么。','点“返回问题”回到刚才那条。需要更新记录时点{refresh}。'],
+      note:'已撤下或改动过的依据会标记为不可核对。查看详情会重新核对本机已保存的材料。',
     },
     {
       id:'memory-scope', page:'continuity', title:'查看一个群或私聊的记忆摘要', question:'去哪里看她记住了这个群聊的哪些事？', scope:'所选群聊或私聊',

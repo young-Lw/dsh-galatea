@@ -404,38 +404,38 @@
 
 /* When the guide is idle on these pages, keep it in the navigation column.
    Opening the guide uses the existing floating conversation and drag behavior. */
-body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
+body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
   --pilot-sidebar: 234px;
   --pilot-avatar: 106px;
   --pilot-dock-bottom: 48px;
   --pilot-dock-space: 201px;
 }
-body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar {
+body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar {
   padding-bottom: var(--pilot-dock-space);
 }
-body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .sidebar-note {
+body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .sidebar-note {
   display: none;
 }
-body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) #companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]):has(#companion-guide-panel[hidden]) {
+body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) #companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]):has(#companion-guide-panel[hidden]) {
   inset: auto auto var(--pilot-dock-bottom) calc((var(--pilot-sidebar) - var(--pilot-avatar)) / 2);
   --actor-width: var(--pilot-avatar);
   padding-bottom: 0;
 }
 @media (min-width: 851px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .local-note {
+  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active):has(#companion-guide[data-skin-mode="private"]:not([hidden],[data-free-position]) #companion-guide-panel[hidden]) .sidebar .local-note {
     position: absolute; inset: auto 22px 16px; margin: 0; padding-top: 12px;
   }
 }
 @media (max-width: 1180px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) { --pilot-sidebar: 196px; }
+  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) { --pilot-sidebar: 196px; }
 }
 @media (max-width: 850px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
+  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
     --pilot-sidebar: 80px; --pilot-avatar: 58px; --pilot-dock-bottom: 8px; --pilot-dock-space: 92px;
   }
 }
 @media (max-width: 520px) {
-  body:has(#view-expansion.active,#view-personality.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
+  body:has(#view-expansion.active,#view-personality.active,#view-interests.active,#view-services.active,#view-agents.active,#view-identity.active,#view-global.active,#view-home.active) {
     --pilot-sidebar: 60px; --pilot-avatar: 46px; --pilot-dock-bottom: 8px; --pilot-dock-space: 74px;
   }
 }
