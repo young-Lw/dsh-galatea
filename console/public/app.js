@@ -106,7 +106,7 @@ async function save(changes,submitter){
   else if(document.activeElement===document.body&&field?.closest('.view.active')&&submitter.getClientRects().length)submitter.focus();
  }
 }
-function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='tts'&&s.engineLabel){if(s.localState==='host-offline')return['','等待 DSH 启动'];if(s.localState==='loading')return['loading','正在加载 '+s.engineLabel];if(s.localState==='error')return['','合成失败 · 可查看服务记录'];return['','空闲 · 随聊天唤醒'];}if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
+function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'+(id==='tts'&&s.device?' · '+s.device.toUpperCase():'')];if(id==='tts'&&s.engineLabel){if(s.localState==='host-offline')return['','等待 DSH 启动'];if(s.localState==='testing')return['loading','正在合成测试短句'];if(s.localState==='loading')return['loading','正在加载 '+s.engineLabel];if(s.localState==='error')return['','合成失败 · 可查看服务记录'];return['','空闲 · 随聊天唤醒'];}if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
 function renderRepairs(data,services){
  const rows=[];
  if(!services.napcat.ready){
