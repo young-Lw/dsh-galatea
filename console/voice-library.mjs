@@ -96,7 +96,7 @@ export class VoiceLibrary {
       throw failure(422, '请选择含 cosyvoice 与 Matcha-TTS 子模块的源码目录。');
     if (!fs.existsSync(path.join(modelDir,'cosyvoice3.yaml'))) throw failure(422, '请选择含 cosyvoice3.yaml 的模型目录。');
     const device = input.device || 'cpu';
-    if (!['cpu','cuda'].includes(device)) throw failure(400, '请选择 CPU 或 CUDA。');
+    if (!['auto','cpu','cuda'].includes(device)) throw failure(400, '请选择自动、CPU 或 CUDA。');
     const cfg = this.config(), engine = {...cfg.cosyvoice3, python, sourceRoot, modelDir, device, enabled:true};
     if (input.packageDir) engine.packageDir = entry(input.packageDir,true);
     else delete engine.packageDir;

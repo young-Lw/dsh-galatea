@@ -1,8 +1,9 @@
-import {spawn} from 'node:child_process';
+import {execFile,spawn} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
 import {readSongWav} from './song-wav.mjs';
 
 const script = fileURLToPath(new URL('./cosy-preview.py', import.meta.url));
@@ -18,11 +19,25 @@ const failures = {
   6: [422, '试听音频为空或超过 30 秒，请缩短台词再试听。'],
 };
 const cancelled = () => error(409, '本次语音已取消。');
+const exec = promisify(execFile);
+// Headroom for the full-precision CosyVoice 3 model and its first inference.
+const cosyFreeMiB = 4608;
+
+async function freeCudaMemory() {
+  const visible = process.env.CUDA_VISIBLE_DEVICES?.split(',')[0]?.trim();
+  if (visible!==undefined && !/^(?:\d+|GPU-[0-9a-f-]+)$/i.test(visible)) return 0;
+  try {
+    const {stdout} = await exec('nvidia-smi',[
+      '--id='+ (visible??'0'),'--query-gpu=memory.free','--format=csv,noheader,nounits'
+    ],{windowsHide:true,timeout:2000,maxBuffer:4096});
+    return /^\d+\s*$/.test(stdout.trim()) ? Number(stdout.trim()) : 0;
+  } catch { return 0; }
+}
 
 function connection(config) {
   if (![config?.python,config?.sourceRoot,config?.modelDir].every(localPath)
       || [config.packageDir,config.cacheDir].some(value => value != null && !localPath(value))
-      || !['cpu','cuda'].includes(config.device ?? 'cpu')) throw error(...failures[3]);
+      || !(config.engine==='indextts25'?['cuda']:['cpu','cuda','auto']).includes(config.device ?? 'cpu')) throw error(...failures[3]);
   return {engine:config.engine, python:config.python, sourceRoot:config.sourceRoot, modelDir:config.modelDir, packageDir:config.packageDir,
     cacheDir:config.cacheDir, device:config.device ?? 'cpu'};
 }
@@ -36,10 +51,13 @@ function validateLine({text, language, referencePath, chat}) {
 
 // One private stdio pipe per runtime. No listener, reference cache or persisted speech.
 export class CosyWorker {
-  constructor({idleMs = 120000, onState = () => {}, spawnWorker = spawn} = {}) {
+  constructor({idleMs = 120000, onState = () => {}, spawnWorker = spawn, freeCuda = freeCudaMemory, now = Date.now} = {}) {
     this.idleMs = idleMs;
     this.onState = onState;
     this.spawnWorker = spawnWorker;
+    this.freeCuda=freeCuda;
+    this.now=now;
+    this.reviewDeviceAt=0;
     this.tail = Promise.resolve();
     this.closed = false;
   }
@@ -101,9 +119,28 @@ export class CosyWorker {
     return task;
   }
   run(config, options) {
-    const task = this.tail.then(() => this.exchange(connection(config), options));
+    const task = this.tail.then(() => this.runSelected(connection(config), options));
     this.tail = task.catch(()=>{});
     return task;
+  }
+  async runSelected(config, options) {
+    if(config.device!=='auto')return this.exchange(config,options);
+    if (this.closed || options.signal?.aborted) throw cancelled();
+    const onDevice=device=>({...config,device});
+    const sameCuda=this.worker?.key===JSON.stringify(onDevice('cuda'));
+    const now=this.now();
+    let cuda=sameCuda;
+    if(!sameCuda && now>=this.reviewDeviceAt){
+      cuda=await this.freeCuda()>=cosyFreeMiB;
+      if(!cuda)this.reviewDeviceAt=now+120000;
+    }
+    if(!cuda)return this.exchange(onDevice('cpu'),options);
+    try {return await this.exchange(onDevice('cuda'),options);}
+    catch(error){
+      if(options.signal?.aborted||this.closed||error?.name!=='CosyPreviewError'||![502,503,504].includes(error.statusCode))throw error;
+      this.reviewDeviceAt=this.now()+120000;
+      return this.exchange(onDevice('cpu'),options);
+    }
   }
   async exchange(config, {signal, warmup = false, ...line}) {
     if (signal?.aborted || this.closed) throw cancelled();

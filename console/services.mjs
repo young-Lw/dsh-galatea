@@ -56,8 +56,14 @@ export class Services{
    const connection=this.connection(),native=this.local?await this.local.command('inspect'):
     (this.nativeCache&&this.now()-this.nativeCache.at<30000?this.nativeCache.value:{});
    const runtime=dsh&&plan.cosy?this.runtime():null,worker=runtime?.localVoiceWorker;
-   const state=worker&&worker.engine===plan.engine&&!runtime.stoppedAt?worker.state:'idle';
-   const synthesis=plan.cosy?{ready:dsh&&state==='ready',process:state==='loading',engineLabel:plan.engineLabel,localState:dsh?state:'host-offline'}:{ready:tts,process:native.ttsProcess===true};
+   let state=worker&&worker.engine===plan.engine&&!runtime.stoppedAt?worker.state:'idle';
+   const request=runtime?.localVoiceRequest;
+   if(request&&request.engine===plan.engine&&request.action!=='stop'){
+    if(request.state==='running'&&state==='ready')state='testing';
+    if(request.state==='error'&&(!worker||Date.parse(request.at)>=Date.parse(worker.at)))state='error';
+   }
+   const device=worker?.engine===plan.engine&&['cpu','cuda'].includes(worker?.device)?worker.device:null;
+   const synthesis=plan.cosy?{ready:dsh&&state==='ready',process:['loading','testing'].includes(state),engineLabel:plan.engineLabel,device,localState:dsh?state:'host-offline'}:{ready:tts,process:native.ttsProcess===true};
    const value={dsh:{ready:dsh},napcat:{ready:dsh&&connection.ready,portOpen:qq,desktop:native.desktop===true},tts:synthesis,asr:{ready:asr,process:native.asrProcess===true}};this.cache={at:this.now(),value};return value;})();try{return await this.pending;}finally{this.pending=null;}
  }
  event(message,kind='info'){this.history.unshift({at:new Date().toISOString(),message,kind});this.history=this.history.slice(0,25);}
@@ -80,7 +86,9 @@ export class Services{
   }
   const id=crypto.randomUUID(),at=this.now();
   this.requestVoice({id,at,engine:plan.engine,action});
-  const deadline=at+(plan.engine==='indextts25'?445000:210000);
+  // Host prewarm and the smoke test are serial. In Auto mode each can
+  // switch from a failed GPU contract to a CPU worker before finishing.
+  const deadline=at+(plan.engine==='indextts25'?860000:740000);
   while(this.now()<deadline){
    const ack=this.runtime().localVoiceRequest;
    if(ack?.id===id){
