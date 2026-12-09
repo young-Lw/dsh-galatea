@@ -59,6 +59,22 @@ function pageChanges(){
  return changes;
 }
 let settingsSaving=false;
+const lastEditedSetting=new WeakMap();
+function settingToResume(changes){
+ const page=$('.view.active');
+ const recent=lastEditedSetting.get(page);
+ if(recent&&Object.hasOwn(changes,recent.dataset.setting))return recent;
+ return [...page.querySelectorAll('[data-setting]')].find(input=>Object.hasOwn(changes,input.dataset.setting));
+}
+function resumeSetting(field,button){
+ if(!field?.closest('.view.active')||![document.body,button].includes(document.activeElement))return;
+ // A folded section may contain the last edit. Keep its disclosure accessible too.
+ let target=field;
+ for(let el=field.parentElement;el;el=el.parentElement){
+  if(el.tagName==='DETAILS'&&!el.open)target=el.querySelector(':scope > summary');
+ }
+ if(target?.getClientRects().length)target.focus();
+}
 function dirty(){
  const count=Object.keys(pageChanges()).length;
  $('#savebar').classList.toggle('hidden',!count);
@@ -68,9 +84,11 @@ function dirty(){
  $('#quiet-receipt').textContent=saved.quietHours===undefined?'正在读取已保存时段…':
   '已保存 · '+saved.quietHours+(quietChanged?'　当前修改待保存':'　适用于所有私聊和群聊');
 }
-async function save(changes=pageChanges()){
+async function save(changes,submitter){
  const pageName=$('#page-name').textContent;
  if(settingsSaving||!Object.keys(changes).length)return;
+ const field=settingToResume(changes);
+ let completed=false;
  settingsSaving=true;dirty();
  const button=$('#save-settings');button.disabled=true;
  try{
@@ -79,9 +97,14 @@ async function save(changes=pageChanges()){
    if(Object.hasOwn(changes,k)?draft[k]===changes[k]:draft[k]===saved[k])draft[k]=v;
   }
   saved=result.settings;renderSettings();
+  completed=true;
   if(location.hash==='#planner')window.plannerHandbook?.activate();
   toast(Object.hasOwn(changes,'quietHours')?'已保存所有会话的静默时段。':pageName+'的设置已保存。');
- }catch(e){toast(e.message);}finally{settingsSaving=false;button.disabled=false;dirty();}
+ }catch(e){toast(e.message);}finally{
+  settingsSaving=false;button.disabled=false;dirty();
+  if(completed)resumeSetting(field,submitter);
+  else if(document.activeElement===document.body&&field?.closest('.view.active')&&submitter.getClientRects().length)submitter.focus();
+ }
 }
 function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'];if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
 function renderRepairs(data,services){
@@ -186,10 +209,27 @@ function renderGallery(){const query=$('#meme-search').value.trim().toLowerCase(
 async function scan(){try{memes=(await json('memes')).memes;renderGallery();}catch(e){toast(e.message);}}
 function openMeme(id){selectedMeme=memes.find(e=>e.id===id);if(!selectedMeme)return;$('#meme-dialog-image').src='/meme/'+id;$('#meme-caption').value=selectedMeme.caption;$('#meme-tags').value=selectedMeme.tags.join('，');$('#meme-enabled').checked=selectedMeme.enabled;$('#meme-dialog').showModal();}
 document.addEventListener('click',e=>{const view=e.target.closest('[data-view],[data-go]');if(view){e.preventDefault();go(view.dataset.view??view.dataset.go);}const a=e.target.closest('[data-action]');if(a)action(a.dataset.action);const m=e.target.closest('[data-meme]');if(m)openMeme(m.dataset.meme,m);});
-document.addEventListener('input',e=>{if(!e.target.dataset.setting)return;const input=e.target,name=input.dataset.setting;draft[name]=input.type==='checkbox'?input.checked:input.type==='range'||input.type==='number'||name==='proactiveMax'?Number(input.value):input.value;for(const other of $$('[data-setting]'))if(other!==input&&other.dataset.setting===name){if(other.type==='checkbox')other.checked=draft[name];else other.value=draft[name];}updateOutputs();dirty();});
-$('#save-settings').addEventListener('click',()=>save());
-$('#save-quiet').addEventListener('click',()=>save({quietHours:draft.quietHours}));
-$('#discard').addEventListener('click',()=>{for(const k of Object.keys(pageChanges()))draft[k]=saved[k];renderSettings();});
+document.addEventListener('input',({target:input})=>{
+ const name=input.dataset.setting;
+ if(!name)return;
+ const page=input.closest('.view');
+ if(page)lastEditedSetting.set(page,input);
+ draft[name]=input.type==='checkbox'?input.checked:input.type==='range'||input.type==='number'||name==='proactiveMax'?Number(input.value):input.value;
+ for(const other of $$('[data-setting]')){
+  if(other!==input&&other.dataset.setting===name){
+   if(other.type==='checkbox')other.checked=draft[name];else other.value=draft[name];
+  }
+ }
+ updateOutputs();dirty();
+});
+$('#save-settings').addEventListener('click',e=>save(pageChanges(),e.currentTarget));
+$('#save-quiet').addEventListener('click',e=>save({quietHours:draft.quietHours},e.currentTarget));
+$('#discard').addEventListener('click',e=>{
+ const changes=pageChanges(),field=settingToResume(changes);
+ for(const k of Object.keys(changes))draft[k]=saved[k];
+ renderSettings();
+ resumeSetting(field,e.currentTarget);
+});
 $('#refresh').addEventListener('click',async()=>{if(await poll())toast('状态已刷新');});
 $('#services-refresh').addEventListener('click',async()=>{if(status?.managedServices)await action('inspect-services');else if(await poll())toast('状态已刷新');});
 document.addEventListener('click',e=>{
