@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.63-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.63-preview.1/SHA256SUMS.txt)　·　[1.70.63 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.63-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.64-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.64-preview.1/SHA256SUMS.txt)　·　[1.70.64 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.64-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**　｜　**[用氢聊天与查看额度](docs/EXTERNAL_AGENTS.md)**
 
@@ -45,6 +45,8 @@ Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识�
 **群里偶尔有只有自己人才懂的梗。** 你可以让她先听懂，等有人开玩笑时再接一句。她也能从朋友说过的话、亲自读到的公开内容里学一点口气。[让她学会接梗](docs/CHAT_STYLE_LEARNING.md)
 
 **偶尔也让她先找你。** 初装时主动发言关闭。想收到她的近况，在 **「全局设置」** 打开 **「允许主动交流」** 并保存，再到 **「主动与群聊」** 打开并保存 **「按时段主动分享」**。选中你的私聊，勾选允许主动开口，点 **「保存这个对象」**。一件刚做完的小事可以给她一个分享的理由，心情和精力也会影响她愿不愿开口。你可以给她设静默时段，也可以单独调某个群的开口机会。
+
+**群文件找不到了？** 在原群 @ 角色发「找群文件 比赛规则」，按日期和上传者挑对版本。你也能把 TXT 或 Markdown 发给她，让她按你的要求批改，或另存一份改稿。[在 QQ 找文件和批改](docs/USER_GUIDE.md#在-qq-找群文件和批改附件)
 
 ## 先逛控制台
 

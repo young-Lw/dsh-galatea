@@ -8,10 +8,10 @@ import { stripSocialState } from './continuity.mjs';
 import { isForwarded } from './inbound-content.mjs';
 import { prepareBrowserVisualEvidence } from './browser-visual-evidence.mjs';
 
-export async function generateBrowserShareReply(ctx, { route, system, content, signal }) {
+export async function generateBrowserShareReply(ctx, { route, system, content, signal, source = 'plugin:social-browser-share' }) {
   const { BlockAssembler, createUserMessage } = await import('@deepseek-ai/dsh-llm');
   const assembler = new BlockAssembler();
-  const message = createUserMessage({ content, source: { kind: 'plugin:social-browser-share' } });
+  const message = createUserMessage({ content, source: { kind: source } });
   for await (const chunk of ctx.llm.stream({ ...route, system, messages: [message], signal })) assembler.push(chunk);
   if (assembler.finish.kind !== 'stop') throw Error('SHARE_MODEL_FAILED');
   return assembler.blocks().filter(block => block.type === 'text').map(block => block.text ?? '').join('');

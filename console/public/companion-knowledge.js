@@ -146,6 +146,15 @@
       note:'「话题与记忆」的「参考近期说话节奏」启用时，只统计确认送达的合适台词。单说一次“懂了”很正常，角色也可以一直保有自己的口头禅。',
     }),
     card({
+      id:'qq-documents',question:'怎么在 QQ 找群文件或批改附件？',title:'在原 QQ 会话找文件和批改',page:'services',pageTitle:'服务与诊断',scope:'当前允许聊天的 QQ 私聊或群聊',
+      aliases:['怎么让她批改我发的作文','怎么找群里上传的文件','群里两份同名文件怎么选','怎么让她改完把文件发回来'],
+      searchTerms:['群文件','找文件','批改附件','批改文件','作文批改','修改文件','改稿'],
+      controls:{qq:id('service-napcat-title','QQ 接入 · OneBot')},landing:'qq',
+      explanation:'在原群 @ 角色，发「找群文件 比赛规则」。她会列出文件名、目录、日期和上传者。选好后发「批改文件 2，检查日期是否说清楚」。私聊可以先发 TXT 或 Markdown 附件再发「批改文件，看看哪段读起来重复」。',
+      steps:['在「服务与诊断」看{qq}是否已连接。','在 QQ 里发文件或引用原附件，再说「批改文件」并补充要求。群里要 @ 角色。想要改稿文件就用「修改文件」。'],
+      note:'查群文件用本群的目录。查看正文限 UTF-8 的 TXT 和 Markdown，最多 6000 字。批改使用 DSH 配置的聊天模型，结果回原会话。',
+    }),
+    card({
       id:'qq-recall',question:'撤回打错的消息后她会等我重发吗？',title:'查看 QQ 撤回后的回复方式',page:'global',pageTitle:'全局设置',scope:'当前 QQ 私聊或群聊中可核对的消息',
       aliases:['我打错字撤回重发她会看哪句','撤回后我换个话题呢','为什么撤回后她还在回旧消息','我撤回后没再说话会怎样','群友撤回时会等一下吗'],
       searchTerms:['消息撤回','撤回重发','撤回后','打错撤回','旧消息','撤回消息'],
@@ -664,5 +673,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:82, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:83, entries, settings, get, search, rank});
 })();
