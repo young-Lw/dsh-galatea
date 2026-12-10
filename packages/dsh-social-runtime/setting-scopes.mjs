@@ -3,7 +3,7 @@ export const GLOBAL_SETTING_KEYS=Object.freeze(['webSearchPerTurn','webFetchPerT
 const features = {
  agents: ['chatModelRoute','backgroundModelRoute'],
  personality: ['signatureEnabled', 'qzoneEnabled', 'relayEnabled', 'lurkingEnabled', 'lurkingMinutes', 'timedProactiveEnabled', 'eventProactiveEnabled', 'eventLifeEnabled', 'eventVideoEnabled', 'eventConcernEnabled', 'eventMaxAgeHours', 'emotionProactiveEnabled', 'proactiveRecheckEnabled', 'feedbackAdaptiveEnabled', 'emotionOpportunityFloor', 'feedbackWindowMinutes', 'feedbackSilenceThreshold', 'feedbackReduction'],
- voice: ['voiceEnabled', 'asrEnabled', 'musicRecognitionEnabled', 'voiceChance', 'ttsSpeed', 'voiceEmotionEnabled', 'voiceProsodyEnabled'],
+ voice: ['voiceEnabled', 'asrEnabled', 'musicRecognitionEnabled', 'voiceChance', 'ttsSpeed', 'cosySpeechSpeed', 'indexSpeechSpeed', 'cosySpeechStyle', 'indexSpeechStyle', 'voiceEmotionEnabled', 'voiceProsodyEnabled'],
  services: ['autoRecover', 'learningDiagnosticsEnabled'],
  memes: ['memeEnabled', 'memeChance', 'memeGap', 'collectMemes', 'memeReviewEnabled', 'memeReviewDailyCalls', 'memeOnlyEnabled'],
  planner: ['remindersEnabled','plannerMentionChance'],

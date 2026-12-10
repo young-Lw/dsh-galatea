@@ -6,7 +6,7 @@
 
 Galatea 是 Windows 上的 QQ 陪伴插件。她在私聊和群里慢慢认识人，也有自己的作息、兴趣和心情。蓝发鲸鱼娘是角色版的向导。你的聊天伙伴从一张中性角色卡开始，可以是爱吐槽的鲸鱼娘，也可以是慢热的唱片店老板。
 
-**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.59-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.59-preview.1/SHA256SUMS.txt)　·　[1.70.59 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.59-preview.1)
+**[下载 Windows 预览版 ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.60-preview.1/Galatea-Windows-preview.zip)**　·　[下载校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.60-preview.1/SHA256SUMS.txt)　·　[1.70.60 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.60-preview.1)
 
 **[接入我的 QQ](#接入我的-qq)**　｜　**[先逛控制台](#先逛控制台)**　｜　**[她的一天](#她有自己的一天)**　｜　**[用氢聊天与查看额度](docs/EXTERNAL_AGENTS.md)**
 

@@ -12,6 +12,9 @@ const gptId = 'gpt-sovits';
 const cosyId = 'cosyvoice3';
 const indexId = 'indextts25';
 const engineIds = [gptId, cosyId, indexId];
+const speedFields = {[gptId]:'ttsSpeed',[cosyId]:'cosySpeechSpeed',[indexId]:'indexSpeechSpeed'};
+const styleFields = {[cosyId]:'cosySpeechStyle',[indexId]:'indexSpeechStyle'};
+const baseSpeed = (settings, engine) => settings[speedFields[engine]] ?? 1;
 
 export class VoiceLabError extends Error {
   constructor(statusCode, message) {
@@ -23,10 +26,10 @@ export class VoiceLabError extends Error {
 // The runtime owns the queue, cooldown and delivery acknowledgement for either engine.
 // Only synthesis is dispatched here; the singing pipeline has its own adapter.
 export class ChatVoiceAdapter extends VoiceAdapter {
-  constructor(config, {admin, renderCosy, onCosyState, ...adapterOptions} = {}) {
+  constructor(config, {admin, renderCosy, onCosyState, settings, ...adapterOptions} = {}) {
     super(config, adapterOptions);
     this.worker = admin && !renderCosy ? new CosyWorker({onState:onCosyState}) : null;
-    this.lab = admin ? new VoiceLab({paths:{admin}, voiceConfig:() => this.config,
+    this.lab = admin ? new VoiceLab({paths:{admin}, settings, voiceConfig:() => this.config,
       renderCosy:renderCosy ?? ((config, options) => this.worker.run(config,options))}) : null;
   }
   prewarm() {
@@ -54,20 +57,26 @@ export class ChatVoiceAdapter extends VoiceAdapter {
     if (!state.chatEngine) throw new Error('聊天语音尚未配置可用的引擎和参考音频');
     if (state.chatEngine === gptId) {
       const ref = state.gptRefs.get(state.chatReference);
-      return super.render(text, {...options, registeredReference:ref.id === 'profile' ? undefined : ref});
+      return super.render(text, {...options, registeredReference:ref.id === 'profile' ? undefined : ref,
+        ignoreProfiles:state.gptProfilesEnabled===false});
     }
     if (typeof text !== 'string' || !text.trim() || text.length > 160
         || /https?:\/\/|\[.*\]|```|<\||\|>|[\x00-\x08\x0b-\x1f]/i.test(text)) {
       throw new Error('语音只接受1–160字纯台词');
     }
     const ref = state.cosyRefs.get(state.chatReference);
+    const settings = this.lab.settings() ?? {};
+    const mode = settings[styleFields[state.chatEngine]] ?? 'reference';
+    const style = mode === 'context' ? options.style ?? 'reference' : mode;
+    const adjustment = mode === 'context' ? options.speed ?? 1 : 1;
+    const speed = Math.max(.8, Math.min(1.2, baseSpeed(settings, state.chatEngine) * adjustment));
     const started = performance.now();
     this.busy = true;
     try {
       const audio = await this.lab.renderCosy(state.localEngines[state.chatEngine], {text, language:options.language ?? resolveVoiceLanguage(text),
-        referencePath:ref.path, signal:options.signal, chat:true});
+        referencePath:ref.path, speed, style, signal:options.signal, chat:true});
       options.signal?.throwIfAborted();
-      return {audio, seconds:wavDuration(audio), style:options.style ?? 'warm'};
+      return {audio, seconds:wavDuration(audio), style};
     } finally {
       this.busy = false;
       if (options.timing) options.timing.synthesisMs = performance.now() - started;
@@ -198,7 +207,8 @@ export class VoiceLab {
     const voice = this.voiceConfig();
     const registered = references(cfg.gptReferences, true);
     const gptRefs = new Map();
-    if (hasProfile(voice) || styles.some(style => hasProfile(voice?.profiles?.[style]))) {
+    const gptProfilesEnabled = cfg.gptProfilesEnabled !== false;
+    if (gptProfilesEnabled && (hasProfile(voice) || styles.some(style => hasProfile(voice?.profiles?.[style])))) {
       gptRefs.set('profile', {id:'profile', label:'跟随所选语气'});
     }
     for (const [id, ref] of registered) gptRefs.set(id, ref);
@@ -232,11 +242,13 @@ export class VoiceLab {
     const chatEngine = chat?.id ?? null;
     const chatReference = sharedDefault ? defaultReference : chat?.references[0]?.id ?? null;
     return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, savedEngine:saved?.engine,
-      defaultFile, voice, cosy: cfg.cosyvoice3, localEngines, gptRefs, cosyRefs};
+      defaultFile, voice, gptProfilesEnabled, cosy: cfg.cosyvoice3, localEngines, gptRefs, cosyRefs};
   }
   snapshot() {
     const {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, savedEngine} = this.catalog();
-    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, savedEngine:sharedDefault && engineIds.includes(savedEngine)?savedEngine:null};
+    const settings = this.settings() ?? {};
+    const speeds = Object.fromEntries(engineIds.map(id => [id, baseSpeed(settings, id)]));
+    return {engines, defaultEngine, defaultReference, sharedDefault, chatEngine, chatReference, speeds, savedEngine:sharedDefault && engineIds.includes(savedEngine)?savedEngine:null};
   }
   saveDefault(engine, reference) {
     if (!engineIds.includes(engine)) throw new VoiceLabError(400, '请选择一个本地试听引擎。');
@@ -257,16 +269,21 @@ export class VoiceLab {
     const state = this.catalog();
     if (!state.engines.some(engine => engine.available)) throw new VoiceLabError(503, '还没有配置可用的本机试听引擎。');
     if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k =>
-        !['engine','reference','language','text','style'].includes(k))) throw new VoiceLabError(400, '试听参数无效。');
-    const {text, style = 'warm', language: choice = 'auto'} = input;
+        !['engine','reference','language','text','style','speed'].includes(k))) throw new VoiceLabError(400, '试听参数无效。');
+    const {text, language: choice = 'auto'} = input;
     if (typeof text !== 'string' || !text.trim() || text.length > 120 || /https?:\/\/|\[.*\]|```|<\||\|>|[\x00-\x08\x0b-\x1f]/i.test(text)
-        || !styles.includes(style) || !(choice === 'auto' || languages.includes(choice))) throw new VoiceLabError(400, '请填写 1–120 字纯台词，并选择支持的语言与语气。');
+        || !(choice === 'auto' || languages.includes(choice))) throw new VoiceLabError(400, '请填写 1–120 字纯台词，并选择支持的语言。');
     const language = choice === 'auto' ? resolveVoiceLanguage(text) : choice;
     const legacy = !['engine','reference','language'].some(k => Object.hasOwn(input, k));
     const id = input.engine === undefined ? (legacy ? gptId : state.defaultEngine) : input.engine;
     const engine = state.engines.find(row => row.id === id);
     if (!engine) throw new VoiceLabError(400, '未知的试听引擎。');
     if (!engine.available) throw new VoiceLabError(503, engine.reason);
+    const style = input.style ?? (id === gptId ? 'warm' : 'reference');
+    const speed = input.speed ?? (id === gptId ? this.settings()?.ttsSpeed ?? state.voice.parameters?.speed_factor ?? 1
+      : baseSpeed(this.settings() ?? {}, id));
+    if (!['reference',...styles].includes(style) || !Number.isFinite(speed) || speed < .8 || speed > 1.2)
+      throw new VoiceLabError(400, '请选择可用的语气与 0.8–1.2 倍语速。');
     const refs = id === gptId ? state.gptRefs : state.cosyRefs;
     const selectedId = input.reference === undefined
       ? (id === state.defaultEngine && !legacy ? state.defaultReference : refs.keys().next().value) : input.reference;
@@ -279,8 +296,8 @@ export class VoiceLab {
     this.busy = true;
     try {
       signal?.throwIfAborted();
-      if (id !== gptId) return await this.renderCosy(state.localEngines[id], {text, language, referencePath:ref.path, signal});
-      return await this.gptPreview(state.voice, ref, {text, style, language, signal});
+      if (id !== gptId) return await this.renderCosy(state.localEngines[id], {text, language, referencePath:ref.path, style, speed, signal});
+      return await this.gptPreview(state.voice, ref, {text, style, language, speed, signal, ignoreProfiles:!state.gptProfilesEnabled});
     } catch (err) {
       if (err instanceof VoiceLabError || Number.isInteger(err?.statusCode) && err?.name === 'CosyPreviewError') throw err;
       if (signal?.aborted) throw new VoiceLabError(409, '本次试听已取消。');
@@ -292,10 +309,10 @@ export class VoiceLab {
       throw new VoiceLabError(502, engine.label + ' 生成试听失败，请检查本机引擎和参考音。');
     } finally { this.busy = false; }
   }
-  async gptPreview(voice, ref, {text, style, language, signal}) {
-    const config = {...voice, parameters:{...voice.parameters, speed_factor:this.settings()?.ttsSpeed ?? voice.parameters?.speed_factor}};
+  async gptPreview(voice, ref, {text, style, language, speed, signal, ignoreProfiles}) {
+    const config = {...voice, parameters:{...voice.parameters, speed_factor:speed}};
     const {audio} = await new VoiceAdapter(config, {fetcher:this.fetcher}).synthesize(text, {
-      style, signal, language, registeredReference:ref.id === 'profile' ? undefined : ref,
+      style, signal, language, ignoreProfiles, registeredReference:ref.id === 'profile' ? undefined : ref,
     });
     return audio;
   }

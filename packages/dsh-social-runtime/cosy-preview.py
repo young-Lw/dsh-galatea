@@ -136,6 +136,16 @@ def load_model(request):
     return model
 
 
+STYLE_INSTRUCTIONS = {
+    "warm": "请用自然、温和的语气说。",
+    "neutral": "请用平静、日常的语气说。",
+    "happy": "请用开心、略带雀跃的语气说。",
+    "shy": "请用稍微害羞、但自然的语气说。",
+    "soft": "请用轻柔、放松的语气说。",
+    "teasing": "请用俏皮、稍带笑意的语气说。",
+}
+
+
 def render(request, model):
     import numpy as np
     import soundfile as sf
@@ -161,9 +171,13 @@ def render(request, model):
     np.random.seed(817)
     torch.manual_seed(817)
     with torch.inference_mode():
-        result = list(model.inference_cross_lingual(
-            "You are a helpful assistant.<|endofprompt|>" + text, str(ref),
-            stream=False, speed=1.0, text_frontend=False))
+        options = dict(stream=False, speed=request.get("speed", 1.0), text_frontend=False)
+        instruction = STYLE_INSTRUCTIONS.get(request.get("style"))
+        prompt = "You are a helpful assistant."
+        if instruction:
+            result = list(model.inference_instruct2(text, prompt + " " + instruction + "<|endofprompt|>", str(ref), **options))
+        else:
+            result = list(model.inference_cross_lingual(prompt + "<|endofprompt|>" + text, str(ref), **options))
     if len(result) != 1:
         raise SystemExit(6)
     samples = result[0]["tts_speech"].detach().cpu().numpy().reshape(-1)

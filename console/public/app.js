@@ -47,7 +47,7 @@ matchMedia('(max-width:850px)').addEventListener('change',closeNavigation);
 document.addEventListener('social-view-changed',({detail})=>{if(detail==='home'&&status)void poll();});
 function formatTime(s){return s?new Date(s).toLocaleTimeString('zh-CN',{timeZone:'Asia/Hong_Kong',hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';}
 function clock(){const avatar=$('.owner-avatar');if(avatar)avatar.textContent=(identity.ownerAliases[0]||'用户').slice(0,2);const now=new Date(),h=+now.toLocaleTimeString('en-GB',{timeZone:'Asia/Hong_Kong',hour:'2-digit'});$('#clock').textContent=now.toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong',month:'long',day:'numeric',weekday:'long',hour:'2-digit',minute:'2-digit'});$('#greeting').innerHTML=(h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好')+'，'+esc(identity.ownerAliases[0]||'用户')+' <span>'+(h<18?'☀':'☾')+'</span>';}
-function updateOutputs(){$$('[data-output]').forEach(e=>{const n=e.dataset.output;e.textContent=n==='ttsSpeed'?Number(draft[n]).toFixed(2)+'×':(Number(draft[n])*100).toFixed(n==='voiceChance'?1:0)+'%';});}
+function updateOutputs(){$$('[data-output]').forEach(e=>{const n=e.dataset.output;e.textContent=(n==='ttsSpeed'||n.endsWith('SpeechSpeed'))?Number(draft[n]).toFixed(2)+'×':(Number(draft[n])*100).toFixed(n==='voiceChance'?1:0)+'%';});}
 function renderSettings(){for(const e of $$('[data-setting]')){const v=draft[e.dataset.setting];if(e.type==='checkbox')e.checked=Boolean(v);else e.value=v??'';e.disabled=false;}updateOutputs();dirty();document.dispatchEvent(new Event('social-settings-rendered'));}
 function pageChanges(){
  const changes={};
