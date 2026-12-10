@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.61",
+  "version": "1.70.62",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -62,6 +62,7 @@
     "forum-reading-web.mjs",
     "forum-reading.mjs",
     "global-memory.mjs",
+    "group-acquaintance.mjs",
     "group-culture.mjs",
     "history-journal.mjs",
     "history-recall.mjs",
