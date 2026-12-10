@@ -84,7 +84,8 @@ export async function sendVoice(rt,chat,p,text,{signal,advice,tool=false}={}){
     completed.acknowledgedAt=timing.acknowledgedAt??Date.parse(completed.at);
     completed.fromInputMs=completed.acknowledgedAt-p.source.receivedAt;
   }
-  rt.status?.({lastVoiceReason:p.voice.reason??'tool',lastVoiceStyle:options.style,lastVoiceLanguage:language,lastVoiceError:null,lastVoiceFailure:null,lastVoiceTiming:completed});return{sent:true,status:'sent',seconds:r?.seconds,style:options.style,language};
+  d.style=r?.style??options.style;
+  rt.status?.({lastVoiceReason:p.voice.reason??'tool',lastVoiceStyle:d.style,lastVoiceLanguage:language,lastVoiceError:null,lastVoiceFailure:null,lastVoiceTiming:completed});return{sent:true,status:'sent',seconds:r?.seconds,style:d.style,language};
  }catch(error){
   const code=voiceFailureCode(error);
   const cancelled=signal?.aborted||rt.closed||rt.active.get(key)!==p;

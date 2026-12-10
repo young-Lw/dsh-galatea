@@ -113,7 +113,7 @@ export function acpConnection(profile, cwd, {timeoutMs = 45000, env = process.en
   }
   return {
     async initialize() {
-      const result = await request('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'galatea',title:'Galatea',version:'1.70.59'}});
+      const result = await request('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'galatea',title:'Galatea',version:'1.70.60'}});
       if (result?.protocolVersion !== 1) throw new AcpError('protocol');
       return {protocol:1, name:String(result.agentInfo?.name || profile.label).slice(0,100)};
     },

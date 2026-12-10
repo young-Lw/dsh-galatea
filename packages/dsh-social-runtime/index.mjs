@@ -430,7 +430,7 @@ export class SocialRuntime {
     this.feedWorker = new FeedWatchWorker(this,new FeedReader(this.web));
     const {seedInterests,publicSelfSearchTerms}=this.interestProfile;
     this.life=new LifeState(cfg.root,{profile:cfg.lifeProfile});this.memes=new MemeStore(this.store,{food:this.life.profile.food});
-    this.voice=new ChatVoiceAdapter(cfg.voice??{},{admin:cfg.adminRoot,
+    this.voice=new ChatVoiceAdapter(cfg.voice??{},{admin:cfg.adminRoot, settings:()=>this.cfg.controls,
       onCosyState:(state,device,diagnostic,engine)=>{
         const status={state,device,diagnostic,at:new Date().toISOString()};
         this.status({localVoiceWorker:{...status,engine},...(engine==='cosyvoice3'?{cosyChatWorker:status}:{})});

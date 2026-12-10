@@ -45,11 +45,13 @@ function connection(config) {
     cacheDir:config.cacheDir, device:config.device ?? 'cpu'};
 }
 
-function validateLine({text, language, referencePath, chat}) {
+function validateLine({text, language, referencePath, chat, speed=1, style='reference'}) {
   const limit = chat ? 160 : 120;
   if (typeof text !== 'string' || !text.trim() || text.length > limit || /<\||\|>/.test(text)
       || !['zh','ja','en'].includes(language)) throw error(400, '请填写所选语言的台词，单次最多 '+limit+' 字。');
   if (!localPath(referencePath)) throw error(...failures[4]);
+  if (!Number.isFinite(speed) || speed<.8 || speed>1.2 || !['reference','warm','neutral','happy','shy','soft','teasing'].includes(style))
+    throw error(400,'请选择可用语气与 0.8–1.2 倍语速。');
 }
 
 // One private stdio pipe per runtime. No listener, reference cache or persisted speech.
@@ -191,7 +193,7 @@ export class CosyWorker {
         worker.child.stdout.on('data',read);
         signal?.addEventListener('abort',abort,{once:true});
         worker.child.stdin.write(JSON.stringify({...config,cacheDir:config.cacheDir ?? worker.scratch,
-          warmup,text:line.text?.trim(),language:line.language,referencePath:line.referencePath})+'\n');
+          warmup,text:line.text?.trim(),language:line.language,referencePath:line.referencePath,speed:line.speed,style:line.style})+'\n');
       });
       if (!warmup) {
         const wav = readSongWav(audio);

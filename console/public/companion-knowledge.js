@@ -304,7 +304,7 @@
       page:'voice', pageTitle:'声音实验室', scope:'QQ 聊天语音和本机试听',
       aliases:['哪里换 TTS 引擎','怎么切换 CosyVoice 3 和 GPT-SoVITS','只有一个语音引擎需要设默认吗','换默认试听引擎会影响 QQ 语音吗','怎么把 CosyVoice 3 设成默认试听引擎？','怎么设默认语音引擎','我接了两个语音引擎怎么选','QQ 怎么用刚试听的音色','怎么把新的参考音用在私聊'],
       searchTerms:['默认试听引擎','默认语音引擎','切换语音引擎','两个引擎','QQ 语音引擎','默认聊天语音'],
-      controls:{engine:id('voice-engine','这次的引擎'),ref:id('voice-reference','参考音'),save:id('voice-default','设为默认聊天语音'),refresh:id('voice-lab-refresh','重新检查')},landing:'engine',
+      controls:{engine:id('voice-engine','试听引擎'),ref:id('voice-reference','参考音'),save:id('voice-default','设为默认聊天语音'),refresh:id('voice-lab-refresh','重新检查')},landing:'engine',
       explanation:'在{engine}选引擎，在{ref}选声音。可以先试听，满意后点{save}，QQ 聊天和下次试听都会使用这组选择。',
       steps:['打开「声音实验室」，刚配置好引擎时可点{refresh}。只有一种可用时，列表会自动选中。','选择{engine}和{ref}，点{save}立即保存。声音实验室顶部会显示 QQ 聊天实际选用的引擎和参考音。'],
       note:'临时选择和试听只影响这次预览。唱歌沿用歌声引擎和自己的音色设置。',
@@ -324,7 +324,7 @@
       page:'voice', pageTitle:'声音实验室', scope:'本机声音实验室的单次试听',
       aliases:['怎么用 CosyVoice 3 说英语','哪里可以试听日语','能用中文参考音说英语吗','怎么切换试听的参考音','台词语言和参考音语言必须一样吗','台词会自动翻译吗','怎么让语音用日文朗读','可以根据上下文自动说英语吗','能让她这次用日语回答吗'],
       searchTerms:['目标语言','台词语言','参考音语言','中文参考音','日语参考音','英语试听','日文台词','跨语言试听','英文朗读'],
-      controls:{engine:id('voice-engine','这次的引擎'),ref:id('voice-reference','参考音'),language:id('voice-language','台词语言'),text:id('voice-text','试听台词'),preview:id('voice-preview','生成并试听')},landing:'language',
+      controls:{engine:id('voice-engine','试听引擎'),ref:id('voice-reference','参考音'),language:id('voice-language','台词语言'),text:id('voice-text','试听台词'),preview:id('voice-preview','生成并试听')},landing:'language',
       explanation:'可以。{ref}决定音色，{language}默认自动判断台词，也能手选中文、日语或英语。QQ 聊天可以直接说“这句用日语回答”；英文对话可以沿用英语，通常用中文。',
       steps:['在{engine}选本次引擎，在{ref}选一条参考音。','在{text}填写目标语言的原文。让{language}自动判断，或指定语言后点{preview}。'],
       note:'试听台词按原文朗读。手选语言可消除短句的发音歧义，切换只作用于这次试听。要试听译文时请先填入译文。',
@@ -334,7 +334,7 @@
       page:'voice', pageTitle:'声音实验室', scope:'接入参考音预热的本机 GPT-SoVITS 默认 P 档',
       aliases:['语音服务已就绪，为什么第一句还慢','参考音预热要手动开吗','换了参考音，第一句还会用旧声音吗','一键唤醒要等语音预热吗'],
       searchTerms:['参考音预热','语音预热','首句语音','第一条语音','换了参考音'],
-      controls:{engine:id('voice-engine','这次的引擎'),style:{...id('voice-style','这次的语气'),options:{warm:'温暖 · 自然日常'}},ref:id('voice-reference','参考音'),preview:id('voice-preview','生成并试听')}, landing:'engine',
+      controls:{engine:id('voice-engine','试听引擎'),style:{...id('voice-style','试听语气'),options:{warm:'温暖 · 自然日常'}},ref:id('voice-reference','参考音'),preview:id('voice-preview','生成并试听')}, landing:'engine',
       explanation:'一键唤醒照常确认语音服务就绪。使用支持预热的本机引擎时，服务就绪后会在空闲且显存足够时提前准备默认 P 档的参考音。命中缓存能省下准备这段参考音的时间，收到台词后仍要合成整句话。',
       steps:['要试听默认 P 档，在{engine}选 GPT-SoVITS、{ref}选「跟随所选语气」，再在{style}选「温暖 · 自然日常」，填写中文台词后点{preview}。'],
       note:'预热自动进行。引擎正在合成或显存不足时会跳过。参考音换了会按新素材重新准备，第一次开口可能仍要等一会儿。',
@@ -343,14 +343,14 @@
       id:'chat-voice', question:'调节语音在哪？', title:'调整聊天语音', page:'voice', pageTitle:'声音实验室', scope:'聊天语音',
       controls:{
         start:id('voice-start','启动语音'), enable:setting('voiceEnabled','启用语音回复'), chance:setting('voiceChance','普通聊天偶尔用语音'),
-        speed:setting('ttsSpeed','说话速度'), listen:setting('asrEnabled','识别收到的语音'), save:sharedSave,
-        style:id('voice-style','这次的语气'), preview:id('voice-preview','生成并试听'),
+        speed:id('voice-preview-speed','试听语速'), chatPrefs:id('voice-chat-settings-hint','聊天语音设置'), listen:setting('asrEnabled','识别收到的语音'), save:sharedSave,
+        style:id('voice-style','试听语气'), preview:id('voice-preview','生成并试听'),
       }, landing:'enable',
       steps:[
-        '在语音偏好里用{enable}开关控制聊天语音。语音合成未就绪时可点{start}。CosyVoice 3 和 IndexTTS 2.5 会用当前参考音试合成一句；空闲释放后，下次语音会按需唤醒。自动档会避开繁忙的 GPU，CPU 合成仍需系统内存。GPT-SoVITS 可以用{speed}调速，CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。普通聊天和主动开口都可以偶尔发语音，调{chance}选择概率。设为零仍可明确要求语音。',
+        '在语音偏好里用{enable}开关控制聊天语音。语音合成未就绪时可点{start}。CosyVoice 3 和 IndexTTS 2.5 会用当前参考音试合成一句；空闲释放后，下次语音会按需唤醒。自动档会避开繁忙的 GPU，CPU 合成仍需系统内存。三种引擎都可调{speed}。试听语气随引擎和参考音显示。到{chatPrefs}调整当前默认引擎的聊天语速与语气，改完点{save}。普通聊天和主动开口都可以偶尔发语音，调{chance}选择概率。设为零仍可明确要求语音。',
         '刚要了两种语言的语音，只收到其中一条时，可以接着问“中文的呢”。想读文字就说“这次只回文字”。需要角色听懂发来的录音时，打开{listen}。改完点{save}。',
       ],
-      explanation:'使用 GPT-SoVITS 时，可以调{speed}。CosyVoice 3 和 IndexTTS 2.5 采用选定的参考音和原速。想更常收到语音，调{chance}，改好再点{save}。',
+      explanation:'选好引擎与参考音，再调{speed}与可用的{style}。试听只影响当前这一句。想更常收到语音，调{chance}，改好再点{save}。',
       note:'本机接好 GPT-SoVITS 后，可在试听区选它、调整{style}并点{preview}。聊天偏好会保存在这次安装的管理目录，等运行中的 DSH 读取设置。',
     }),
     card({
@@ -455,7 +455,7 @@
     {name:'start-reading', terms:['陪读','共读','陪看','一起看网页','一起看画面','一起看这页','共享页面','共享网页','选页共享','分享标签页'],
       aliases:['想让角色陪我读网页','让她跟我一起看浏览器里的页面','怎么分享正在看的网页']},
     {name:'chat-voice', terms:['聊天语音','语音','语速','声音设置','声音偏好','声音实验室','调声音','调节声音','用声音回答','tts'],
-      aliases:['让她说话慢一点','说话能不能快一些','说得太快了想调慢一点','调一下她的声音','怎么调说话的快慢','中文的呢怎么让她补发语音','主动说话能不能发语音','语音合成一直未就绪','CosyVoice 怎么启动语音合成','答应念的那句怎么补发','追问另一种语言的语音怎么发']},
+      aliases:['让她说话慢一点','说话能不能快一些','说得太快了想调慢一点','调一下她的声音','CosyVoice 怎么调语气和语速','IndexTTS 怎么调速','怎么调说话的快慢','中文的呢怎么让她补发语音','主动说话能不能发语音','语音合成一直未就绪','CosyVoice 怎么启动语音合成','答应念的那句怎么补发','追问另一种语言的语音怎么发']},
     {name:'guide-appearance', terms:['向导外观','向导皮肤','向导的皮肤','本机角色外观','静态书签','书签伙伴','鼠标跟随','跟着鼠标','跟随鼠标','减少动态效果','指针跟随','光标跟随'],
       aliases:['怎么更换使用向导的外观','想让向导别跟着鼠标动','让向导的眼睛别再追着我的鼠标了','鼠标靠近你会看过来吗','你的眼睛会跟着我的光标移动吗','你会跟着我的鼠标走吗','能跟着指针动吗','眼睛会追着鼠标看吗','光标移动的时候会跟着看吗','整个小人会跟着鼠标跑吗','鼠标跟随为什么没反应','鼠标跟随没有反应','怎么显示随包的动态角色','安装后怎么打开控制台的小人','控制台的动态向导需要安装 Live2D 吗']},
   ];
@@ -664,5 +664,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:80, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:81, entries, settings, get, search, rank});
 })();

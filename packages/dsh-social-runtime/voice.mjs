@@ -155,14 +155,14 @@ export class VoiceAdapter{
     const job=this.tail.then(()=>this.render(text,options));this.tail=job.catch(()=>{});
     try{return await job;}finally{this.queued--;}
   }
-  async render(text,{signal,style='warm',speed=1,pause,timing,language='zh',registeredReference}={}){
+  async render(text,{signal,style='warm',speed=1,pause,timing,language='zh',registeredReference,ignoreProfiles=false}={}){
     signal?.throwIfAborted();
     const cfg=this.config;
     if(!cfg.enabled)throw new Error('语音引擎尚未配置，不能宣称已发送语音');
     if(typeof text!=='string'||!text.trim()||text.length>160||/https?:\/\/|\[.*\]|```/.test(text))throw new Error('语音只接受1–160字纯台词');
     const url=new URL(cfg.endpoint??'http://127.0.0.1:9880/tts');
     if(url.protocol!=='http:'||!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.pathname!=='/tts'||url.username||url.password||url.search)throw new Error('TTS仅允许维护者配置的本机/tts接口');
-    const profile=['neutral','happy','shy','soft','teasing','warm'].includes(style)?cfg.profiles?.[style]:null;
+    const profile=!ignoreProfiles&&['neutral','happy','shy','soft','teasing','warm'].includes(style)?cfg.profiles?.[style]:null;
     if(!['zh','ja','en'].includes(language))throw new Error('语音只接受中文、日语或英语');
     const reference=registeredReference
       ? {referenceAudio:registeredReference.path,referenceText:registeredReference.text}
@@ -239,10 +239,10 @@ export class VoiceAdapter{
   async say(chat,text,send,{signal,force=false,style='warm',speed=1,pause,timing,language='zh'}={}){
     signal?.throwIfAborted();
     const now=this.now(),key=chat.ref.key;if(this.lastAt.has(key)&&now-this.lastAt.get(key)<(force?0:60000))throw new Error('本会话语音冷却中');
-    const{audio,seconds}=await this.synthesize(text,{signal,style,speed,pause,timing,language});
+    const{audio,seconds,style:renderedStyle=style}=await this.synthesize(text,{signal,style,speed,pause,timing,language});
     signal?.throwIfAborted();
     chat.socialVoiceText=text;
     let ok;try{ok=await send(chat,[{type:'record',data:{file:'base64://'+audio.toString('base64')}}]);}catch{throw failure('QQ_SEND_ERROR','QQ语音发送失败');}
-    if(!ok)throw failure('QQ_SEND_REJECTED','语音尚未确认送达');this.lastAt.set(key,now);return{sent:true,seconds:Math.round(seconds),style};
+    if(!ok)throw failure('QQ_SEND_REJECTED','语音尚未确认送达');this.lastAt.set(key,now);return{sent:true,seconds:Math.round(seconds),style:renderedStyle};
   }
 }

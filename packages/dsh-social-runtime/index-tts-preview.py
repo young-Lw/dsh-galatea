@@ -63,6 +63,17 @@ def load(request):
         raise SystemExit(3)
 
 
+# Native IndexTTS order: happy, angry, sad, afraid, disgust, melancholy, surprise, calm.
+STYLE_EMOTIONS = {
+    "warm": [0.14, 0, 0, 0, 0, 0, 0, 0.25],
+    "neutral": [0, 0, 0, 0, 0, 0, 0, 0.34],
+    "happy": [0.38, 0, 0, 0, 0, 0, 0.08, 0],
+    "shy": [0.04, 0, 0, 0.10, 0, 0, 0, 0.23],
+    "soft": [0, 0, 0, 0, 0, 0.05, 0, 0.36],
+    "teasing": [0.23, 0, 0, 0, 0, 0, 0.14, 0],
+}
+
+
 def render(model, request):
     import numpy as np
     import soundfile as sf
@@ -88,7 +99,9 @@ def render(model, request):
         model.cache_spk_audio_prompt = model.cache_emo_audio_prompt = None
         model._galatea_reference = signature
     with torch.inference_mode():
-        rate, samples = model.infer(spk_audio_prompt=str(ref), text=text, lang=lang, output_path=None)
+        rate, samples = model.infer(spk_audio_prompt=str(ref), text=text, lang=lang, output_path=None,
+                                    duration_factor=1.0 / request.get("speed", 1.0),
+                                    emo_vector=STYLE_EMOTIONS.get(request.get("style")))
     pcm = np.asarray(samples)
     if (rate != 22050 or pcm.dtype != np.int16 or pcm.ndim not in (1, 2)
             or pcm.ndim == 2 and pcm.shape[1] != 1 or not 0 < pcm.size <= rate * 30 or not pcm.any()):

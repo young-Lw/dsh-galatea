@@ -2,6 +2,8 @@
   const get = id => document.getElementById(id);
   const engine = get('voice-engine'), reference = get('voice-reference');
   const language = get('voice-language'), text = get('voice-text'), style = get('voice-style');
+  const speed = get('voice-preview-speed');
+  const styleChoices = new Map(), speedChoices = new Map();
   const makeDefault = get('voice-default'), refresh = get('voice-lab-refresh');
   const preview = get('voice-preview'), player = get('audio-preview'), feedback = get('voice-result');
   const languageNames = {auto:'自动（通常中文）', zh:'中文', ja:'日语', en:'英语'};
@@ -37,11 +39,29 @@
     engine.disabled = busy;
     reference.disabled = busy || !item;
     language.disabled = busy || !item;
-    style.disabled = busy || item?.id !== 'gpt-sovits';
+    style.disabled = busy || !item || (item.id === 'gpt-sovits' && reference.value !== 'profile');
+    speed.disabled = busy || !item;
     refresh.disabled = busy;
     const alreadySaved = state.sharedDefault && item?.id === state.chatEngine && reference.value === state.chatReference;
     makeDefault.disabled = busy || !item || !reference.value || alreadySaved;
     preview.disabled = busy || !item || !reference.value || !language.value || !text.value.trim();
+  }
+
+  function tuningFields() {
+    const item = selected();
+    const adjustable = item && (item.id !== 'gpt-sovits' || reference.value === 'profile');
+    get('voice-style-field').hidden = !adjustable;
+    get('voice-preview-speed-field').hidden = !item;
+    const note = get('voice-preview-style-hint');
+    note.hidden = !item;
+    note.textContent = ({
+      'gpt-sovits': adjustable ? '选择已配置的语气档。试听改动仅用于这一次。' : '已选固定参考音，可调整这次的语速。',
+      cosyvoice3:'可按参考音原样朗读，或试一种语气。实际表现受模型和台词影响。',
+      indextts25:'可按参考音原样朗读，或用引擎的情绪控制试一种语气。'
+    })[item?.id] ?? '';
+    style.value = styleChoices.get(item?.id) ?? (item?.id === 'gpt-sovits' ? 'warm' : 'reference');
+    speed.value = speedChoices.get(item?.id) ?? state.speeds?.[item?.id] ?? 1;
+    get('voice-preview-speed-value').textContent = Number(speed.value).toFixed(2)+'×';
   }
 
   function fields() {
@@ -52,7 +72,7 @@
     const supported = item ? ['auto', ...item.languages.filter(code => code !== 'auto' && Object.hasOwn(languageNames, code))] : [];
     const active = supported.includes(preferredLanguage) ? preferredLanguage : supported[0] ?? '';
     options(language, supported.map(code => ({id:code, label:languageNames[code]})), active, '暂无可用语言');
-    get('voice-style-field').hidden = item?.id !== 'gpt-sovits';
+    tuningFields();
     if (usingExample && active) text.value = examples[active];
     text.lang = active === 'auto' || !active ? '' : active;
     if (window.voiceLab) window.voiceLab.showReference?.();
@@ -67,10 +87,14 @@
     options(engine, state.engines, current?.id ?? '', '尚未接入试听引擎');
     const chat = state.engines.find(row => row.id === state.chatEngine);
     const chatRef = chat?.references.find(row => row.id === state.chatReference)?.label;
+    for(const group of document.querySelectorAll('[data-voice-chat-engine]'))
+      group.hidden=group.dataset.voiceChatEngine!==chat?.id;
+    get('voice-chat-settings-hint').hidden=!chat;
+    get('continuity-voice-settings').hidden=chat?.id!=='gpt-sovits';
     get('voice-default-state').textContent = chat
       ? ['QQ 聊天', chat.label, chatRef, chat.available ? '' : '暂不可用'].filter(Boolean).join(' · ')
       : '尚未接入聊天引擎';
-    const reasons = state.engines.filter(item => !item.available).map(item => item.label + ' · ' + (item.reason || '未配置'));
+    const reasons = available.length ? [] : ['在下方接入任意一种语音引擎后即可试听。'];
     const unavailable = get('voice-unavailable');
     unavailable.hidden = !reasons.length;
     unavailable.textContent = reasons.join('\n');
@@ -101,8 +125,14 @@
   });
   reference.addEventListener('change', () => {
     referenceChoices.set(engine.value, reference.value);
+    tuningFields();
     window.voiceLab.showReference?.();
     buttons();
+  });
+  style.addEventListener('change', () => styleChoices.set(engine.value, style.value));
+  speed.addEventListener('input', () => {
+    speedChoices.set(engine.value, Number(speed.value));
+    get('voice-preview-speed-value').textContent = Number(speed.value).toFixed(2)+'×';
   });
   language.addEventListener('change', () => {
     preferredLanguage = language.value;
@@ -136,8 +166,9 @@
     const item = selected();
     if (!item || preview.disabled) return;
     const input = {engine:item.id, language:language.value, reference:reference.value, text:text.value.trim()};
-    if (item.id === 'gpt-sovits') input.style = style.value;
-    const caption = [item.label, languageNames[input.language], reference.selectedOptions[0].textContent].join(' · ');
+    input.speed = Number(speed.value);
+    if (!style.disabled) input.style = style.value;
+    const caption = [item.label, languageNames[input.language], reference.selectedOptions[0].textContent, input.speed.toFixed(2)+'×'].join(' · ');
     busy = true;
     buttons();
     preview.setAttribute('aria-busy', 'true');

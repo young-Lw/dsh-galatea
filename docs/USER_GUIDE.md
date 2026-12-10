@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.59**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.60**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -17,8 +17,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.59
-Set-Location .\Galatea-1.70.59
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.60
+Set-Location .\Galatea-1.70.60
 ```
 
 ## 2. 初始化自己的角色
@@ -186,6 +186,12 @@ python .\scripts\package-windows-preview.py --source . --output ..\Galatea-rebui
 在「声音实验室 → 语音偏好」点「启动语音」。CosyVoice 3 和 IndexTTS 2.5 会由 DSH 使用已保存的参考音实际合成一条本机短句，成功后显示语音就绪。空闲释放后显示「随聊天唤醒」，下次合成会自动加载。语音识别单独显示状态。使用 GPT-SoVITS 时，启动按钮仍使用你配置的本机服务。
 
 CosyVoice 3 的「计算设备」可以选自动、CPU 或 CUDA。自动档加载时检查可用显存和 GPU 负载。显存充足且 GPU 较空闲时用 CUDA，GPU 忙或显存不足时用 CPU。CPU 合成仍需要系统内存和分页文件。CPU 使用一段时间后会在两句之间重新检查，CUDA 合成失败也可尝试用 CPU 完成本次语音。控制台的合成状态会显示本次正在使用的设备。
+
+## 调整试听与聊天语气
+
+声音实验室支持 GPT-SoVITS、CosyVoice 3 和 IndexTTS 2.5，接入其中一种即可。每种引擎的基础聊天语速单独保存。试听区可以只调整本次试听的速度和可用语气。
+
+CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。IndexTTS 2.5 采用引擎自己的时长和情绪控制。选择固定语气或「按对话语境」后，点「保存设置」应用到默认聊天引擎。语气效果会随台词、语言和模型而变。GPT-SoVITS 的语气档选项取决于部署配置和参考音。
 
 ## 让 CosyVoice 3 更快开口
 
