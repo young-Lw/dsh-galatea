@@ -51,7 +51,28 @@ export function automaticHistoryRow(row,boundary){
   if(Number.isSafeInteger(row?.seq))return row.seq>boundary.seq;
   return Number.isFinite(row?.at) && row.at>boundary.at;
 }
-export function prepareContext(store,key,{source,sources,query='',checkpoint,maxChars,continuity,speechHabits,cultureUnderstanding=false,selectCulture,eventSources=[],curiosity=[],selectPerspective,selectExpression,includeSelfMaterials=!selectPerspective,includeEpisodes=true,boundary=store.contextBoundary?.(key),timeZone='Asia/Hong_Kong',keepHistory=()=>true}={}){
+// A short status question can inherit an immediately preceding, answered question.
+// Walk journal order, including unavailable rows as barriers. Only re-read live evidence.
+export function forumFollowup(query,source,recent,admitted,readAnswer,botQQ){
+  if(source?.quote||source?.replyToMessageId||!admitted(source)||
+    !/^(?:那|那么|所以|那就)?(?:现在|目前|后来|然后)(?:呢|怎么样了?|如何了?|怎样了?)?[啊呀嘛吗？?！!。\s]*$/u.test(query.trim()))return null;
+  const now=source.receivedAt??source.at;
+  let turns=0,replies=[];
+  for(const row of recent.filter(e=>e.seq<source.seq).reverse()){
+    const age=now-(row.receivedAt??row.at);
+    if(!(age>=0&&age<=180000)||!admitted(row)||row.channel!=='qq'||row.private||row.confidential||isForwarded(row))break;
+    if(row.direction==='out'&&row.qq===botQQ){replies.push(row);continue;}
+    if(row.direction!=='in'||row.qq!==source.qq||!row.messageId||!replies.length||
+      !replies.every(r=>String(r.replyToMessageId)===String(row.messageId)))break;
+    const record=readAnswer(directText(row));
+    if(record)return turns===0?{record,hint:'这句续问承接刚回答的原问题。按本轮仍可核对的依据更新回答。'}
+      :{hint:'中间已经聊了另一件事，这句没有点明指哪件。先简短问清对方指什么。'};
+    if(++turns>=2)break;
+    replies=[];
+  }
+  return null;
+}
+export function prepareContext(store,key,{source,sources,query='',checkpoint,maxChars,continuity,speechHabits,cultureUnderstanding=false,selectCulture,eventSources=[],curiosity=[],readForumFollowup,selectPerspective,selectExpression,includeSelfMaterials=!selectPerspective,includeEpisodes=true,boundary=store.contextBoundary?.(key),timeZone='Asia/Hong_Kong',keepHistory=()=>true}={}){
   maxChars??=key.startsWith('group:')?4800:3600;
   const recent=store.recent(key,200);
   const revoked=unavailableQQSources(store.root,store.botQQ,key,[...recent,...(sources??[]),source,...recent.map(e=>e.quote),...(sources??[]).map(e=>e.quote),source?.quote,...eventSources]);
@@ -124,7 +145,12 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   const visible={scope:key,self:store.botQQ,current:source?{id:source.id,qq:source.qq,nickname:source.nickname,...(mentioned.size?{mentionsByMessage:Object.fromEntries(mentioned)}:{}),...(currentSources.length>1?{ids:[...currentIds],...(targets.length?{replyToByMessage:Object.fromEntries(currentSources.filter(e=>targetFor(e)).map(e=>[e.id,targetFor(e).id]))}:{})}:{}),...(target?{replyTo:target.id}:{})}:null,
     ...(refresh?memory:{memoryUnchanged:true,...(memory.corrections?.length?{corrections:memory.corrections}:{}),...(memory.correctionStatus?{correctionStatus:memory.correctionStatus}:{})}),
     quoted:quoted.map(t=>makeRow(t,rows.length)),...(oldExplicit.length?{用户本轮所引旧原话:oldExplicit}:{}),recent:rows.map(makeRow),...(continuity?.enabled()!==false&&continuity?{social:continuity.view(key,source?.qq,{...topicOptions,includeSelfMaterials,materialQuery,agreements:ordinaryReply,onUnselected:field=>notSelected.add(field)})}:{}),...(sharedExperiences.length?{sharedExperiences}:{}),...(relationshipImpressions.length?{relationshipImpressions}:{})};
-  if(ordinaryReply&&curiosity.length)visible.curiosity=curiosity.slice(0,1);
+  const followup=ordinaryReply&&readForumFollowup&&key.startsWith('private:')&&currentSources.length===1
+    ?forumFollowup(directQuery,source,recent,e=>automatic(e)&&!store.corrections?.unavailable&&!store.corrections?.history?.(key,e),readForumFollowup,store.botQQ):null;
+  if(followup){
+    visible.followup=followup.hint;
+    if(followup.record)visible.curiosity=[followup.record];
+  }else if(ordinaryReply&&curiosity.length)visible.curiosity=curiosity.slice(0,1);
   if(groupCulture.length)visible.groupCulture=groupCulture;
   const selection={query:directQuery,cutoff,turnId:source?.id,understanding:cultureUnderstanding,purposeMenu:true};
   const words=ordinaryReply&&speechHabits?speechHabits.select(key,selection):[];
@@ -185,7 +211,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     else if(visible.groupCulture?.length>1)visible.groupCulture.pop();
     else if(visible.recent.length>6)dropBridgeRow();
     else if(visible.groupCulture)delete visible.groupCulture;
-    else if(visible.curiosity)delete visible.curiosity;
+    else if(visible.curiosity&&!followup?.record)delete visible.curiosity;
     else if(visible.relationshipImpressions)delete visible.relationshipImpressions;
     else if(visible.state?.length>100)visible.state=visible.state.slice(0,100);
     else if(visible.facts?.length)visible.facts.pop();

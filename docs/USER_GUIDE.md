@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.60**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.61**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -17,8 +17,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.60
-Set-Location .\Galatea-1.70.60
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.61
+Set-Location .\Galatea-1.70.61
 ```
 
 ## 2. 初始化自己的角色
@@ -199,7 +199,7 @@ CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。In
 
 ## 查看好奇问题和它的出处
 
-进入「兴趣与好奇」，选择「自主兴趣」或特定会话，点一条问题看她已有的答案、线索和仍待核对的内容。论坛依据会列出对应原文节选，公开视频依据会标明素材和已保存的时间位置。打开详情时会重新核对本机保存的来源，外部网页的最新变化仍以下次读取为准。点「返回问题」回到原来的列表位置。
+进入「兴趣与好奇」，选择「自主兴趣」或特定会话，点一条问题看她已有的答案、线索和仍待核对的内容。论坛依据会列出对应原文节选，公开视频依据会标明素材和已保存的时间位置。打开详情时会重新核对本机保存的来源，外部网页的最新变化仍以下次读取为准。点「返回问题」回到原来的列表位置。 私聊里刚问过她读到的问题，可以直接追问“那现在呢”。她会核对目前保存的依据；中间聊过另一件事时，她会先确认你指哪件。
 
 ## 查看视频小窗的观看记录
 

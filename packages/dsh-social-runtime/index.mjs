@@ -1193,10 +1193,13 @@ export class SocialRuntime {
       const actionHint=recallHint||(qqActions?this.bridge.pokeHint?.(key,sourcesForActions):'')||'';
       const ownView=ordinary&&this.cfg.controls?.chatPerspectiveEnabled===true;
       const curiosityProposal=ordinary&&!job.timing?.urgent?this.conversationCuriosity?.prepare(key,{sources:job.sources??[job.source],relationship,boundary}):null;
-      const forumAnswer=ordinary&&qqActions&&this.selfMemory?.forumAnswerForChat?.(job.text,this.video?.data);
-      const shareForum=forumAnswer&&![forumAnswer.question,forumAnswer.answer,forumAnswer.lead].filter(Boolean)
-        .some(value=>this.store.corrections.blocked(key,value,[job.source.qq]));
-      const curiosity=shareForum?[forumAnswer]:ownView||job.proactive||job.internalVideo?[]:this.selfMemory?.relevantCuriosity(key,job.text,this.video?.data)??[];
+      const readForumAnswer=query=>{
+        const record=this.selfMemory?.forumAnswerForChat?.(query,this.video?.data);
+        return record&&![record.question,record.answer,record.lead].filter(Boolean)
+          .some(value=>this.store.corrections.blocked(key,value,[job.source.qq]))?record:null;
+      };
+      const forumAnswer=qqActions&&readForumAnswer(job.text);
+      const curiosity=forumAnswer?[forumAnswer]:ownView||job.proactive||job.internalVideo?[]:this.selfMemory?.relevantCuriosity(key,job.text,this.video?.data)??[];
       const keepHistory=row=>!activity?.dialogueSources.has(row.id)&&keepBrowserShareHistoryRow(key,owner,row);
       const mode=cultureExpressionMode(this.cfg.controls);
       const cultureUnderstanding=mode!=='off'&&continuityOn(this.cfg.controls,'topicMemoryEnabled')&&
@@ -1212,7 +1215,7 @@ export class SocialRuntime {
         const stops=stoppedCultureTerms(this.store,key);
         return stops&&!stops.some(term=>mentionsCultureTerm(candidate.term,term))?candidate:null;
       }:undefined;
-      const assembled=prepareContext(this.store,key,{boundary,curiosity,cultureUnderstanding,selectCulture,includeSelfMaterials:!ownView,selectExpression:ordinary&&(ownView||curiosityProposal||selectCulture)?options=>selectChatExpression(this,key,job,options,{ownView,proposal:curiosityProposal}):undefined,speechHabits:speechLearning?this.speechHabits:undefined,source:job.internalVideo?{...job.source,seq:this.store.recent(key,1)[0]?.seq??job.source.seq}:job.source,sources:job.packets?job.sources:undefined,query:job.text,checkpoint:activity?undefined:checkpoint,continuity:this.continuity,eventSources:eventBinding?.sources??(curiosityBinding?[curiosityBinding.source]:[]),includeEpisodes:!job.proactive&&!job.internalVideo,maxChars:(key.startsWith('group:')?4800:3600)-(curiosityBinding?220:0)-(activity?.historyChars??0)-actionHint.length,timeZone:this.life.profile.timeZone,keepHistory});
+      const assembled=prepareContext(this.store,key,{boundary,curiosity,readForumFollowup:qqActions&&!forumAnswer?readForumAnswer:null,cultureUnderstanding,selectCulture,includeSelfMaterials:!ownView,selectExpression:ordinary&&(ownView||curiosityProposal||selectCulture)?options=>selectChatExpression(this,key,job,options,{ownView,proposal:curiosityProposal}):undefined,speechHabits:speechLearning?this.speechHabits:undefined,source:job.internalVideo?{...job.source,seq:this.store.recent(key,1)[0]?.seq??job.source.seq}:job.source,sources:job.packets?job.sources:undefined,query:job.text,checkpoint:activity?undefined:checkpoint,continuity:this.continuity,eventSources:eventBinding?.sources??(curiosityBinding?[curiosityBinding.source]:[]),includeEpisodes:!job.proactive&&!job.internalVideo,maxChars:(key.startsWith('group:')?4800:3600)-(curiosityBinding?220:0)-(activity?.historyChars??0)-actionHint.length,timeZone:this.life.profile.timeZone,keepHistory});
       const contextText=assembled.value+assembled.wordingHint+(assembled.perspective?.hint??'')+(assembled.expression?.curiosityHint??'')+actionHint;
       const intentContext=job.proactive?prepareIntent(this,key,{boundary,visible:assembled.visible,eventBinding,curiosityBinding,slot,focus:job.socialFocus,mode:job.proactiveOrigin==='chatter'?'chatter':'scheduled'}):null;
       if(intentContext&&!intentContext.eligible){this.settleOpportunity(job.chat,slot,'no-grounded-opening');this.status({lastProactiveDecision:'no-grounded-opening'});this.pump(key);return;}
