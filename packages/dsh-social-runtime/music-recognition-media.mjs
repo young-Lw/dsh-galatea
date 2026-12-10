@@ -29,11 +29,11 @@ function allowedMediaUrl(raw) {
   return /^(?:multimedia\.nt\.qq\.com(?:\.cn)?|(?:[a-z0-9-]+\.)*(?:ftn\.qq\.com|qpic\.cn|gtimg\.cn))$/i.test(host);
 }
 
-export async function downloadQQMedia(url, signal, fetcher, maxBytes = MAX_INPUT) {
+export async function downloadQQMedia(url, signal, fetcher, maxBytes = MAX_INPUT, allowUrl = allowedMediaUrl) {
   // Use only the QQ media host from this exact segment or its OneBot lookup.
   // Reject each off-host redirect before connecting. Never send account headers.
   for (let hops = 0; hops < 3; hops++) {
-    if (!allowedMediaUrl(url)) throw fail('MUSIC_MEDIA_SOURCE_REJECTED');
+    if (!allowUrl(url)) throw fail('MUSIC_MEDIA_SOURCE_REJECTED');
     signal.throwIfAborted();
     const response = await fetcher(url, {signal, redirect:'manual', credentials:'omit'});
     if (response.status >= 300 && response.status < 400) {
