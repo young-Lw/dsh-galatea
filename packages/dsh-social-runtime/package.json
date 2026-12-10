@@ -1,9 +1,10 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.62",
+  "version": "1.70.63",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
+    "account-links.mjs",
     "acp-session.mjs",
     "active-social-focus.mjs",
     "activity-tool-sources.mjs",
