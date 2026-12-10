@@ -7,6 +7,7 @@ import {directText,isForwarded} from './inbound-content.mjs';
 import {selectGroupCulture,conversationReadings} from './group-culture.mjs';
 import {mentionsCultureTerm} from './culture-readings.mjs';
 import {unavailableQQSources} from './user-collections.mjs';
+import {groupAcquaintance} from './group-acquaintance.mjs';
 export function learningContextFields(v){const out=[];for(const[field,key]of Object.entries({focus:'topics',concern:'concerns',habit:'habits',feeling:'feelings',opinion:'opinions',experience:'experiences',patterns:'recentExpression'})){const val=v?.[key];if(Array.isArray(val)?val.length:val&&Object.values(val).some(x=>x!==undefined&&x!==null))out.push(field);}if(v?.topics?.some(t=>t.discussion?.length))out.push('discussion');if(v?.recentDelivery?.length&&!out.includes('patterns'))out.push('patterns');return out;}
 const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0,20);
 // The end often contains the actual correction, attribution or question.
@@ -151,6 +152,16 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     visible.followup=followup.hint;
     if(followup.record)visible.curiosity=[followup.record];
   }else if(ordinaryReply&&curiosity.length)visible.curiosity=curiosity.slice(0,1);
+  if(ordinaryReply&&key.startsWith('group:')){
+    const local=tail.find(e=>e.id===source.id&&e.qq===source.qq&&e.channel==='qq'&&e.direction==='in');
+    if(local&&automatic(local)&&!local.private&&!local.confidential&&!isForwarded(local)){
+      const quotedAuthor=byMessageId.get(local.replyToMessageId);
+      const subjects=local.mentions?.length?local.mentions:
+        quotedAuthor?.direction==='in'&&automatic(quotedAuthor)&&!isForwarded(quotedAuthor)&&!quotedAuthor.private&&!quotedAuthor.confidential?[quotedAuthor.qq]:[];
+      const evidence=groupAcquaintance(store,key,local,subjects,{allowed:automatic,cutoff:Math.min(...currentSources.map(e=>e.seq))});
+      if(evidence)visible.groupAcquaintance=evidence;
+    }
+  }
   if(groupCulture.length)visible.groupCulture=groupCulture;
   const selection={query:directQuery,cutoff,turnId:source?.id,understanding:cultureUnderstanding,purposeMenu:true};
   const words=ordinaryReply&&speechHabits?speechHabits.select(key,selection):[];

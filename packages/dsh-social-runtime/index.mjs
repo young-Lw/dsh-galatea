@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import{EXPRESSION_PROTOCOL,deliveryAdvice,stripExpression,expressionAdvice,expressionMode,deliveryState,beforeTransport,afterTransport,canTextFallback,sendVoice,finishExpression,speechLanguage}from'./expression-delivery.mjs';
 import { SocialStore, safePath, inside, atomicJson, stripMemoryBlocks } from './store.mjs';
 import { conversationRoot } from './conversation-paths.mjs';
+import {simpleAcquaintanceReply} from './group-acquaintance.mjs';
 import { manualRoute,runManualHandoff,resumeHandoff,globalTurnRoute,recordGlobalNativeReceipt,recordGlobalNativeQuota } from './manual-handoff.mjs';
 import { generateBrowserShareReply as generateTextReply } from './browser-share-reply.mjs';
 import { POLICY, MEMORY_PROTOCOL, LIFE_PROTOCOL, SHARED_PROTOCOL } from './prompts.mjs';
@@ -1261,6 +1262,11 @@ export class SocialRuntime {
       this.collections?.beginTurn(key, pending);
       beginFrameTurn(this,key,pending);
       beginMusicTurn(this,key,pending);
+      const acquaintanceReply=qqActions&&!job.soft&&sourcesForActions.length===1&&simpleAcquaintanceReply(this.store,key,job.source,assembled.visible.groupAcquaintance);
+      if(acquaintanceReply){
+        job.chat.buffer=[acquaintanceReply];
+        void this.finishTurn(job.chat,{data:{reason:{kind:'done'}}});return;
+      }
       const {botAliases,frozenReply,lifeAliases}=this.identity;
       if(!job.proactive&&job.source&&(!job.packets||job.packets.length===1)&&asksBond(directText(job.source),botAliases)) {
         const text = bondReply(relationship?.total??0,frozenReply);

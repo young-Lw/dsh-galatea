@@ -7,6 +7,7 @@ import {acpConnection,antigravityQuotaPool,quotaMatchesModel} from './acp-sessio
 import {directText,isForwarded} from './inbound-content.mjs';
 import {qqVoiceChoice} from './voice-followup.mjs';
 import {chatVoiceEnabled} from './voice-lab.mjs';
+import {asksAcquaintance} from './group-acquaintance.mjs';
 import {automaticHistoryRow} from './context.mjs';
 import {isPlannerChatRequest} from './reminder-tool.mjs';
 import {retainQQInputs} from './qq-recall-actions.mjs';
@@ -162,7 +163,7 @@ export function globalTurnRoute(rt,job){
   fs.mkdirSync(dir,{recursive:true});
   const route=boundSelection(rt,cfg,dir);
   if(route.paused)return {skip:true};
-  if(route.active==='dsh')return {...cfg,native:true};
+  if(route.active==='dsh'||match[1]==='group'&&job.sources.some(s=>asksAcquaintance(directText(s))))return {...cfg,native:true};
   return cfg;
 }
 function currentPolicy(rt,cfg){
