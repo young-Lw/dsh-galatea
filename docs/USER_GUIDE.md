@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.62**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.63**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -8,6 +8,8 @@
 角色版向导平时待在侧栏，点她就能问路。例如问「怎么调整所有聊天的静默时段」，点「带我去全局设置」会直接选中时段输入框。保存后可以接着编辑，点角色旁的「查看步骤」可重看本次说明。
 
 在群里问角色是否认识某人，可以 @ 那位成员。她会查本群里这位成员发过的消息，以及自己直接回复那条消息的送达记录。只输入同名昵称时，可以再 @ 一次来区分。
+
+**想让角色认出你的小号？** 从控制台「QQ 身份」中设置的主号私聊发「关联小号 你的数字QQ号」，再用那个小号在 24 小时内私聊发「确认小号关联」。两个号都需要有私聊资格。双方可分别发「查看小号关联」。确认后，角色在小号私聊里知道两个号是同一人使用，私聊内容、画像和管理权限仍各自独立。小号可以发「拒绝小号关联」或「解除小号关联」，主号解除时在指令末尾加上小号的 QQ 号。
 
 ## 1. 校验安装包
 
@@ -19,8 +21,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.62
-Set-Location .\Galatea-1.70.62
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.63
+Set-Location .\Galatea-1.70.63
 ```
 
 ## 2. 初始化自己的角色

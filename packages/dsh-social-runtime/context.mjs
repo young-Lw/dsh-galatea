@@ -73,7 +73,7 @@ export function forumFollowup(query,source,recent,admitted,readAnswer,botQQ){
   }
   return null;
 }
-export function prepareContext(store,key,{source,sources,query='',checkpoint,maxChars,continuity,speechHabits,cultureUnderstanding=false,selectCulture,eventSources=[],curiosity=[],readForumFollowup,selectPerspective,selectExpression,includeSelfMaterials=!selectPerspective,includeEpisodes=true,boundary=store.contextBoundary?.(key),timeZone='Asia/Hong_Kong',keepHistory=()=>true}={}){
+export function prepareContext(store,key,{source,sources,query='',checkpoint,maxChars,continuity,speechHabits,cultureUnderstanding=false,selectCulture,eventSources=[],curiosity=[],linkedAccount,readForumFollowup,selectPerspective,selectExpression,includeSelfMaterials=!selectPerspective,includeEpisodes=true,boundary=store.contextBoundary?.(key),timeZone='Asia/Hong_Kong',keepHistory=()=>true}={}){
   maxChars??=key.startsWith('group:')?4800:3600;
   const recent=store.recent(key,200);
   const revoked=unavailableQQSources(store.root,store.botQQ,key,[...recent,...(sources??[]),source,...recent.map(e=>e.quote),...(sources??[]).map(e=>e.quote),source?.quote,...eventSources]);
@@ -152,6 +152,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     visible.followup=followup.hint;
     if(followup.record)visible.curiosity=[followup.record];
   }else if(ordinaryReply&&curiosity.length)visible.curiosity=curiosity.slice(0,1);
+  if(ordinaryReply&&key==='private:'+source.qq&&linkedAccount)visible.linkedAccount=linkedAccount;
   if(ordinaryReply&&key.startsWith('group:')){
     const local=tail.find(e=>e.id===source.id&&e.qq===source.qq&&e.channel==='qq'&&e.direction==='in');
     if(local&&automatic(local)&&!local.private&&!local.confidential&&!isForwarded(local)){

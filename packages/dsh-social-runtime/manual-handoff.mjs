@@ -7,6 +7,7 @@ import {acpConnection,antigravityQuotaPool,quotaMatchesModel} from './acp-sessio
 import {directText,isForwarded} from './inbound-content.mjs';
 import {qqVoiceChoice} from './voice-followup.mjs';
 import {chatVoiceEnabled} from './voice-lab.mjs';
+import {linkedSpeaker} from './account-links.mjs';
 import {asksAcquaintance} from './group-acquaintance.mjs';
 import {automaticHistoryRow} from './context.mjs';
 import {isPlannerChatRequest} from './reminder-tool.mjs';
@@ -308,7 +309,7 @@ export async function runManualHandoff(rt,job,cfg,{dsh,hydrogen=hydrogenReply}){
     const context=cfg.taskId?sharedPlannerContext(rt,cfg,letters.join('\n')):null;
     const instructions=cfg.global?(key.startsWith('group:')?'在当前 QQ 群里回复本条消息。未点名的续聊若不需参与只答 __SKIP__。':'在当前 QQ 私聊里回复本条消息。')+
       '仅能用文字聊天。没有任何工具执行结果，不声称已修改日程、发出通知或完成联网操作。直接给出回复正文。':note;
-    const prompt=instructions+'\n'+JSON.stringify({...context?.material,最近已送达:lines,本次来信:letters});
+    const prompt=instructions+'\n'+JSON.stringify({...context?.material,linkedAccount:linkedSpeaker(rt,key),最近已送达:lines,本次来信:letters});
     let route=boundSelection(rt,cfg,dir);
     entry.agent=route.active;
     if(route.paused){entry.status='quota-reserve';return;}

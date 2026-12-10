@@ -1,5 +1,6 @@
 // Adapted from dsh-napcat 0.3.32, Copyright (c) 2026 dsh-napcat contributors.
 // MIT license retained in ONEBOT_THIRD_PARTY.md.
+import {handleAccountLink} from './account-links.mjs';
 import { modelSelection, socialCall } from './model-route.mjs';
 import { mkdir } from 'node:fs/promises';
 import { conversationPath } from './conversation-paths.mjs';
@@ -100,6 +101,8 @@ export class OneBotBridge {
             poke.messageId = messageId;
         }
         const msg = { ...event, message: segmentsOf(event.message) };
+        const accountLink = handleAccountLink(this,ref,msg);
+        if (accountLink) { await accountLink; return; }
         const musicRequest = asksToIdentifyMusic(this, msg.message, selfId);
         let rawText = toText(msg.message, selfId);
         rawText = await this.social.prepareInbound(ref, msg, rawText, {musicRequest});
