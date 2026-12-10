@@ -29,7 +29,7 @@ function allowedMediaUrl(raw) {
   return /^(?:multimedia\.nt\.qq\.com(?:\.cn)?|(?:[a-z0-9-]+\.)*(?:ftn\.qq\.com|qpic\.cn|gtimg\.cn))$/i.test(host);
 }
 
-async function downloadMedia(url, signal, fetcher) {
+export async function downloadQQMedia(url, signal, fetcher, maxBytes = MAX_INPUT) {
   // Use only the QQ media host from this exact segment or its OneBot lookup.
   // Reject each off-host redirect before connecting. Never send account headers.
   for (let hops = 0; hops < 3; hops++) {
@@ -47,7 +47,7 @@ async function downloadMedia(url, signal, fetcher) {
       await response.body?.cancel();
       throw fail('MUSIC_MEDIA_UNAVAILABLE');
     }
-    if (Number(response.headers.get('content-length')) > MAX_INPUT) {
+    if (Number(response.headers.get('content-length')) > maxBytes) {
       await response.body.cancel();
       throw fail('MUSIC_MEDIA_TOO_LARGE');
     }
@@ -56,7 +56,7 @@ async function downloadMedia(url, signal, fetcher) {
     for await (const chunk of response.body) {
       signal.throwIfAborted();
       total += chunk.length;
-      if (total > MAX_INPUT) throw fail('MUSIC_MEDIA_TOO_LARGE');
+      if (total > maxBytes) throw fail('MUSIC_MEDIA_TOO_LARGE');
       chunks.push(Buffer.from(chunk));
     }
     if (total === 0) throw fail('MUSIC_MEDIA_UNAVAILABLE');
@@ -111,7 +111,7 @@ export async function readBoundMusicBytes(bridge, segment, ref, signal = AbortSi
   }
   const url = result?.url || data.url;
   if (!url) throw fail('MUSIC_MEDIA_UNAVAILABLE');
-  return downloadMedia(url, signal, bridge.opts.fetcher ?? fetch);
+  return downloadQQMedia(url, signal, bridge.opts.fetcher ?? fetch);
 }
 
 function demuxer(bytes) {

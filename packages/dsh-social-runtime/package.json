@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.63",
+  "version": "1.70.64",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -120,6 +120,7 @@
     "psyche.mjs",
     "publication.mjs",
     "qq-avatars.mjs",
+    "qq-documents.mjs",
     "qq-recall-actions.mjs",
     "qq-recall-surface.mjs",
     "qzone-interaction.mjs",

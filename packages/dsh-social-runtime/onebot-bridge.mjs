@@ -12,6 +12,7 @@ import { rememberCollectionRequest, collectionRecall } from './collection-source
 import { isMusicRecognitionText } from './music-recognition-tool.mjs';
 import { classifyMusicSegment } from './music-recognition-media.mjs';
 import { QQRecallSurface } from './qq-recall-surface.mjs';
+import { QQDocuments } from './qq-documents.mjs';
 
 const POKE_WINDOW_MS = 60_000;
 const POKE_HINT = '\n[本轮 QQ 动作] 当前发言人刚用 QQ 的“戳一戳”戳了你。动作没有附言，结合这次发言决定要不要回应。';
@@ -30,6 +31,7 @@ export class OneBotBridge {
     proactiveStates = new Map(); pendingProactive = new Set(); mutedUntil = new Map();
     recentPokes = new Map();
     recallSurface = new QQRecallSurface(this);
+    documents = new QQDocuments(this);
     recentFaceIds = []; repliesSinceMeme = new Map(); selfQqCache = '';
     stopped = false;
     constructor(opts) {
@@ -71,6 +73,7 @@ export class OneBotBridge {
     }
     async handleBoundEventInner(event) {
         if (this.stopped || !this.opts.config.enabled || !this.social) return;
+        this.documents.groupUpload(event);
         if (event.post_type === 'notice' && event.notice_type === 'notify' && event.sub_type === 'poke') {
             this.rememberPoke(event);
             return;
@@ -103,6 +106,8 @@ export class OneBotBridge {
         const msg = { ...event, message: segmentsOf(event.message) };
         const accountLink = handleAccountLink(this,ref,msg);
         if (accountLink) { await accountLink; return; }
+        const document = this.documents.handle(ref, msg, selfId);
+        if (document) { await document; return; }
         const musicRequest = asksToIdentifyMusic(this, msg.message, selfId);
         let rawText = toText(msg.message, selfId);
         rawText = await this.social.prepareInbound(ref, msg, rawText, {musicRequest});
