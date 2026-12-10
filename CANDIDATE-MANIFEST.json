@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.64",
+  "packageVersion": "1.70.65",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0173080077c37d4a0669cecf7c7d1aaba89e99391dd8f0b20546e46f253ba179",
+      "sha256": "8d5b6c8adfd2a5b7149860889ff97b4f43ba3f720c2e3787cbd2513ee1b744ea",
       "bytes": 12208
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "aa7a3b0c04f779507a8defab560c7f9d4b0cf183f85bc722bbbfce37b8bfa74c",
+      "sha256": "136566cffe0f99158b9a67ed2027916a45f14c1743b2132ad15255347b5ecda7",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "62516b55b42f9f15d4e9ece158fb3124513c2182e72ee7bdafae40f0b6613f8a",
+      "sha256": "041d9246f0dc8980b6a828aa1140ed5b9ae9edb4b2e05963ebf0c0b8b66b92a2",
       "bytes": 162
     },
     {
@@ -636,7 +636,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "d1d065d509a78935312ccbc6a3b258fa8efd54ced098a8d58005eff1025e7417",
+      "sha256": "1b39d63245fd5d5577b704406ca16ac2de44cf162c8b280a14535d8c0b110a0a",
       "bytes": 12753
     },
     {
@@ -651,7 +651,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "eb9c30cb239b1a20e6678ef18003a03ed7dd811dce67b64b2c8f96d6678366b1",
+      "sha256": "d0de3364c9ca706b09fa71d95ac0bcfa2772499957f71e5fbe1f9bfbde06f206",
       "bytes": 28744
     },
     {
@@ -806,7 +806,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/acp-session.mjs",
-      "sha256": "c34f6f213639374c3faefc7ad21abd12d96580d9adbd28a81f550728ce6397d1",
+      "sha256": "971172b8c86c7a3cdadc3ec1835a187544fae3f777e33bfdfb2851a10d4a5c44",
       "bytes": 7539
     },
     {
@@ -1261,8 +1261,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/music-recognition-media.mjs",
-      "sha256": "0004153e50a0a71fb7ef42c281856a6f71e2a07bb68edfc6e2de5397ccbde071",
-      "bytes": 9368
+      "sha256": "f7a6d7ddeb714f529ffd7c430bc2ebbec546fa6a0c9feb9fa457e6a4caf6a6a8",
+      "bytes": 9389
     },
     {
       "path": "packages/dsh-social-runtime/music-recognition-tool.mjs",
@@ -1331,7 +1331,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "b88cccb365f56a99d288573de23f4b63446844cb964b7218bb5838d4ca61c808",
+      "sha256": "3df190894831cd670f0a2f33bdcb87e001a0a485dfaaa928168329e4468b01bc",
       "bytes": 5086
     },
     {
@@ -1381,8 +1381,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/qq-documents.mjs",
-      "sha256": "85fe5a4887e01f1de2da3651483f91e3fc80d3a231719576937599fe7175434b",
-      "bytes": 19046
+      "sha256": "bb8fad5719644f8bcdd5dd76b28fdfabc2e9825201166e21ab9a5efdc2332644",
+      "bytes": 19926
     },
     {
       "path": "packages/dsh-social-runtime/qq-recall-actions.mjs",
