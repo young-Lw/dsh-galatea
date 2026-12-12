@@ -1009,6 +1009,27 @@ export class SocialRuntime {
     }catch{return{blocks:[],parts:[],notes:['[本消息附件未能加载；按文字上下文理解，不猜图中内容]']};}
     finally{clearTimeout(timer);this.pendingInbound.delete(id);this.inboundControllers.delete(controller);}
   }
+  answerBondQuery(ref,source){
+    if(source.direction!=='in'||source.channel!=='qq'||source.media||source.voice||isForwarded(source)||
+      !asksBond(directText(source),this.identity.botAliases))return null;
+    return this.sendBondQuery(ref,source);
+  }
+  async sendBondQuery(ref,source){
+    if(this.closed||this.bridge.stopped||this.recallActions.withdrawn(ref.key,source)||
+      unavailableQQSources(this.store.root,this.store.botQQ,ref.key,[source]).size)return false;
+    const text=bondReply(this.store.global.relationship(source.qq).total,this.identity.frozenReply);
+    const message=[{type:'text',data:{text}}];
+    if(this.bridge.opts.config.replyAsQuote&&source.messageId)message.unshift({type:'reply',data:{id:source.messageId}});
+    // Keep the receipt separate from a model reply that may already be sending.
+    const delivery={ref,recentReplyIds:[]};
+    const ok=await this.sendStandaloneSegments(delivery,message,source);
+    if(ok&&delivery.socialLastSentMessageId){
+      const id=delivery.socialLastSentMessageId,chat=this.bridge.chats.get(ref.key);
+      if(chat)chat.recentReplyIds=[...chat.recentReplyIds,id].slice(-30);
+      this.store.sent(ref.key,message,{message_id:id},{replyToMessageId:source.messageId});
+    }
+    return ok;
+  }
   replyPlan(key,event,enabled){const emotion=readEmotion(this,key);return{...responsePlan({seed:this.life.data.seed,event,life:this.life.snapshot(),mood:emotion.valence,emotion,priorCue:emotion.enabled?'':this.psyche.cueFor(event?.qq),enabled}),emotion};}
   turnEmotion(key,captured){return captured?.enabled&&continuityOn(this.cfg.controls,'emotionUnifiedEnabled')&&continuityOn(this.cfg.controls,'feelingMemoryEnabled')?captured:readEmotion(this,key);}
   enqueueTurn(chat,source,text,blocks,parts,soft,browserActivity=null){
@@ -1712,6 +1733,7 @@ export function installBridge(bridge, cfg = settings()) {
     chat.socialMemeTrace=rt.memeLibrary?.trace(chat.ref.key,file);try{return await oldImage(chat,file,allowed);}finally{chat.socialMemeTrace=null;}
   };
   const oldSend = bridge.sendSegments.bind(bridge);
+  rt.sendStandaloneSegments = oldSend;
   const paceReply=createReplyPacer();
   const submitSegments = async (chat, segments, current, song, stillCurrent, voiceTiming) => {
     if (!stillCurrent()) return false;

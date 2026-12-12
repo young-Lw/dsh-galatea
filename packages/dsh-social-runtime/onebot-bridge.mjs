@@ -124,6 +124,8 @@ export class OneBotBridge {
                 return;
             }
         }
+        const bondQuery = this.social.answerBondQuery?.(ref, captured);
+        if (bondQuery) return bondQuery;
         rememberCollectionRequest(this, ref, msg, captured);
         const chat = await this.ensureChat(ref);
         const media = await this.resolveInboundMedia(msg, chat, {musicRequest});
@@ -685,9 +687,9 @@ export class OneBotBridge {
         return { segments: trimParts(segments), images };
     }
     noteReplyMemeState(key, hadMeme) { this.repliesSinceMeme.set(key, hadMeme ? 0 : (this.repliesSinceMeme.get(key) ?? 0) + 1); }
-    async sendSegments(chat, message) {
+    async sendSegments(chat, message, sourceOverride) {
         if (this.stopped || !this.opts.config.enabled || !this.social || !validChatRef(chat.ref)) return false;
-        const source=this.social.active?.get(chat.ref.key)?.source;
+        const source=sourceOverride??this.social.active?.get(chat.ref.key)?.source;
         if (source?.direction==='in' && !allowAccess(this.opts.config,chat.ref,String(source.qq))) return false;
         if ((this.mutedUntil.get(chat.ref.key) ?? 0) > Date.now()) return false;
         if (this.opts.config.dryRun) return true;
