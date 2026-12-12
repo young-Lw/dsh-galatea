@@ -14,7 +14,7 @@ export function apply(ctx,raw={}) {
   ctx.effect(()=>{
     let stopWeixin,closing=false;
     const started=host.start().then(()=>{
-      if(!closing&&raw.enabled!==false&&!raw.dryRun&&!cfg.onebot?.dryRun)stopWeixin=startWeixin({ctx,cfg});
+      if(!closing&&raw.enabled!==false&&!raw.dryRun&&!cfg.onebot?.dryRun)stopWeixin=startWeixin({ctx,cfg,runtime:()=>host.bridge?.social});
     }).catch(()=>console.warn('[social-onebot] 连接入口启动失败，请查看本机控制台。'));
     return async()=>{closing=true;await stopWeixin?.();const stopped=host.stop();await started;await stopped;};
   });

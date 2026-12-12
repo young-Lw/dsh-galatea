@@ -3,10 +3,11 @@ import crypto from'node:crypto';import{atomicJson}from'./store.mjs';import{conti
 const HOUR=3600000,DAY=24*HOUR,SCOPE=/^(private|group):[1-9]\d{4,14}$/,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hash=v=>crypto.createHash('sha256').update(v).digest('hex');
 export const settlementOn=c=>continuityOn(c,'emotionSettlementEnabled');
 const persist=(p,next)=>{try{atomicJson(p.file,next);p.data=next;return true;}catch{return false;}};
-function ledger(p){const d=p.data.socialSettlements;if(d===undefined)return{version:1,scopes:{}};if(d?.version!==1||!d.scopes||Array.isArray(d.scopes)||Object.keys(d.scopes).length>256||!Object.entries(d.scopes).every(([k,v])=>SCOPE.test(k)&&Number.isSafeInteger(v?.through)&&v.through>=0&&Number.isFinite(v.at)))return null;return structuredClone(d);}
+const settlementScope=key=>SCOPE.test(key)||/^weixin:[a-f0-9]{64}$/.test(key);
+function ledger(p){const d=p.data.socialSettlements;if(d===undefined)return{version:1,scopes:{}};if(d?.version!==1||!d.scopes||Array.isArray(d.scopes)||Object.keys(d.scopes).length>256||!Object.entries(d.scopes).every(([k,v])=>settlementScope(k)&&Number.isSafeInteger(v?.through)&&v.through>=0&&Number.isFinite(v.at)))return null;return structuredClone(d);}
 export function settleSocial(p,key,sources,effect,{now=p.now(),legacyThrough=0}={}){
  const deny=reason=>({accepted:false,reason,amount:0});
- if(!SCOPE.test(key)||!Array.isArray(sources)||!sources.length||sources.length>16||!effect||!Number.isFinite(effect.mood)||Math.abs(effect.mood)>.08||!Number.isFinite(effect.confidence)||effect.confidence<.7||effect.confidence>1||!Array.isArray(effect.evidence)||new Set(effect.evidence).size!==effect.evidence.length)return deny('invalid');
+ if(!settlementScope(key)||!Array.isArray(sources)||!sources.length||sources.length>16||!effect||!Number.isFinite(effect.mood)||Math.abs(effect.mood)>.08||!Number.isFinite(effect.confidence)||effect.confidence<.7||effect.confidence>1||!Array.isArray(effect.evidence)||new Set(effect.evidence).size!==effect.evidence.length)return deny('invalid');
  if(!Number.isSafeInteger(legacyThrough)||legacyThrough<0)return deny('invalid');
  const qq=sources.at(-1).qq,ids=new Set(sources.map(s=>s.id));if(ids.size!==sources.length||sources.some(s=>typeof s.id!=='string'||!s.id))return deny('source');
  if(!/^[1-9]\d{4,14}$/.test(qq??'')||!effect.evidence?.length||effect.evidence.some(id=>!ids.has(id))||sources.some(s=>s.qq!==qq||s.direction!=='in'||!Number.isSafeInteger(s.seq)||s.seq<=0||!Number.isFinite(s.receivedAt??s.at)||(s.receivedAt??s.at)>now+1000||now-(s.receivedAt??s.at)>15*60000))return deny('source');

@@ -11,6 +11,8 @@ import { SocialStore, safePath, inside, atomicJson, stripMemoryBlocks } from './
 import { conversationRoot } from './conversation-paths.mjs';
 import {linkedSpeaker} from './account-links.mjs';
 import {simpleAcquaintanceReply} from './group-acquaintance.mjs';
+import {captureWeixinProof} from './weixin-ilink.mjs';
+import {weixinRecallForQQ} from './weixin-companion.mjs';
 import { manualRoute,runManualHandoff,resumeHandoff,globalTurnRoute,recordGlobalNativeReceipt,recordGlobalNativeQuota } from './manual-handoff.mjs';
 import { generateBrowserShareReply as generateTextReply } from './browser-share-reply.mjs';
 import { POLICY, MEMORY_PROTOCOL, LIFE_PROTOCOL, SHARED_PROTOCOL } from './prompts.mjs';
@@ -558,7 +560,7 @@ export class SocialRuntime {
   routingText(msg,fallback){return this.inboundContent.routingText(msg,fallback);}
   capture(ref, msg, rawText) {
     if(this.closed)return false;
-    if (this.withdrawnQQInput(ref.key,msg)) return false;
+    if (this.withdrawnQQInput(ref.key,msg)||captureWeixinProof(this.cfg.adminRoot,ref,msg)) return false;
     const activity = this.inboundBrowserActivities.has(msg)
       ? this.inboundBrowserActivities.get(msg) : this.browserActivityAtArrival(ref, msg);
     this.inboundBrowserActivities.delete(msg);
@@ -1218,7 +1220,7 @@ export class SocialRuntime {
         return stops&&!stops.some(term=>mentionsCultureTerm(candidate.term,term))?candidate:null;
       }:undefined;
       const assembled=prepareContext(this.store,key,{boundary,curiosity,linkedAccount:qqActions?linkedSpeaker(this,key):undefined,readForumFollowup:qqActions&&!forumAnswer?readForumAnswer:null,cultureUnderstanding,selectCulture,includeSelfMaterials:!ownView,selectExpression:ordinary&&(ownView||curiosityProposal||selectCulture)?options=>selectChatExpression(this,key,job,options,{ownView,proposal:curiosityProposal}):undefined,speechHabits:speechLearning?this.speechHabits:undefined,source:job.internalVideo?{...job.source,seq:this.store.recent(key,1)[0]?.seq??job.source.seq}:job.source,sources:job.packets?job.sources:undefined,query:job.text,checkpoint:activity?undefined:checkpoint,continuity:this.continuity,eventSources:eventBinding?.sources??(curiosityBinding?[curiosityBinding.source]:[]),includeEpisodes:!job.proactive&&!job.internalVideo,maxChars:(key.startsWith('group:')?4800:3600)-(curiosityBinding?220:0)-(activity?.historyChars??0)-actionHint.length,timeZone:this.life.profile.timeZone,keepHistory});
-      const contextText=assembled.value+assembled.wordingHint+(assembled.perspective?.hint??'')+(assembled.expression?.curiosityHint??'')+actionHint;
+      const contextText=assembled.value+(qqActions?weixinRecallForQQ(this,key,job.source):'')+assembled.wordingHint+(assembled.perspective?.hint??'')+(assembled.expression?.curiosityHint??'')+actionHint;
       const intentContext=job.proactive?prepareIntent(this,key,{boundary,visible:assembled.visible,eventBinding,curiosityBinding,slot,focus:job.socialFocus,mode:job.proactiveOrigin==='chatter'?'chatter':'scheduled'}):null;
       if(intentContext&&!intentContext.eligible){this.settleOpportunity(job.chat,slot,'no-grounded-opening');this.status({lastProactiveDecision:'no-grounded-opening'});this.pump(key);return;}
       const evidence = new Set(this.store.recent(key,48).filter(e=>e.direction==='in'&&!assembled.withdrawnMessageIds.has(String(e.messageId))).map(e=>e.id));

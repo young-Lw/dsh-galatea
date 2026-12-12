@@ -1,14 +1,15 @@
+import {randomInt} from 'node:crypto';
 import fs from 'node:fs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import QRCode from './weixin-qr.mjs';
-import {initialOrigin,ilink,readLocal,saveBinding,scopeOf,tencentOrigin,wxFile} from '../packages/dsh-social-runtime/weixin-ilink.mjs';
+import {initialOrigin,ilink,readLocal,pairDigest,saveLocal,saveBinding,scopeOf,tencentOrigin,wxFile} from '../packages/dsh-social-runtime/weixin-ilink.mjs';
 
 export function createWeixinConsole(admin,request=ilink){
   const binding=()=>readLocal(wxFile(admin,'binding.json'));
-  let pending=null;
+  let pending=null,pair=null;
   function cancel(){
     pending?.controller.abort();
-    pending=null;
+    pending=null;pair=null;
   }
   function view(){
     const b=binding(),s=readLocal(wxFile(admin,'status.json'));
@@ -17,7 +18,8 @@ export function createWeixinConsole(admin,request=ilink){
       ['expired','error'].includes(s.phase)?s.phase:Date.now()-s.at>55000?'offline':s.phase;
     if(pending&&Date.now()>pending.until){pending.controller.abort();pending.state='expired';pending.matrix=null;}
     const display=same||(b&&s?.scope===scopeOf(b)&&s.card===b.card);
-    return {bound:!!b,enabled:!!b?.enabled,card:b?.card??'public',phase,
+    if(pair&&(pair.revision!==b?.revision||Date.now()>pair.until))pair=null;
+    return {revision:b?.revision,...(b?{linked:b.qq?'尾号 '+b.qq.slice(-4):''}:{}),...(pair?{challenge:pair.phrase}:{}),bound:!!b,enabled:!!b?.enabled,card:b?.card??'public',phase,
       ...(display?{received:s.received,accepted:s.accepted,result:s.result,model:s.model}:{}),
       ...(pending?{login:pending.state,matrix:pending.matrix}:{})};
   }
@@ -46,8 +48,26 @@ export function createWeixinConsole(admin,request=ilink){
       if(job===pending){job.state='expired';job.matrix=null;}
     }catch{if(job===pending){job.state='failed';job.matrix=null;}}
   }
-  async function command({action,card,pin}){
+  async function command({action,card,pin,qq,revision}){
     const b=binding();
+    if(['pair','confirmPair','unlink'].includes(action)){
+      if(!b||b.enabled||pending||revision!==b.revision)throw Error('INVALID_WEIXIN_ACTION');
+      if(action==='unlink'&&b.qq){
+        cancel();saveBinding(admin,{...b,qq:undefined});return view();
+      }
+      if(card!=='role'||b.qq||typeof qq!=='string'||!/^[1-9]\d{4,14}$/.test(qq))throw Error('INVALID_WEIXIN_PEER');
+      if(action==='pair'){
+        const now=Date.now();
+        pair={revision,qq,at:now,until:now+300000,phrase:'确认共享微信记忆 '+randomInt(10000000,100000000)};
+        saveLocal(wxFile(admin,'pair-proof.json'),{digest:pairDigest(revision,qq,pair.phrase),until:pair.until});
+        return view();
+      }
+      if(action!=='confirmPair'||pair?.revision!==revision||pair.qq!==qq||Date.now()>pair.until)throw Error('INVALID_WEIXIN_PEER');
+      const proof=readLocal(wxFile(admin,'pair-proof.json'));
+      if(!proof?.verified||proof.until!==pair.until||proof.digest!==pairDigest(revision,qq,pair.phrase))
+        return {...view(),proofPending:true};
+      cancel();saveBinding(admin,{...b,card:'role',qq});return view();
+    }
     if(action==='cancel'){cancel();return view();}
     if(action==='pin'&&['pin','wrong'].includes(pending?.state)&&/^\d{4,8}$/.test(pin)){
       pending.state='scanned';void watch(pending,String(pin));return view();
@@ -55,6 +75,7 @@ export function createWeixinConsole(admin,request=ilink){
     if(action==='pause'&&b){cancel();saveBinding(admin,{...b,enabled:false});}
     else if(action==='forget'&&b&&!b.enabled){cancel();fs.unlinkSync(wxFile(admin,'binding.json'));}
     else if(action==='resume'&&b&&!b.enabled&&['public','role'].includes(card)){
+      if(b.qq&&(card!=='role'||revision!==b.revision))throw Error('INVALID_WEIXIN_ACTION');
       cancel();saveBinding(admin,{...b,enabled:true,card});
     }else if(action==='scan'&&!b?.enabled&&['public','role'].includes(card)){
       cancel();
