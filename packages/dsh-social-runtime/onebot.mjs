@@ -3,6 +3,7 @@ import { installBridge } from './index.mjs';
 import { OneBotHost } from './onebot-host.mjs';
 import { OneBotBridge } from './onebot-bridge.mjs';
 import { OneBotConnection } from './onebot-transport.mjs';
+import { startWeixin } from './weixin-chat.mjs';
 
 export const name='dsh-social-onebot';
 export const inject=['tools','agents','workspaceRegistry','sessionPersistence','systemPrompt','agentDefaultModel','agentPresets','approval','sessionTitle','attachments','llm'];
@@ -11,7 +12,10 @@ export function apply(ctx,raw={}) {
   const host=new OneBotHost({ctx,cfg,raw,Bridge:OneBotBridge,Connection:OneBotConnection,install:installBridge,
     log:(level,message)=>{if(level==='warn')console.warn('[social-onebot] '+message);}});
   ctx.effect(()=>{
-    const started=host.start().catch(()=>console.warn('[social-onebot] 连接入口启动失败，请查看本机控制台。'));
-    return async()=>{const stopped=host.stop();await started;await stopped;};
+    let stopWeixin,closing=false;
+    const started=host.start().then(()=>{
+      if(!closing&&raw.enabled!==false&&!raw.dryRun&&!cfg.onebot?.dryRun)stopWeixin=startWeixin({ctx,cfg});
+    }).catch(()=>console.warn('[social-onebot] 连接入口启动失败，请查看本机控制台。'));
+    return async()=>{closing=true;await stopWeixin?.();const stopped=host.stop();await started;await stopped;};
   });
 }
