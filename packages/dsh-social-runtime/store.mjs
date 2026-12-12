@@ -164,7 +164,7 @@ export class SocialStore {
     const e = { id: 'm' + crypto.randomBytes(8).toString('hex'), seq: ++item.count, direction: 'in', channel: 'qq',
       at: Number.isFinite(sourceAt) && sourceAt > 0 ? sourceAt : Date.now(), receivedAt: Date.now(),
       qqSourceAt: qqPlatformTime(msg.time) ?? null,
-      qq, nickname, messageId, text: String(rawText), raw: msg,...(voice?{voice:true,voiceRecognized}:{} ),...(typeof directText==='string'?{directText}:{}),...(richContent?{richContent}:{}) };
+      qq, nickname, messageId, text: String(rawText), raw: msg,...(msg.private||msg.hidden||msg.confidential?{confidential:true}:{}),...(voice?{voice:true,voiceRecognized}:{} ),...(typeof directText==='string'?{directText}:{}),...(richContent?{richContent}:{}) };
     if(Array.isArray(msg.message)){const images=msg.message.filter(s=>s.type==='image'||s.type==='mface');if(images.length)e.media={images:images.length,stickers:images.filter(s=>s.type==='mface'||Number(s.data?.sub_type)===1).length};}
     const forwardedImages=richContent?.nodes?.reduce((n,row)=>n+(row.text.match(/\[图片\]/g)?.length??0),0)??0;if(forwardedImages)e.media={...e.media,images:(e.media?.images??0)+forwardedImages,forwardedImages};
     const parts=inboundSegments(msg.message);

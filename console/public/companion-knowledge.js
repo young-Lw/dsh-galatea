@@ -147,12 +147,12 @@
     }),
     card({
       id:'weixin-chat',question:'怎么连接微信私聊？',title:'用手机微信扫码聊天',page:'services',pageTitle:'服务与诊断',scope:'当前扫码的微信账号',
-      aliases:['微信怎么扫码','微信怎么连接','微信怎么收不到回复','在哪里暂停微信','怎么查看微信收发状态'],
-      searchTerms:['微信','微信扫码','微信私聊','iLink','微信连接','微信收发'],
+      aliases:['微信和QQ怎么共享记忆','微信和QQ好感度怎么算','微信怎么关联QQ','微信怎么扫码','微信怎么连接','微信怎么收不到回复','在哪里暂停微信','怎么查看微信收发状态'],
+      searchTerms:['微信','微信关联QQ','跨平台记忆','共享好感度','微信扫码','微信私聊','iLink','微信连接','微信收发'],
       controls:{wx:id('wx-title','微信私聊 · iLink')},landing:'wx',
       explanation:'在「服务与诊断」选微信使用的角色卡，点「扫码连接」，用你想和角色聊天的微信扫码确认。启动 DSH 后给机器人发一句文字。',
-      steps:['在{wx}选择公开体验卡或当前部署的角色卡。','扫码确认后看「最近收信」和「本次回复」。想换卡或换账号，先点「暂停微信」。'],
-      note:'只接扫码账号的一对一文字。使用 DSH 聊天模型，微信和 QQ 的前文分开。腾讯受理后还需在手机确认是否可见。',
+      steps:['在{wx}选择公开体验卡或当前部署的角色卡。','扫码确认后看「最近收信」和「本次回复」。想换卡或换账号，先点「暂停微信」。','想和 QQ 共用记忆和好感度，暂停后选当前部署的角色卡，填自己的 QQ 号。生成配对码，按提示私聊角色，确认关联后恢复连接。'],
+      note:'只接扫码账号的一对一文字。使用 DSH 聊天模型。原始记录分开，关联后互看私聊片段。公开体验卡不共享。腾讯受理后还需在手机确认是否可见。',
     }),
     card({
       id:'qq-documents',question:'怎么在 QQ 找群文件或批改附件？',title:'在原 QQ 会话找文件和批改',page:'services',pageTitle:'服务与诊断',scope:'当前允许聊天的 QQ 私聊或群聊',
@@ -682,5 +682,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:84, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:85, entries, settings, get, search, rank});
 })();

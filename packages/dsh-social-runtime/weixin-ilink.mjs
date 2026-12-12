@@ -24,7 +24,25 @@ export function saveBinding(admin,b) {
   if(!['public','role'].includes(b.card)||typeof b.enabled!=='boolean'||![b.token,b.bot,b.user].every(x=>typeof x==='string'&&x.trim()&&x.length<=4096))throw Error('ILINK_BINDING');
   ensureConnectionDirectory(admin,'weixin-private');
   saveLocal(wxFile(admin,'binding.json'),{bot:b.bot,user:b.user,token:b.token,origin:tencentOrigin(b.origin),
-    enabled:b.enabled,card:b.card,revision:randomUUID(),since:Date.now()});
+    enabled:b.enabled,card:b.card,...(b.card==='role'&&typeof b.qq==='string'&&/^[1-9]\d{4,14}$/.test(b.qq)?{qq:b.qq}:{}),revision:randomUUID(),since:Date.now()});
+}
+
+// A pairing command is local proof, never ordinary chat or model input.
+export const pairDigest=(revision,qq,phrase)=>createHash('sha256').update(JSON.stringify([revision,qq,phrase])).digest('hex');
+export function captureWeixinProof(admin,ref,msg){
+  const qq=String(msg?.user_id??'');
+  if(!admin||ref?.key!=='private:'+qq||!Array.isArray(msg.message)||!msg.message.length||!msg.message.every(s=>s.type==='text'))return false;
+  const phrase=msg.message.map(s=>s.data?.text).join('').trim();
+  if(!/^确认共享微信记忆 [0-9]{8}$/.test(phrase))return false;
+  try{
+    const b=readLocal(wxFile(admin,'binding.json'));
+    if(b&&!b.enabled){
+      const file=wxFile(admin,'pair-proof.json'),proof=readLocal(file);
+      if(proof&&proof.until>Date.now()&&proof.digest===pairDigest(b.revision,qq,phrase))
+        saveLocal(file,{...proof,verified:true});
+    }
+  }catch{/* never route a failed pairing code to the model */}
+  return true;
 }
 
 // The iLink protocol uses uint64 IDs. JSON.parse's source context retains the exact digits.
@@ -43,7 +61,7 @@ export async function ilink({origin=initialOrigin,token},endpoint,body,signal,ti
   const res=await fetch(tencentOrigin(origin)+'/ilink/bot/'+endpoint,{
     method:body===undefined?'GET':'POST',headers,redirect:'error',
     signal:signal?AbortSignal.any([signal,timer]):timer,
-    body:body===undefined?undefined:JSON.stringify(token?{...body,base_info:{channel_version:'2.4.10',bot_agent:'Galatea/1.70.66'}}:body)
+    body:body===undefined?undefined:JSON.stringify(token?{...body,base_info:{channel_version:'2.4.10',bot_agent:'Galatea/1.70.67'}}:body)
   });
   if(!res.ok)throw Error('ILINK_HTTP');
   const packet=parsePacket(await res.text());
