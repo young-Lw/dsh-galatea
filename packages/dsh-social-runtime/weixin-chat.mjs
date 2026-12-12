@@ -9,6 +9,8 @@ import {EFFECT_PROTOCOL,stripEffectBlocks,validateEffect} from './model-effects.
 import {STYLE_BASE} from './self-memory.mjs';
 import {publicHandoffCard} from './shared-planner.mjs';
 import {modelSelection} from './model-route.mjs';
+import {asksBond,bondReply} from './bond.mjs';
+import {loadIdentity} from './identity.mjs';
 import {loadControls} from './controls.mjs';
 import {generateBrowserShareReply} from './browser-share-reply.mjs';
 
@@ -46,7 +48,7 @@ export function ingest(db,b,batch){
 }
 export function statusOf(db,card){
   const last=db.prepare('SELECT received,state,updated,model FROM turns WHERE card=? ORDER BY rowid DESC LIMIT 1').get(card);
-  const sent=db.prepare("SELECT updated FROM turns WHERE card=? AND state='accepted' ORDER BY rowid DESC LIMIT 1").get(card);
+  const sent=db.prepare("SELECT updated FROM turns WHERE card=? AND state='accepted' ORDER BY updated DESC LIMIT 1").get(card);
   return {received:last?.received??null,result:last?.state??null,accepted:sent?.updated??null,model:last?.model??null};
 }
 function settlePending(db,b,settle){
@@ -56,12 +58,13 @@ function settlePending(db,b,settle){
     db.prepare('UPDATE turns SET effect=NULL WHERE id=?').run(row.id);
   }
 }
-export async function replyNext(db,b,{generate,request=ilink,current,signal,report=()=>{},settle}){
+export async function replyNext(db,b,{generate,request=ilink,current,signal,report=()=>{},settle,selection='all'}){
   if(!current())return false;
-  settlePending(db,b,settle);
-  const row=db.prepare("SELECT rowid AS seq,* FROM turns WHERE card=? AND state='queued' ORDER BY rowid LIMIT 1").get(thread(b));
+  if(selection!=='query')settlePending(db,b,settle);
+  const filter=selection==='query'?' AND bond_query(question)':selection==='chat'?' AND NOT bond_query(question)':'';
+  const row=db.prepare("SELECT rowid AS seq,* FROM turns WHERE card=? AND state='queued'"+filter+" ORDER BY rowid LIMIT 1").get(thread(b));
   if(!row||!current())return false;
-  const recent=db.prepare("SELECT received,question,answer FROM turns WHERE card=? AND state='accepted' ORDER BY rowid DESC LIMIT 12").all(thread(b)).reverse();
+  const recent=db.prepare("SELECT received,question,answer FROM turns WHERE card=? AND state='accepted' AND rowid<? ORDER BY rowid DESC LIMIT 12").all(thread(b),row.seq).reverse();
   let answer,model,effect=null;
   try{
     const output=await generate({binding:b,row,card:b.card,history:recent.map(({received,question,answer})=>({question,answer,...(linkedQQ(b)?{平台:'微信',时间:new Date(received).toISOString()}:{})})),question:row.question,signal});
@@ -94,15 +97,19 @@ export async function replyNext(db,b,{generate,request=ilink,current,signal,repo
 }
 export function weixinGenerator(ctx,cfg,generate=generateBrowserShareReply,runtime=()=>null){
   return async({card,history,question,signal,binding={card},row})=>{
+    const rt=card==='role'?companion({...cfg,controls:loadControls(cfg.adminRoot)??cfg.controls},runtime()):null;
+    const qq=linkedQQ(binding);
+    if(rt&&qq&&asksBond(question,rt.identity.botAliases)){
+      signal.throwIfAborted();
+      return {answer:bondReply(rt.store.global.relationship(qq).total,rt.identity.frozenReply),model:'本机关系记录'};
+    }
     const route=modelSelection({ctx,config:cfg.onebot??{}},{controls:loadControls(cfg.adminRoot)??cfg.controls});
     if(!route)throw Error('ILINK_MODEL');
     const role=card==='public'?publicHandoffCard:fs.readFileSync(safePath(cfg.root,'persona','ROLE_CARD.md'),'utf8');
     if(!role.trim()||role.length>16000||role.includes('ROLE_CARD_PENDING'))throw Error('ILINK_CARD');
     if(card==='role'){
-      const rt=companion({...cfg,controls:loadControls(cfg.adminRoot)??cfg.controls},runtime());
-      const {state,answer:direct}=await roleState(rt,binding,question,signal);
+      const {state}=await roleState(rt,binding,question,signal);
       signal.throwIfAborted();
-      if(direct)return {answer:direct,model:'本机关系记录'};
       const linked=linkedQQ(binding),src=linked&&sourceFor(binding,row);
       const token=linked&&rt.cfg.modelEffects?.enabled?randomUUID():null;
       const known=token&&linked===rt.identity.ownerQQ?rt.selfMemory.rank().filter(v=>question.includes(v.topic)).slice(0,2).map(({topic,kind})=>({topic,kind})):[];
@@ -137,7 +144,7 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
   async function loop(b,controller){
     const {signal}=controller;
     const current=()=>!signal.aborted&&read()?.revision===b.revision;
-    let db,phase='connecting',failures=0;
+    let db,phase='connecting',failures=0,chatWorker,chatError,chatWake=false;
     const report=()=>{
       if(!current())return;
       saveLocal(wxFile(admin,'status.json'),{revision:b.revision,scope:scopeOf(b),card:b.card,at:Date.now(),phase,...(db?statusOf(db,thread(b)):{})});
@@ -146,6 +153,20 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
     heartbeat.unref();
     try{
       db=openWeixin(admin,b);
+      const qq=linkedQQ(b);
+      const aliases=qq?loadIdentity(admin,cfg).botAliases:[];
+      db.function('bond_query',question=>Number(Boolean(qq)&&asksBond(question,runtime()?.identity?.botAliases??aliases)));
+      const options={generate,request,current,signal,report,settle};
+      const startChat=()=>{
+        if(chatWorker){chatWake=true;return;}
+        chatWake=false;
+        chatWorker=(async()=>{
+          while(current()&&await replyNext(db,b,{...options,selection:'chat'}))report();
+        })().catch(error=>{chatError=error;}).finally(()=>{
+          chatWorker=null;
+          if(chatWake&&!chatError&&current())startChat();
+        });
+      };
       report();
       while(current()){
         try{
@@ -153,8 +174,10 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
             await request(b,'msg/notifystart',{},signal,8000);
             phase='online';report();
           }
-          while(current()&&await replyNext(db,b,{generate,request,current,signal,report,settle}))report();
+          if(chatError){const error=chatError;chatError=null;throw error;}
+          while(current()&&await replyNext(db,b,{...options,selection:'query'}))report();
           if(!current())break;
+          startChat();
           const cursor=db.prepare('SELECT value FROM cursor').get()?.value??'';
           const batch=await request(b,'getupdates',{get_updates_buf:cursor},signal,42000);
           if(!current())break;
@@ -169,7 +192,9 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
         }
       }
     }finally{
-      clearInterval(heartbeat);db?.close();
+      clearInterval(heartbeat);
+      await chatWorker;
+      db?.close();
       if(phase!=='expired')await request(b,'msg/notifystop',{},undefined,3000).catch(()=>{});
     }
   }

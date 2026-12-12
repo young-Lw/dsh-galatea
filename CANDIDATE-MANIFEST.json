@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.67",
+  "packageVersion": "1.70.68",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "483ba1b1143123f1c2c0252b650ec4ad8406c9fbc5eebcec978884c3d6da25df",
+      "sha256": "c5afbb7f7116e05398bbaa3fe637058ef6e787343c4f58e218cb02f118c69b9e",
       "bytes": 12573
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "5916699c67646d47ef4da989195cfae9154a2111954194bf50510423c7554939",
+      "sha256": "05b3fb5ac67b701423cb4dbac3ea3e4d92db18391f8459d0243012c66bb6c0fa",
       "bytes": 408129
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "c98ebc594d0ff561107d556a0ed70511eec014bd4a14759c369ddc4dac7953c1",
+      "sha256": "cd27ad0bbbbba4256cd82e074cd6a957391849abd74b2e230a6a2ac7f454ae6a",
       "bytes": 162
     },
     {
@@ -306,8 +306,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "eb52e70a2e7d292a298b7afdf36b7f91c77a2e30269419016cd0a686b53d3b25",
-      "bytes": 89184
+      "sha256": "0210cbf32b016f7bb87c0d9dcf372657baafa9c5b3a02ae657c31c753727e918",
+      "bytes": 89331
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -396,7 +396,7 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "dbaa8cbfcf0f4d11174256b3b620fe51aef5e35d4fb1294bb6f50d02d546798c",
+      "sha256": "475d2a9d94ecd29d5fdb7561e8a01e60227117ce9c0ecc8ed70ee3c001f4d80a",
       "bytes": 115936
     },
     {
@@ -636,8 +636,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "5d86596014fbae6ce524ad41a4562d7a5327c02040d1388b011241bae85a3d40",
-      "bytes": 111210
+      "sha256": "9608cacb250f0a0f4bfe424b688fbd7e425dc3788eeedd18cfcc307aa6399921",
+      "bytes": 111321
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -651,7 +651,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "b2ac137e3c8c2be64100ead0a837950af8dce10e3831303b2802cd945036094c",
+      "sha256": "059afeaf614c551f9a0ec89d518da892da614344373e9438a57ac4c1cb7989ea",
       "bytes": 12753
     },
     {
@@ -666,8 +666,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "5867a8fe9c6791bce26316d69978bc64a55262de820798cfd54098e653027b16",
-      "bytes": 32518
+      "sha256": "362fc8058e7ae9d9de57df2e534c8d5863085a83faf33617136729552940616b",
+      "bytes": 32641
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1146,8 +1146,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/index.mjs",
-      "sha256": "e391c5f692b928925c459ab33a00add6bfd0a10f714d5c6984fca5716d232e77",
-      "bytes": 154438
+      "sha256": "1bde74d9d69349f3a01c2b385621fd439d221b716d632b2a1e9446ba8451e73c",
+      "bytes": 155744
     },
     {
       "path": "packages/dsh-social-runtime/interest-curiosity.mjs",
@@ -1291,8 +1291,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/onebot-bridge.mjs",
-      "sha256": "23e778924b68679fdd3c8f9a4b2e77279b73c9af657d06ed9e27271a4a0f756a",
-      "bytes": 40881
+      "sha256": "b25a73342397019fd79d8194b83f1752ba715e3115b92607ce24e5d74856f383",
+      "bytes": 41026
     },
     {
       "path": "packages/dsh-social-runtime/onebot-chat.mjs",
@@ -1346,7 +1346,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "9891d0f0e6d078cfa9cad77ee18df6b347f2004c88b98d7aa0fa492700f91256",
+      "sha256": "9606ce1495586956f7280e2b3a02ad246b3c7e08713051784f234647b03f22e6",
       "bytes": 5161
     },
     {
@@ -1661,8 +1661,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/weixin-chat.mjs",
-      "sha256": "4c92a52b4abd9ae96c4c51578997927f1b917bd11a3bd58dd2da04b5a693056c",
-      "bytes": 12282
+      "sha256": "69579f56f6e655d14c14967547d67a0e4577f3028d2935ba65396cd3e79d2a26",
+      "bytes": 13566
     },
     {
       "path": "packages/dsh-social-runtime/weixin-companion.mjs",
