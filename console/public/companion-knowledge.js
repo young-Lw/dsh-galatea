@@ -146,6 +146,15 @@
       note:'「话题与记忆」的「参考近期说话节奏」启用时，只统计确认送达的合适台词。单说一次“懂了”很正常，角色也可以一直保有自己的口头禅。',
     }),
     card({
+      id:'weixin-chat',question:'怎么连接微信私聊？',title:'用手机微信扫码聊天',page:'services',pageTitle:'服务与诊断',scope:'当前扫码的微信账号',
+      aliases:['微信怎么扫码','微信怎么连接','微信怎么收不到回复','在哪里暂停微信','怎么查看微信收发状态'],
+      searchTerms:['微信','微信扫码','微信私聊','iLink','微信连接','微信收发'],
+      controls:{wx:id('wx-title','微信私聊 · iLink')},landing:'wx',
+      explanation:'在「服务与诊断」选微信使用的角色卡，点「扫码连接」，用你想和角色聊天的微信扫码确认。启动 DSH 后给机器人发一句文字。',
+      steps:['在{wx}选择公开体验卡或当前部署的角色卡。','扫码确认后看「最近收信」和「本次回复」。想换卡或换账号，先点「暂停微信」。'],
+      note:'只接扫码账号的一对一文字。使用 DSH 聊天模型，微信和 QQ 的前文分开。腾讯受理后还需在手机确认是否可见。',
+    }),
+    card({
       id:'qq-documents',question:'怎么在 QQ 找群文件或批改附件？',title:'在原 QQ 会话找文件和批改',page:'services',pageTitle:'服务与诊断',scope:'当前允许聊天的 QQ 私聊或群聊',
       aliases:['怎么让她批改我发的作文','怎么找群里上传的文件','群里两份同名文件怎么选','怎么让她改完把文件发回来'],
       searchTerms:['群文件','找文件','批改附件','批改文件','作文批改','修改文件','改稿'],
@@ -673,5 +682,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:83, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:84, entries, settings, get, search, rank});
 })();

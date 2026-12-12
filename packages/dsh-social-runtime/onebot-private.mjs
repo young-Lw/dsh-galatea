@@ -31,7 +31,11 @@ if(-not $check.AreAccessRulesProtected){throw 'Private ACL not protected'}
 foreach($rule in $check.Access){$who=$rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value;if($who -notin $allowed -or $rule.AccessControlType -ne 'Allow'){throw 'Unexpected private ACL'}}
 `;
 export function ensureOneBotPrivateDirectory(adminRoot) {
-  const admin=path.resolve(adminRoot),dir=path.dirname(connectionPath(admin));
+  return ensureConnectionDirectory(adminRoot,'onebot-private');
+}
+export function ensureConnectionDirectory(adminRoot,name) {
+  if(!['onebot-private','weixin-private'].includes(name))throw Error('PRIVATE_DIRECTORY_INVALID');
+  const admin=path.resolve(adminRoot),dir=path.join(admin,name);
   if(!path.isAbsolute(adminRoot)||fs.realpathSync.native(admin).toLowerCase()!==admin.toLowerCase())throw Error('ONEBOT_PRIVATE_DIRECTORY_INVALID');
   if(!fs.existsSync(dir))fs.mkdirSync(dir,{mode:0o700});
   const st=fs.lstatSync(dir);

@@ -31,6 +31,7 @@ import {companionArt} from './companion-art.mjs';
 import {createAvatarReader} from '../packages/dsh-social-runtime/qq-avatars.mjs';
 import {StringDecoder} from 'node:string_decoder';
 import {createAgentBridge} from './agent-bridge.mjs';
+import {createWeixinConsole} from './weixin.mjs';
 const guideKnowledge=globalThis.CompanionKnowledge;
 const contextRenewal = () => readContextRenewal(paths.root, paths.admin);
 const renewContext = input => requestContextRenewal(paths.root, paths.admin, input);
@@ -65,6 +66,7 @@ const artworkPolicy = consolePolicy.replace("img-src 'self' blob:", "img-src 'se
 export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,songPreviews,jukebox,accounts,qqMusicWebLogin,qzoneReader,readAvatar=createAvatarReader(),guideProvider=createCompanionProvider(),data={continuity,settings,saveSettings,identity,guidePersona,saveIdentity,people,person,runtime,gallery,memeReview,reviewMeme,memeFile,editMeme,uploadMeme,expansion,saveTarget,retryLurking,videos,commandVideo,globalSettings,contextRenewal,renewContext,forumReading,commandForumReading,curiosity,commandCuriosity,groupCulture,commandGroupCulture,oneBot,configureOneBot}}={}){
  if(!paths.root)throw Error('请将 SOCIAL_CONSOLE_DEPLOYMENT 指向已初始化的部署文件');
  const managed=paths.managed;
+ const weixin=createWeixinConsole(paths.admin);
  const externalAgent=createAgentBridge(paths.admin,{readUsage:readAgentUsage,identity:()=>data.identity(),plannerRoot:paths.root});
  const guideArt=companionArt(paths.admin);
  voiceLab??=new VoiceLab({paths,settings:()=>data.settings()});
@@ -104,6 +106,8 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
    if(!['127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)||req.headers.host!=='127.0.0.1:'+server.address().port||req.headers['sec-fetch-site']==='cross-site')return json(403,{error:'仅允许本机控制台访问'});
    const url=new URL(req.url,origin),route=url.pathname;
    const agentRoute=route==='/api/external-agent';
+   const wxRoute=route==='/api/weixin';
+   if(wxRoute&&(req.method!=='POST'||url.search||req.headers['sec-fetch-site']==='same-site'))return json(403,{error:'请从本机控制台连接微信'});
    if(agentRoute){
     if(url.search||req.headers['sec-fetch-site']==='same-site'||req.headers.origin&&req.headers.origin!==origin)return json(403,{error:'外部 Agent 仅限本机控制台'});
     if(req.method==='GET')return json(200,externalAgent.view());
@@ -186,7 +190,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
     }
     if(req.headers.origin!==origin||req.headers['x-console-key']!==nonce||!/^application\/json/.test(req.headers['content-type']??''))return json(403,{error:'请求校验未通过，请刷新页面'});
     if(groupCultureRoute&&url.searchParams.size)return json(400,{error:'更新范围只接受请求中的群聊'});
-    const limit=agentRoute?8192:voiceConfig?131072:voiceRoute?4096:(guideRoute||memorySourceRoute)?2048:oneBotRoute?65536:(collectionRoute||reminderRoute||qzoneRoute||route.startsWith('/api/jukebox')||route.startsWith('/api/music-accounts/')||route==='/api/song-preview/prepare'||qqSong||forumRoute||curiosityRoute||groupCultureRoute||lurkingRetryRoute)?8192:(route==='/api/song-preview'?25:12)*1024*1024;
+    const limit=wxRoute?1024:agentRoute?8192:voiceConfig?131072:voiceRoute?4096:(guideRoute||memorySourceRoute)?2048:oneBotRoute?65536:(collectionRoute||reminderRoute||qzoneRoute||route.startsWith('/api/jukebox')||route.startsWith('/api/music-accounts/')||route==='/api/song-preview/prepare'||qqSong||forumRoute||curiosityRoute||groupCultureRoute||lurkingRetryRoute)?8192:(route==='/api/song-preview'?25:12)*1024*1024;
     if(Number(req.headers['content-length'])>limit)return json(413,{error:'上传文件过大'});
     const decoder=new StringDecoder('utf8');
     let body='',size=0;
@@ -196,6 +200,10 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
      body+=decoder.write(chunk);
     }
     const input=JSON.parse((body+decoder.end())||'{}');
+    if(wxRoute){
+     try{return json(200,input.action==='status'?weixin.view():await weixin.command(input));}
+     catch{return json(400,{error:'微信连接未更新，请检查本机权限或重新扫码。'});}
+    }
     if(memorySourceRoute){
      if(!input||typeof input!=='object'||Array.isArray(input)||
         Object.keys(input).some(key=>!['scope','id','kind','qq'].includes(key)||typeof input[key]!=='string')||
@@ -394,6 +402,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
    staticFiles['/planner.js']='public/planner.js';
    staticFiles['/planner.css']='public/planner.css';
    for(const name of ['companion-topics.js','companion-settings.js','companion-knowledge.js','companion-guide.js','companion-guide.css','companion-skin.js','companion-skin.css','companion-idle.js','companion-private-skin.js','companion-private-skin.css','companion-stage.css'])staticFiles['/'+name]='public/'+name;
+   staticFiles['/weixin.js']='public/weixin.js';
    staticFiles['/reminder-schedule.mjs']='../packages/dsh-social-runtime/reminder-schedule.mjs';
    for(const name of ['song-preview.js','song-preview.css','song-audio.js'])staticFiles['/'+name]='public/'+name;
    for(const name of ['jukebox.js','jukebox.css'])staticFiles['/'+name]='public/'+name;
@@ -434,6 +443,7 @@ export function createConsole({services,readAgentUsage,voiceLab,voiceLibrary,son
  if(managed)server.on('listening',()=>{externalAgent.startMonitor();supervisor=setInterval(()=>services.supervise().catch(()=>{}),20000);supervisor.unref();});
  server.on('close',()=>{
   clearInterval(supervisor);externalAgent.stopMonitor();
+  weixin.cancel();
   if(managed){accounts.dispose?.();void qqMusicWebLogin.dispose();}
   if(paths.standalone)void services.dispose?.();
  });

@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.65",
+  "version": "1.70.66",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -172,7 +172,9 @@
     "voice-language.mjs",
     "voice.mjs",
     "web-content.mjs",
-    "web.mjs"
+    "web.mjs",
+    "weixin-chat.mjs",
+    "weixin-ilink.mjs"
   ],
   "private": true,
   "type": "module",
