@@ -166,8 +166,8 @@
     },
     {
       "path": "console/expansion-view.mjs",
-      "sha256": "b602cba4e473ebc4ff3c877da48282dbf2fbb246c793fc4b64973194bc0dbe31",
-      "bytes": 9819
+      "sha256": "f659bfe1e71ee4ae4f24a89d8f1c82bbee40c7c296b4918f77819344bf46af7b",
+      "bytes": 9853
     },
     {
       "path": "console/global-settings-view.mjs",
@@ -306,8 +306,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "f78c86087941b0624c38f0bbaa82b86a4d5809537fbf5769268d46a58e668b9d",
-      "bytes": 89602
+      "sha256": "264e87fb7040d08a5a9a6e1a7b614ec5d104205c7dd341d8c5a4389800994f39",
+      "bytes": 89704
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -366,8 +366,8 @@
     },
     {
       "path": "console/public/expansion.js",
-      "sha256": "aff48c78b9dbcd8b2ba85387a2675764d85f61bf3111b031d5efe434b568cb3c",
-      "bytes": 17902
+      "sha256": "2e528ccbd29f8dcbe218a810faf04a3a7c20e2eaa6ec0d40262a060c8f369b2e",
+      "bytes": 17992
     },
     {
       "path": "console/public/external-agent.js",
@@ -636,8 +636,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "30f202f7fb1c599a162d8aac4e16d24001633f0d637049f003278e1b2b1e2d1a",
-      "bytes": 111453
+      "sha256": "12f8dd4e49b9a4b1c124af4c2e4e329782453625b206b2731ca79ca5281e3dc3",
+      "bytes": 111555
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -666,8 +666,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "be4310dad3d61eac1de56de4a4afbf119cd5dbb7fa8eb47fa1cea9b80c9d82c2",
-      "bytes": 33024
+      "sha256": "e45d374e30866035c563bc0d10f83865f74c4b3231fad5b1901db0e34c2c96b8",
+      "bytes": 33195
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1626,8 +1626,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/voice-followup.mjs",
-      "sha256": "c04109122b406af3580bf2ea4f34be6fa9a32afee6497a8c69d54526afcaa514",
-      "bytes": 16846
+      "sha256": "f336feb103e4e692d7f9d9c3399178e8f26a1e0d256f0f610c352afeafa8dc55",
+      "bytes": 19498
     },
     {
       "path": "packages/dsh-social-runtime/voice-inbox.mjs",

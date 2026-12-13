@@ -1,3 +1,4 @@
+import {roll} from './expansion-common.mjs';
 import { directText, isForwarded } from './inbound-content.mjs';
 import { automaticHistoryRow } from './context.mjs';
 import { unavailableQQSources } from './user-collections.mjs';
@@ -80,6 +81,27 @@ export function staleVoicePromise(text, settled) {
 // conversation, and no lasting ban on a language, person or reminder.
 const speech = /语音|发音|尾音|补念|补发.{0,8}(?:句|声音)|声音.{0,8}(?:发|出不|发不|听)|(?:念|读).{0,6}给|(?:那句|练).{0,6}(?:日语|中文|英文|日文|英语)/u;
 const follow = /尾巴.{0,6}飘|练.{0,6}(?:句|念|发音)|(?:那句|那条).{0,10}(?:练|飘|念|听)|(?:练|念).{0,8}那句|(?:语音|声音|通道).{0,8}(?:设置|排查|调|卡|没|开)|设置.{0,14}(?:没声|出声)|说话的事/u;
+// A practice anecdote is a separate opportunity from asking for a receipt.
+const practice = /练(?:什么|.{0,8}(?:念|读|发音|句|口语|两遍|几遍|一遍))|(?:念|读|跟读).{0,5}(?:遍|次)|(?:句|发音|口语).{0,6}练/u;
+const nag = /设置|排查|通道|催|修好|修了|有没有听|听(?:到|完|过|见|了|着)|收到|再发|重发|发不|发过|补给|忘了|兑现|欠|还账/u;
+function practiceChances(rt,key,voices,episodes,used){
+  const strength=Math.max(0,Math.min(1,rt.cfg?.controls?.curiosityStrength??.45));
+  const ranked=rt.selfMemory?.rank?.()??[];
+  const chances=new Map();
+  for(const [lang,state] of voices){
+    const episode=episodes.get(lang);
+    if(!episode||!['waiting','heard'].includes(state))continue;
+    const interest=ranked.reduce((best,{topic,weight})=>
+      topic?.length>=2 && (episode.text.includes(topic)||names[lang]?.test(topic))
+        ? Math.max(best,Math.min(1,weight||0)):best,0);
+    // One reproducible draw per request, language and phase. The motive,
+    // phrasing and polling frequency cannot buy additional attempts.
+    const chance=strength*(.2+.2*interest);
+    const draw=roll(String(rt.life?.data?.seed??'practice-v1'),JSON.stringify([key,episode.id,lang,state]));
+    chances.set(lang,{chance,draw,used:used.has(lang),allowed:!used.has(lang)&&draw<chance});
+  }
+  return chances;
+}
 const feedback = /听(?:到|完|过|见|着|了|听)|有没有听|听感|听.{0,6}(?:怎么样|如何)|发音.{0,6}(?:怎么样|如何)|尾音.{0,5}吗/u;
 const stopWords = /(?:不(?:用|必)再?|别再?|不要再?)(?:纠结|惦记|提起?|说|聊|问|催|管)(?:了|啦)?([^，。！？!?\n]{0,22})/u;
 const ack = /^(?:嗯|好|已经|我|刚才|刚|都|这次|，|,|\s)*(?:听到了?|听见了?|听完了?|听过了?|听了|收到了)(?:[呀啦啊哦呢哈的哇！!，。,.\s]|$)/u;
@@ -98,6 +120,7 @@ export function privateTopics(rt,key,tail,boundary,now) {
   const recent=tail.filter(r=>r.channel==='qq' && r.at<=now && now-r.at<7*86400000 &&
     r.qq===(r.direction==='in'?peer:bot) && receipt(r) && automaticHistoryRow(r,boundary));
   const withdrawn=unavailableQQSources(rt.store.root,bot,key,recent);
+  const episodes=new Map(),used=new Set();
   const closed=new Set(), voices=new Map(), ended=new Set(), voiceInputs=new Map();
   let lastVoice=0, latest=[], prior;
   for(const row of recent){
@@ -132,7 +155,10 @@ export function privateTopics(rt,key,tail,boundary,now) {
           latest=langs.length?langs:['any'];
           if(langs.length)voices.delete('any');
           voiceInputs.set(row.messageId,latest);
-          for(const lang of latest) voices.set(lang,'waiting');
+          for(const lang of latest){
+            if(voices.get(lang)==='waiting')continue;
+            voices.set(lang,'waiting');episodes.set(lang,{id:row.id,text});used.delete(lang);
+          }
           lastVoice=row.seq;
         }
       }
@@ -145,12 +171,16 @@ export function privateTopics(rt,key,tail,boundary,now) {
         const sent=recordingLanguages(seg);
         if(voices.get('any')==='waiting' && requested?.includes('any')){
           voices.delete('any');
-          for(const lang of sent)voices.set(lang,'waiting');
+          for(const lang of sent){voices.set(lang,'waiting');episodes.set(lang,episodes.get('any'));used.delete(lang);
+          }
         }
         const matches=[...voices.keys()].filter(l=>voices.get(l)==='waiting' && (l==='any'||sent.has(l)));
         if(!matches.length)continue;
-        for(const l of matches) voices.set(l,'sent');
+        for(const l of matches){voices.set(l,'sent');used.delete(l);}
         latest=matches; lastVoice=row.seq;
+      }
+      if(!row.replyToMessageId && (related||nearby||langs.length) && practice.test(text) && !row.segments?.some(s=>s.type==='record')){
+        for(const l of voices.keys()) if(!langs.length||l==='any'||langs.includes(l))used.add(l);
       }
       if((related || (nearby && !row.replyToMessageId)) && feedback.test(text) && !row.segments?.some(s=>s.type==='record')){
         for(const l of voices.keys()) if(voices.get(l)==='sent' && (!langs.length||l==='any'||langs.includes(l))) voices.set(l,'asked');
@@ -160,11 +190,13 @@ export function privateTopics(rt,key,tail,boundary,now) {
     if(related && voices.size)lastVoice=row.seq;
   }
   if(!voices.size&&!ended.size)return;
-  const labels={waiting:'没有对应语音回执，不追问、不反复承诺',sent:'已发出，可以问一次听感',asked:'已问听感，等对方回应',heard:'对方已经听过，不再追问或继续练习话题',closed:'对方已要求翻篇'};
-  const states=[...voices].map(([l,status])=>l+' '+labels[status]);
-  return {voices,closed,ended,hint:'\n[本私聊主动开口限制] '+states.join('。')+
+  const labels={waiting:'没有对应语音回执，不追问、不反复承诺',sent:'已发出，可以问一次听感',asked:'已问听感，等对方回应',heard:'对方已经听过，不再追问听感',closed:'对方已要求翻篇'};
+  const chances=practiceChances(rt,key,voices,episodes,used);
+  const states=[...voices].map(([l,status])=>l+' '+labels[status]+
+    (chances.get(l)?.allowed?'。这次若有自己的新想法，可顺口聊一句练习，不讨回执，不承诺补发':'。这次略过旧练习'));
+  return {voices,closed,ended,chances,hint:'\n[本私聊主动开口限制] '+states.join('。')+
     (ended.size?'。尊重对方明确说过的翻篇要求，不拿结束话题的来信当开场。':'')+
-    '。换个动机、散步或练习也不算新进展。可聊独立的新鲜事，没合适的就跳过。'};
+    '。可聊独立的新鲜事，没合适的就跳过。'};
 }
 
 export function restingTopic(decision,topics){
@@ -173,11 +205,20 @@ export function restingTopic(decision,topics){
   const context=clean+' '+reason;
   if(evidence.some(id=>topics.ended.has(id)))return 'topic-closed';
   for(const topic of topics.closed) if(context.includes(topic))return 'topic-closed';
-  if(!follow.test(context)&&!(speech.test(context)&&/没|问|听|补|提醒|发不|惦记|排查|忘|之前|那句|那条|练|承诺|欠|还账|声音|发了|发过|发出|约定|尾音|反馈|评价|怎么样/.test(context)))return;
+  const anecdote=(speech.test(context)||follow.test(context)||languages(context).length) && practice.test(clean) && !nag.test(clean) && !promise.test(clean);
+  if(!anecdote&&!follow.test(context)&&!(speech.test(context)&&/没|问|听|补|提醒|发不|惦记|排查|忘|之前|那句|那条|练|承诺|欠|还账|声音|发了|发过|发出|约定|尾音|反馈|评价|怎么样/.test(context)))return;
   const langs=languages(context);
-  const states=[...topics.voices].filter(([l])=>!langs.length||langs.includes(l)||l==='any').map(([,s])=>s);
+  const matched=[...topics.voices].filter(([l])=>!langs.length||langs.includes(l)||l==='any');
+  const states=matched.map(([,s])=>s);
   if(!states.length)return;
   if(states.includes('closed'))return 'topic-closed';
+  if(anecdote && states.every(s=>s==='waiting'||s==='heard')){
+    if(states.includes('heard') && (feedback.test(clean)||/帮.{0,8}听|听听|评评|怎么样/.test(clean)))return 'voice-heard';
+    const chances=matched.map(([l])=>topics.chances.get(l));
+    if(chances.some(c=>c?.used))return 'practice-shared';
+    if(!chances.every(c=>c?.allowed))return 'practice-rest';
+    return;
+  }
   if(states.includes('heard'))return 'voice-heard';
   if(states.includes('asked'))return 'voice-feedback-asked';
   if(states.includes('waiting'))return 'voice-no-progress';
