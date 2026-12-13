@@ -15,6 +15,7 @@ const origins=new Set(['scheduled','event','chatter']);
 const motiveLabels=new Map(MOTIVES.map(([key,,label])=>[key,label]));
 const focusCategories=['topic','relationship','curiosity','event'];
 const opportunityStatuses=new Set([
+ 'voice-no-progress','voice-feedback-asked','voice-heard','topic-closed','voice-already-delivered',
  'pending','considering','success','skipped','offline','offline-expired','interrupted-no-retry','opportunity-expired','unknown-delivery',
  'feedback-rest','social-rest','conversation-busy','just-interacted','conversation-moved','quiet-or-muted','quiet-hours','busy-life',
  'disabled-or-offline','timed-disabled','target-disabled','global-cooldown','daily-cap','hourly-cap','model-budget','opportunity-in-progress',
