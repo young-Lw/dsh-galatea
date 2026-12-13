@@ -27,3 +27,15 @@ export function turnBundle(job){
  return{text:JSON.stringify({messages}),blocks,parts,images:imageNumber};
 }
 export const CONVERSATION_PROTOCOL='本轮是一批保留ID/时间/引用/图号的QQ消息，分段不等于话题边界，时间相邻也不证明同一话题。结合发言者、上下文、引用和实际附图，自行判断续句、转折、新话题，以及图片是信息、情绪辅助还是独立内容；回应重点，不必逐条点评或硬合并。只有实际附图才算看到了。意思已经足够完整就直接自然回答；若明显只是没说完的起头，可以只回__WAIT__，程序最多短等两秒接续句。程序说明等待已结束时，必须按已有内容回复，信息不足就自然询问，不再返回等待或沉默。正常已回答后的纯辅助表情等无需回应仍可只回__SKIP__。这两个控制词不能夹带台词或影响块。';
+
+// A small replacement inside an otherwise repeated message is a reason to
+// reconsider both inputs together, never evidence to delete the older one.
+export function looksLikeEdit(before,after){
+  const a=Array.from(before.trim()), b=Array.from(after.trim());
+  const n=Math.min(a.length,b.length);
+  if(n<12 || Math.abs(a.length-b.length)>4)return false;
+  let head=0,tail=0;
+  while(head<n && a[head]===b[head])head++;
+  while(head+tail<n && a.at(-1-tail)===b.at(-1-tail))tail++;
+  return head>=4 && tail>=2 && head+tail<n && head+tail>=Math.max(a.length,b.length)*0.8;
+}

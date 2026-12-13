@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.70**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.71**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -52,8 +52,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.70
-Set-Location .\Galatea-1.70.70
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.71
+Set-Location .\Galatea-1.70.71
 ```
 
 ## 2. 初始化自己的角色
@@ -124,6 +124,8 @@ node .\console\server.mjs
 4. 私聊和群聊的常用画像、偏好和关系可按授权与同一 QQ 对应；私聊原文保留在原会话。可在「话题与记忆」检查依据，在「主动与群聊」调整主动交流。语音、群文件和空间动态等额外能力取决于协议端实现。
 
 ## 5. 使用控制台
+
+**话打到一半，想让她等一下？** 在「全局设置 → 所有会话的回复节奏」里可以调整等待时间。她觉得话还没说完时最多短等两秒，到点仍会回应。QQ 私聊里，追问还在写或停顿时收到下半句，就合起来答一次。已经交给 QQ 的消息可能和你撞话。独立回答不会因为下一条消息到了就一律取消，已经执行的操作也不会重做。
 
 打开「今日总览」，先看 QQ 是否连好，再看谁负责普通文字回复。即使只用氢来写回复，这套 QQ 接入也需要 DSH 宿主和 OneBot 收发消息。首页列出「一键唤醒」这次会带起的服务与 Agent 启动器。核对后再点按钮。
 
