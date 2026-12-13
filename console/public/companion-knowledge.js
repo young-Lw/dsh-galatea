@@ -183,12 +183,12 @@
     }),
     card({
       id:'reply-pacing',question:'怎么让角色别秒回？',title:'调整 QQ 聊天回复的等待',page:'global',pageTitle:'全局设置',scope:'QQ 私聊和群聊的聊天回复',
-      aliases:['怎么让她别秒回','消息回得太快了怎么办','怎么让长回复晚一点发','一次回好几条，能隔一会再发吗','打字越多可以等久一点吗','生活感回复延迟在哪','语音合成完还要再等吗','QQ 语音合成时间算进回复延迟吗'],
+      aliases:['为什么我已经补完还被追问','话说一半她会等多久','怎么让她别秒回','消息回得太快了怎么办','怎么让长回复晚一点发','一次回好几条，能隔一会再发吗','打字越多可以等久一点吗','生活感回复延迟在哪','语音合成完还要再等吗','QQ 语音合成时间算进回复延迟吗'],
       searchTerms:['秒回','回得太快','回复太快','多条连发','分条发送','长回复','聊天回复延迟','语音发送等待'],
       controls:{pace:setting('delayEnabled','聊天回复延迟'),save:sharedSave},landing:'pace',
       explanation:'到「全局设置」的「所有会话的回复节奏」，打开{pace}后点{save}。文字或台词越长，留出的时间越长，有上限。一轮先发语音时，从开始准备语音算起，音频备好后只等剩余时间。',
       steps:['在「所有会话的回复节奏」打开{pace}。','点{save}，运行中的聊天服务读入设置后生效。'],
-      note:'普通 QQ 回复的首条按字数留出 2 至 8 秒，文字从回复备好时算起，语音从开始准备时算起。同一轮后续按字数留出 1.8 至 3.5 秒，从上一条确认送达算起。紧急求助跳过这段等待。普通消息合并停顿用于等你连着发来的几句话。',
+      note:'普通 QQ 回复的首条按字数留出 2 至 8 秒，文字从回复备好时算起，语音从开始准备时算起。同一轮后续按字数留出 1.8 至 3.5 秒，从上一条确认送达算起。紧急求助跳过这段等待。普通消息合并停顿用于等你连着发来的几句话。QQ 私聊里，角色觉得话没说完时最多再等两秒。追问交给 QQ 前收到补句，会合起来重答一次。已经发出的消息可能与你的补句撞在一起。',
     }),
     card({
       id:'culture-understanding',question:'只想让她听懂梗，别跟着说',title:'选择角色能怎样使用圈内用语',page:'identity',pageTitle:'角色与称呼',scope:'有来源的群内用法和已允许的表达学习资料',
@@ -683,5 +683,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:88, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:89, entries, settings, get, search, rank});
 })();

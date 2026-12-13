@@ -72,7 +72,7 @@ import{settlementOn,settleSocial,emotionOpportunity,emotionDeliveryGate}from'./e
 import {stripPublicationBlocks,publicationReply} from './publication.mjs';
 import {loadControls,applyControls,cultureExpressionMode} from './controls.mjs';
 import {loadIdentity,identityProtocol,applyIdentity,validateInterestProfile} from './identity.mjs';
-import{conversationConfig,turnPacket,canJoinTurn,addTurnPacket,turnBundle,CONVERSATION_PROTOCOL,FORCE_REPLY_PROTOCOL}from'./turn-batch.mjs';
+import{conversationConfig,turnPacket,canJoinTurn,addTurnPacket,turnBundle,looksLikeEdit,CONVERSATION_PROTOCOL,FORCE_REPLY_PROTOCOL}from'./turn-batch.mjs';
 import{EFFECT_PROTOCOL,stripEffectBlocks,validateEffect}from'./model-effects.mjs';
 import {SpeechHabits,SPEECH_EXPRESSION_SCHEMA} from './speech-habits.mjs';
 import{SocialExpansion}from'./expansion.mjs';
@@ -1044,16 +1044,19 @@ export class SocialRuntime {
       this.psyche.sync(this.life);const timing=this.replyPlan(key,source,this.cfg.replyTiming?.enabled===true);
       job={chat,text:'',blocks:[],parts:[],proactive:false,soft,source,sources:[],timing,packets:[],browserActivity};queue.push(job);
     }else{job.soft=job.soft&&soft;const cue=responsePlan({seed:this.life.data.seed,event:source,life:this.life.snapshot(),enabled:false});if(cue.cue)job.timing.cue=cue.cue;}
+    job.awaitingTail=false;
     addTurnPacket(job,packet,cfg,this.store.recent(key,100),now);
     if(job.timing.reason==='normal'){job.timing.due=now;job.timing.reason='immediate';}
     if(urgent(directText(source))){job.timing={...job.timing,due:now,urgent:true,reason:'immediate',cue:''};queue.splice(queue.indexOf(job),1);queue.unshift(job);}
     else queue.sort((a,b)=>(a.sources?.[0]?.at??Number.MAX_SAFE_INTEGER)-(b.sources?.[0]?.at??Number.MAX_SAFE_INTEGER)||(a.sources?.[0]?.seq??0)-(b.sources?.[0]?.seq??0));
-    this.jobs.set(key,queue);this.status({queuedInputMessages:queue.reduce((n,j)=>n+(j.packets?.length??1),0)});this.pump(key);
+    this.jobs.set(key,queue);this.status({queuedInputMessages:queue.reduce((n,j)=>n+(j.packets?.length??1),0)});
+    this.active.get(key)?.checkDraft?.();
+    this.pump(key);
   }
   joinQueuedContinuation(key,job){
     const queue=this.jobs.get(key)??[],next=queue[0],cfg=conversationConfig(this.cfg.conversation);
     if(!next?.packets||next.browserActivity!==job.browserActivity||next.source.qq!==job.source.qq||job.packets.length+next.packets.length>cfg.messages||job.text.length+next.text.length>cfg.chars)return false;
-    queue.shift();for(const p of next.packets)addTurnPacket(job,p,cfg,this.store.recent(key,100));job.soft&&=next.soft;job.revisions=(job.revisions??0)+1;job.resumed=true;
+    queue.shift();job.awaitingTail=false;for(const p of next.packets)addTurnPacket(job,p,cfg,this.store.recent(key,100));job.soft&&=next.soft;job.revisions=(job.revisions??0)+1;job.resumed=true;
     if(next.timing.urgent)job.timing=next.timing;queue.unshift(job);this.jobs.set(key,queue);return true;
   }
   activityTurnCurrent(chat, pending) {
@@ -1123,7 +1126,7 @@ export class SocialRuntime {
   resumeIncomplete(key,job){
     if(this.closed||this.bridge.stopped||this.bridge.opts.config?.enabled===false)return;
     job.resumed=true;job.forceReply=true;job.collection.due=Date.now();job.timing.due=Date.now();
-    if(!this.joinQueuedContinuation(key,job)){const queue=this.jobs.get(key)??[];queue.unshift(job);this.jobs.set(key,queue);}
+    if(!this.joinQueuedContinuation(key,job)){job.awaitingTail=key.startsWith('private:')&&!job.browserActivity;const queue=this.jobs.get(key)??[];queue.unshift(job);this.jobs.set(key,queue);}
     this.status({waitingInputs:this.waitingTurns.size,incompleteFallbacks:(this.health.incompleteFallbacks??0)+1});this.pump(key);
   }
   pump(key,now=Date.now()) {
@@ -1329,7 +1332,8 @@ export class SocialRuntime {
         + (emotionalHint?'\n[当前感受] '+emotionalHint:'')
         + (responseHint?'\n[本轮相处状态] '+responseHint:'')
         + (this.expansion&&this.cfg.controls?.expandedLifeEnabled?'\n[此刻生活] '+this.expansion.diary.compact(this.life.snapshot())+(!askedLife?'\n'+lifeProjectStateView(this.expansion.diary,260):''):'')
-        + (job.forceReply?'\n'+FORCE_REPLY_PROTOCOL:job.resumed?'\n[程序提醒] 前个草稿尚未发送给对方，按这次合并输入理解。':'')
+        + (job.forceReply?'\n'+FORCE_REPLY_PROTOCOL:'')
+        + (job.resumed&&!job.awaitingTail&&job.packets?.length>1?'\n[程序提醒] 前个草稿尚未发送给对方，按这次合并输入理解。已经补全就直接回应完整意思；若在改口，按最后的更正回答，独立问题各自处理。':'')
         + (effectToken?'\n[本轮影响建议许可] effectToken='+effectToken+'；仅本批实际来源，当前心情='+job.emotion.valence.toFixed(2)+'。按整体语义建议微量变化，不为了加分挑词，正常输出后可附隐藏块。'+maintenanceHint:'')
         + (job.soft?'\n[群内连续接话] 这条未点名，可能仍在跟你聊。结合人物和引用判断；若明显对别的群友说或话题已经结束，可以只回__SKIP__，不硬接。':'')
         + (pending.cultureLearning?cultureProtocol:'')
@@ -1462,14 +1466,39 @@ export class SocialRuntime {
       }
       const effects=stripEffectBlocks(stripSocialState(input)),waiting=!pending?.reminderReceipt && /^__WAIT__\s*[。.!！]?$/i.test(effects.clean);
       const actionAlreadyStarted = Boolean(pending?.activityStats?.toolCalls || pending?.collectionChanged || pending?.animeFrameSubmitted || pending?.musicRecognitionSubmitted || pending?.reminderReceipt);
-      const canRevise = !actionAlreadyStarted && (pending?.activityStats?.requests ?? 0) < ACTIVITY_MODEL_REQUEST_LIMIT;
-      if(pending?.job&&canRevise&&!pending.urgent&&!pending.job.forceReply&&(pending.job.revisions??0)<1&&this.joinQueuedContinuation(key,pending.job)){if(waiting)pending.job.forceReply=true;this.status({draftsSuperseded:(this.health.draftsSuperseded??0)+1});return;}
+      const canRevise = !actionAlreadyStarted && !pending?.wireStarted && !chat.socialSentThisTurn &&
+        (pending?.activityStats?.requests ?? 0) < ACTIVITY_MODEL_REQUEST_LIMIT;
+      const job=pending?.job;
+      const revisable=job && canRevise && !pending.urgent && (job.revisions??0)<1;
+      const replaceDraft=()=>{
+        if(pending.wireStarted || pending.controller.signal.aborted || pending.qqInputWithdrawn ||
+           this.active.get(key)!==pending || !this.joinQueuedContinuation(key,job))return false;
+        if(waiting)job.forceReply=true;
+        pending.superseded=true;
+        pending.controller.abort();
+        this.status({draftsSuperseded:(this.health.draftsSuperseded??0)+1});
+        return true;
+      };
+      if(revisable && (!job.forceReply || job.awaitingTail) && replaceDraft())return;
       if (waiting && actionAlreadyStarted) return;
       if(waiting&&canRevise&&!pending?.internalVideo&&!pending?.job?.forceReply&&!pending?.urgent){if(pending?.job)this.holdIncomplete(key,pending.job);return;}
       if(waiting&&pending?.internalVideo){effects.clean=this.video?.data.jobs.find(j=>j.id===pending.internalVideo)?.status==='done'?'刚才那段已经有画面资料了，你想聊哪一处？':'这段视频暂时没能打开，换个链接或片段试试。';effects.block=null;}
       if(waiting&&!pending?.internalVideo||(pending?.job?.forceReply&&!pending?.reminderReceipt&&/^__SKIP__\s*[。.!！]?$/i.test(effects.clean))){effects.clean='这句我还没接准，你想让我回应哪一部分？';effects.block=null;}
       const publishing=stripPublicationBlocks(effects.clean);
       let { clean, blocks } = stripMemoryBlocks(publishing.clean);
+      // Only a model-requested wait or a near-identical edit can interrupt pacing.
+      // Never restart an action or a reply already handed to the transport.
+      if(revisable && key.startsWith('private:') && !activity && !job.browserActivity && !proactive &&
+         !pending.publication?.length && !pending.collectionUsed && !pending.collectionImage &&
+         !pending.voice?.line && !pending.animeAsk && !pending.musicAsk && !pending.internalVideo &&
+         clean && !/^__SKIP__/i.test(clean) && event.data?.reason?.kind!=='error'){
+        pending.checkDraft=()=>{
+          const next=this.jobs.get(key)?.[0]?.packets?.[0]?.source;
+          if(next && (job.awaitingTail || looksLikeEdit(directText(job.source),directText(next))))replaceDraft();
+        };
+      }
+      const deferred=[];
+      const saveDraft=fn=>pending?.checkDraft ? deferred.push(fn) : fn();
       if(pending?.effectToken&&clean&&!/^__SKIP__\s*[。.!！]?$/i.test(clean)&&event.data?.reason?.kind!=='error'){
         let effect=validateEffect(effects.block,{token:pending.effectToken,sources:pending.sources,ownerQQ:this.identity?.ownerQQ??this.cfg.ownerQQ,scope:key,learningInput:true})??(!effects.block&&!effects.invalid?{evidence:pending.sources.map(s=>s.id),bond:0,mood:0,apology:false,confidence:1}:null);
         if (effect && activity) {
@@ -1488,7 +1517,7 @@ export class SocialRuntime {
           if(effect.evidence.includes(wording.source))pending.chatExpression=wording;
           else if(pending.mediaSpeechLearning && this.speechHabits.mediaEnabled())pending.webExpression=wording;
         }
-        if(effect){pending.socialProposal=this.continuity?.propose(effect.learningInput?.social??effect.social,{key,source:pending.source,sources:pending.sources,visible:pending.visible,sourceRecords:pending.topicSources,visibleTopics:pending.visibleTopics,visibleFeedback:pending.visibleFeedback,visibleConcerns:pending.visibleConcerns,botQQ:this.store.botQQ,visibleEpisodes:pending.visibleEpisodes,visibleImpressions:pending.visibleImpressions,boundary:pending.episodeBoundary,memeIds:pending.memeIds,diagnosticId:pending.effectToken,correctionRevision:pending.correctionRevision});const owner=this.identity?.ownerQQ??this.cfg.ownerQQ;pending.selfLearning=this.selfMemory?.prepareLearning(effect.learningInput??effect,pending.sources,key,{ownerQQ:owner,id:pending.effectToken});if(pending.settlementMode==='source-model'){pending.effectToSettle=effect;}else if(!settlementOn(this.cfg.controls)){const receipt=this.cfg.modelEffects?.enabled?this.store.applyModelEffect(key,pending.sources,effect,{mood:this.turnEmotion(key,pending.emotion).valence}):{applied:false};this.psyche.applyModelEffect(receipt);this.status({lastModelEffect:{at:new Date().toISOString(),accepted:receipt.applied,delta:receipt.delta??0,credit:receipt.credit??0}});}}
+        if(effect){pending.socialProposal=this.continuity?.propose(effect.learningInput?.social??effect.social,{key,source:pending.source,sources:pending.sources,visible:pending.visible,sourceRecords:pending.topicSources,visibleTopics:pending.visibleTopics,visibleFeedback:pending.visibleFeedback,visibleConcerns:pending.visibleConcerns,botQQ:this.store.botQQ,visibleEpisodes:pending.visibleEpisodes,visibleImpressions:pending.visibleImpressions,boundary:pending.episodeBoundary,memeIds:pending.memeIds,diagnosticId:pending.effectToken,correctionRevision:pending.correctionRevision});const owner=this.identity?.ownerQQ??this.cfg.ownerQQ;pending.selfLearning=this.selfMemory?.prepareLearning(effect.learningInput??effect,pending.sources,key,{ownerQQ:owner,id:pending.effectToken});if(pending.settlementMode==='source-model'){pending.effectToSettle=effect;}else if(!settlementOn(this.cfg.controls))saveDraft(()=>{const receipt=this.cfg.modelEffects?.enabled?this.store.applyModelEffect(key,pending.sources,effect,{mood:this.turnEmotion(key,pending.emotion).valence}):{applied:false};this.psyche.applyModelEffect(receipt);this.status({lastModelEffect:{at:new Date().toISOString(),accepted:receipt.applied,delta:receipt.delta??0,credit:receipt.credit??0}});});}
         else if(effects.invalid||effects.block){this.learning?.record('eligible',{id:pending.effectToken});this.learning?.record('invalid_effect',{id:pending.effectToken});this.status({lastModelEffect:{at:new Date().toISOString(),accepted:false,code:'INVALID_EFFECT'}});}
       }
       if(pending&&expression.block&&!expression.invalid&&!pending.socialProposal?.delivery)pending.deliveryAdvice=deliveryAdvice(expression.block,{token:pending.expressionToken,memeIds:pending.memeIds,voiceAllowed:pending.voice?.use===true,standalone:true});
@@ -1499,21 +1528,23 @@ export class SocialRuntime {
       }
       clean=publicationReply(clean,publicationResults);
       if (pending?.qqInputWithdrawn) return;
-      if (!activity) try{this.life.acceptReply(clean);}catch{const plan=this.life.activePlan();if(plan)clean=`我这几天还在${plan.place}，先按原来的行程来呀。`;else clean='行程还没确定，先不乱许诺啦。';}
+      if (!activity) try{if(this.life.acceptReply(clean) && pending)delete pending.checkDraft;}catch{const plan=this.life.activePlan();if(plan)clean=`我这几天还在${plan.place}，先按原来的行程来呀。`;else clean='行程还没确定，先不乱许诺啦。';}
       if (pending?.maintenance && !blocks.length) this.health.backgroundPendingTurns=(this.health.backgroundPendingTurns??0)+1;
-      for (const block of blocks.slice(0, 1)) {
-        let delta;
-        try {
-          if (block.length > 8000) throw new Error('内部记忆块过长');
-          delta=JSON.parse(block);
-        } catch { this.health.memoryFailures++;this.learning?.record('rejected_format',{id:pending?.effectToken??crypto.randomUUID(),field:'summary',origin:'chat'});continue; }
-        if(event.data?.reason?.kind==='error'){this.learning?.record('not_saved',{id:pending?.effectToken??crypto.randomUUID(),field:'summary',origin:'chat'});continue;}
-        try {
-          if (activity) { pending.activityProfile = activityProfileDelta(delta, pending.sources); continue; }
-          if (pending && this.store.applyDelta(key, delta, pending.evidence, pending.maintenance?.records.map(e => e.id),undefined,undefined,{contextGeneration:pending.generation??null})) this.health.memoryUpdates++;
-          else this.health.memoryFailures++;
-        } catch { this.health.memoryFailures++; }
-      }
+      saveDraft(()=>{
+        for (const block of blocks.slice(0, 1)) {
+          let delta;
+          try {
+            if (block.length > 8000) throw new Error('内部记忆块过长');
+            delta=JSON.parse(block);
+          } catch { this.health.memoryFailures++;this.learning?.record('rejected_format',{id:pending?.effectToken??crypto.randomUUID(),field:'summary',origin:'chat'});continue; }
+          if(event.data?.reason?.kind==='error'){this.learning?.record('not_saved',{id:pending?.effectToken??crypto.randomUUID(),field:'summary',origin:'chat'});continue;}
+          try {
+            if (activity) { pending.activityProfile = activityProfileDelta(delta, pending.sources); continue; }
+            if (pending && this.store.applyDelta(key, delta, pending.evidence, pending.maintenance?.records.map(e => e.id),undefined,undefined,{contextGeneration:pending.generation??null})) this.health.memoryUpdates++;
+            else this.health.memoryFailures++;
+          } catch { this.health.memoryFailures++; }
+        }
+      });
       if (event.data?.reason?.kind === 'error') this.health.lastError = '模型轮次失败，请在 DSH 查看详情';
       if(pending?.memoryRevision!==undefined&&pending.memoryRevision!==this.store.corrections.revision(key,Object.keys(this.store.ensure(key).data.people))){this.status({lastMemoryCorrectionDecision:'stale-draft-cancelled'});return;}
       if (pending?.reminderReceipt) clean = reminderReply(pending,clean);
@@ -1550,7 +1581,9 @@ export class SocialRuntime {
           }
         }else if(chat.socialVoiceSent)textNeeded=false;
         if(textNeeded&&(!pending?.voice?.line||promisedLineCurrent(this,chat,pending))&&canTextFallback(pending))await this.originalSendText(chat, clean);
-        if (pending?.qqInputWithdrawn) return;
+        if (pending?.qqInputWithdrawn || pending?.superseded) return;
+        delete pending?.checkDraft;
+        if(chat.socialSentThisTurn)for(const save of deferred)save();
         const state = this.bridge.proactiveStates.get(key);
         if (state) {
           state.lastSpokeAt = Date.now(); state.lastConsiderAt = Date.now(); state.skipStreak = 0;
@@ -1773,6 +1806,7 @@ export function installBridge(bridge, cfg = settings()) {
     if(current?.ordinaryMotive&&!bridge.opts.config.dryRun&&rt.expansion.motives.ordinary.beforeWire(current.ordinaryMotive,segments,chat.socialVoiceText)===false)return false;
     chat.socialLastSentMessageId='';let ok;
     const deliveryStarted=voiceTiming&&!bridge.opts.config.dryRun?performance.now():null;
+    if(current)current.wireStarted=true;
     try{ok=await oldSend(chat,segments);if(deliveryStarted!==null && ok && chat.socialLastSentMessageId)voiceTiming.acknowledgedAt=Date.now();}
     catch(e){afterTransport(current,segments,{ok:false,dryRun:bridge.opts.config.dryRun,collectionImage});if(!collectionImage&&segments.some(s=>s.type==='image')&&!bridge.opts.config.dryRun)rt.memeLibrary?.recordSend(chat.ref.key,chat.socialMemeTrace,'unconfirmed');throw e;}
     finally{if(deliveryStarted!==null)voiceTiming.deliveryMs=performance.now()-deliveryStarted;}
