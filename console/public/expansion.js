@@ -2,6 +2,9 @@ let expansionData=null,expansionBusy=false;
 let targetDraftScope=null,targetEditRevision=0;
 const expansionDate=t=>t?new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚无记录';
 const expansionStatus={
+ 'practice-rest':'这次先不聊练习','practice-shared':'已经分享过这次练习',
+ 'voice-no-progress':'语音还没有新进展，先不催','voice-feedback-asked':'已经问过听感，等你回应',
+ 'voice-heard':'你已经听过了，不再追问','topic-closed':'你说过这件事先翻篇','voice-already-delivered':'语音已经发出，不再重复承诺',
  pending:'等待合适时机',considering:'正在考虑',success:'确认发出',skipped:'未发出','model-skip':'她选择安静',
  'offline-expired':'离线或已过时点','interrupted-no-retry':'中断，不补发','opportunity-expired':'本次机会已过时',offline:'已离线',
  'unknown-delivery':'送达未确认，不重发','disabled-or-offline':'主动交流已关闭或离线','timed-disabled':'定时分享已关闭','target-disabled':'此会话的主动交流已关闭',

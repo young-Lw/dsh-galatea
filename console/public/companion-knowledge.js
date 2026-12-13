@@ -220,6 +220,7 @@
     }),
     card({
       id:'target-frequency', question:'让她更常主动找我', title:'调整一个私聊或群的主动频率',
+      aliases:['为什么她总提同一件事','我说不用纠结了还会再问吗','我已经听过语音了还会再问吗'],
       page:'personality', pageTitle:'主动与群聊', scope:'选定的会话',
       controls:{
         who:id('target-select','选择已有群聊或私聊'), allow:id('target-proactive','允许对这个对象主动开口'),
@@ -231,7 +232,7 @@
         '在{period}点「每天」或「每周」。在同一周期内调高{count}，点{save}，看按钮旁的保存结果。',
       ],
       explanation:'先选要调整的会话。按同一个{period}调高{count}，这个会话就会更常有开口的机会；今天已经排好的机会照旧。',
-      note:'下个检查周期会采用新设置，今天已经排好的机会不会重抽。到了机会，角色也可以选择安静。',
+      note:'今天排好的机会不会重抽。QQ 私聊里，语音没进展时先不催，发出后最多主动问一次听感。听过后不再追问。好奇心和相关兴趣会让她偶尔聊起新的练习，没发成和听过后各最多一次。说「不用纠结」就翻篇。选中会话看「今天的主动交流」了解原因。一定提醒照常发送。',
     }),
     card({
       id:'quiet-hours',question:'怎么调整所有聊天的静默时段？',title:'给所有会话设置安静时间',page:'global',pageTitle:'全局设置',scope:'所有私聊和群聊',
@@ -509,7 +510,7 @@
     const topic = topics.find(t => t.name === (scopes[entry.id] ? 'proactive' : entry.id));
     const labels = entry.controls.filter(c => c.setting).map(c => c.label);
     const terms = [...(topic?.terms ?? entry.searchTerms ?? []), ...labels].map(normalize).filter(Boolean);
-    const phrases = [entry.question,entry.title,...(topic?.aliases ?? entry.aliases ?? [])].map(subject).filter(Boolean);
+    const phrases = [entry.question,entry.title,...(topic?.aliases ?? []),...(entry.aliases ?? [])].map(subject).filter(Boolean);
     const examples = phrases.map(text=>({text,parts:grams(text)}));
     const pieces = new Set([...terms,...phrases,entry.explanation,entry.note].flatMap(text=>[...grams(subject(text))]));
     const vocabulary = new Set([...terms,...phrases].flatMap(text=>[...words(text)]));
@@ -682,5 +683,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:86, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:87, entries, settings, get, search, rank});
 })();

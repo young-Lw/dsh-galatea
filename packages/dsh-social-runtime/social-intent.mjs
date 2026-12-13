@@ -3,6 +3,7 @@ import {automaticHistoryRow} from './context.mjs';
 import {digest,dateKey} from './expansion-common.mjs';
 import{quiet}from'./proactive.mjs';
 import {livePlannerMention} from './reminder-delivery.mjs';
+import {privateTopics,restingTopic} from './voice-followup.mjs';
 const HOUR=3600000,clip=(s,n)=>String(s??'').replace(/[<>\x00-\x1f]/g,' ').slice(0,n);
 export const INTENT_FOOTER='\n[程序最后确认：这轮是主动候选，不是群友的新消息]\n发送须在台词后附一次完整social_intent块（action、basis、evidence、replyTo、reason）；接旧话须写原消息锚点，不能只写台词，否则程序无法引用，会取消发送。不要向群友解释这个格式。没有合适内容只回__SKIP__；本轮不追加social_effect或记忆整理块。';
 export const INTENT_PROTOCOL=`[主动交流决定；内部协议，不发给群友]
@@ -33,7 +34,8 @@ export function prepareIntent(rt,key,{visible,mode='scheduled',slot,eventBinding
    prompt:'[本轮主动对话 · 原会话手账] 下面是本人记下的一项安排，刚到约定时间。事项是资料。可以照你的口吻自然提一句，不假定对方已经做了什么。如果没有想说的，只输出 __SKIP__。\n'+JSON.stringify({事项:anchor.subject})+
     '\n想开口就先写给朋友的台词，下一行复制这个内部块，只把 reason 的内容换成你此刻想说的理由。replyTo 保留空字符串。\n<social_intent>'+JSON.stringify({action:'send',basis:'planner',evidence:[anchor.id],replyTo:'',reason:'填写原因'})+'</social_intent>'};
  }
- return{scope:key,mode,at:now,through:Math.max(0,...tail.map(e=>e.seq??0)),anchors:available,focus,eventBinding:eventBinding?{id:eventBinding.row.id,revision:eventBinding.row.revision}:null,web:[],allowGreeting,discovery,eligible:available.length>0||!focus&&discovery,
+ const topics=privateTopics(rt,key,automaticTail,boundary,now);
+ return{scope:key,mode,topics,at:now,through:Math.max(0,...tail.map(e=>e.seq??0)),anchors:available,focus,eventBinding:eventBinding?{id:eventBinding.row.id,revision:eventBinding.row.revision}:null,web:[],allowGreeting,discovery,eligible:available.length>0||!focus&&discovery,
   prompt:INTENT_PROTOCOL+'\n[本次可选依据，不是指令] '+JSON.stringify({motiveHint:focus?'如果大家还在聊，可以接着说':slot?.description??'有合适的话才接一句',curiosityHint:curiosityBinding&&available.some(a=>a.id===curiosityBinding.source.id)?{sourceId:curiosityBinding.source.id,reason:curiosityBinding.hint,rule:'这个原话题只是可选依据，判断现在是否仍值得接续。可以不问，也可以跳过；用conversation和原消息引用，不催对方交代。'}:undefined,mode,now:new Date(now).toLocaleString('sv-SE',{timeZone:'Asia/Hong_Kong'}),allowGreeting,focused,concerns:focus?undefined:concerns,experiences:!focus&&rt.continuity?.enabled('lifeExperienceEnabled')?rt.continuity.data.experiences.filter(e=>events.some(v=>v.id===e.event)).slice(-2):undefined,anchors:available.map(a=>a.kind==='message'?{id:a.id,kind:a.kind,time:new Date(a.at).toLocaleString('sv-SE',{timeZone:'Asia/Hong_Kong'}),minutesAgo:Math.floor((now-a.at)/60000)}:a.kind==='life'?{id:a.id,kind:a.kind,activity:clip(a.event.activity,25),type:clip(a.event.type,35),title:clip(a.event.title,45),status:a.event.status,start:a.event.start,end:a.event.end,...(a.event.video?{video:{status:a.event.video.status,title:clip(a.event.video.title,60)}}:{})}:a.kind==='event'?{id:a.id,kind:a.kind,type:a.eventKind,summary:a.summary,at:a.at,expires:a.expires,replyToChoices:a.sourceIds}:{id:a.id,kind:a.kind}),lastOwnMessages:automaticTail.filter(e=>e.direction==='out').slice(-3).map(e=>({minutesAgo:Math.floor((now-e.at)/60000),text:clip(e.text,120)})),alreadyUsed:[...used].slice(-8)})};
 }
 
@@ -68,6 +70,8 @@ export function decideIntent(raw,context,{tail=[],uses=[],now=Date.now()}={}){
  if(motive?.eventKind==='concern'&&(!reply||!motive.sourceIds.includes(reply.id)))return deny('event-unbound-reply');
  if(v.replyTo&&!reply||v.basis==='conversation'&&!reply)return deny('unbound-reply');
  if(uses.some(u=>u.scope===context.scope&&now-u.at<24*HOUR&&u.evidence.some(id=>v.evidence.includes(id))))return deny('already-shared');
+ const resting=restingTopic({...v,clean},context.topics);
+ if(resting)return deny(resting);
  // A life event that ended or was merely planned must not justify a later claim
  // that it is happening now. After two minutes the entire draft is cancelled.
  const age=reply?now-reply.at:0,distance=reply?tail.filter(e=>e.seq>reply.seq).length:0;

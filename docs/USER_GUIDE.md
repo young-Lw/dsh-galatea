@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.68**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.69**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -52,8 +52,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.68
-Set-Location .\Galatea-1.70.68
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.69
+Set-Location .\Galatea-1.70.69
 ```
 
 ## 2. 初始化自己的角色
@@ -170,6 +170,8 @@ node .\console\server.mjs
 Antigravity 打开「Agent 与额度 → 外部连接与唤醒」，点「读取可用模型」，在连接列出的原名里选好，再点「确认连接设置」。DSH 到「Agent 与额度 → DSH 模型」读取目录，分别选择聊天和后台的模型，在底部保存。[连接、模型与额度说明](EXTERNAL_AGENTS.md)
 
 ### 查看角色的日常和调整聊天频率
+
+QQ 私聊里，语音还没发出时，角色会避免反复催你检查。发出后她可以主动问一次听感。你回「听过了」，她就不再追问。她偶尔也会想聊聊自己接下来想练什么，好奇心越强、兴趣越相关，机会越大。没发成和听过后各最多分享一次，重启不会重抽。想翻篇就说「不用纠结说话的事啦」。其他聊天和「一定提醒」照常。想再听，直接开口就行。选中「主动与群聊」里的会话，在「今天的主动交流」可看跳过原因。
 
 「生活与心情」里的作息、近期生活和长期经历都可以点整行展开。改过生活开关后，点页面底部的「保存设置」。「主动与群聊」打开后先选一个现有私聊或群，点「每天」或「每周」，填写平均机会数，再点「保存这个对象」。按钮旁会显示是否保存成功；同页的好友转达回执可直接看到。
 
