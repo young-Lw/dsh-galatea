@@ -335,7 +335,11 @@ export function parseWebPage(page, { forum = false, watch = false } = {}) {
     if (forum) {
       const classes = (a.class || '').split(/\s+/);
       next.forumExcluded = parent.forumExcluded || next.skip || next.linkLandmark || next.recommendationContainer;
-      next.forumPost = !next.forumExcluded && (parent.forumPost || name === 'article' || a.itemprop === 'articleBody' ||
+      // Discourse's anonymous HTML nests the actual text beside author/date
+      // metadata. Neither the outer topic nor generic itemprop=text is proof.
+      next.discoursePost = classes.includes('crawler-post') && classes.includes('topic-body');
+      const discourseBody = parent.discoursePost && classes.includes('post') && a.itemprop === 'text';
+      next.forumPost = !next.forumExcluded && (discourseBody || parent.forumPost || name === 'article' || a.itemprop === 'articleBody' ||
         classes.some(c => ['d_post_content','topic_content','reply_content','post-content','cooked'].includes(c)));
       next.forumQuote = parent.forumQuote || ['q','blockquote','code','pre'].includes(name) ||
         classes.some(c => ['quote','quotecontent','quote_content','post-quote','quoted'].includes(c));

@@ -156,7 +156,11 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
       const qq=linkedQQ(b);
       const aliases=qq?loadIdentity(admin,cfg).botAliases:[];
       db.function('bond_query',question=>Number(Boolean(qq)&&asksBond(question,runtime()?.identity?.botAliases??aliases)));
-      const options={generate,request,current,signal,report,settle};
+      // Long polling is idle. Only a real turn preempts background reading.
+      const options={request,current,signal,report,settle,generate:args=>{
+        const reader=runtime()?.expansion?.forumReader;
+        return reader?reader.duringChat(()=>generate(args)):generate(args);
+      }};
       const startChat=()=>{
         if(chatWorker){chatWake=true;return;}
         chatWake=false;

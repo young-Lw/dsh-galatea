@@ -12,12 +12,15 @@ export function normalizeProjects(data){
 export function projectBrief(p){return{id:p.id,activity:p.activity??'',type:p.type??'',title:p.title,...(p.videoEvidence?{videoEvidence:p.videoEvidence}:{}),phase:projectPhase(p),lastResult:p.lastResult?{event:p.lastResult.event,kind:p.lastResult.kind,text:p.lastResult.text,at:p.lastResult.at,...(p.lastResult.range?{range:p.lastResult.range}:{}),...(p.lastResult.adequacy?{adequacy:p.lastResult.adequacy}:{})}:null,nextGoal:p.nextGoal??'',revision:p.revision??0};}
 // A draw only replaces some existing activity slots. Always reserve an exploratory
 // slot when there are at least two; never create extra activities or model calls.
+// Keep the scheduled rest itself. Never erase an already assigned project
+// or convert a continuation into a forum slot during an upgrade.
+const reserveRest=(diary,activity)=>activity==='发呆休息' && diary.controls().forumReadingEnabled===true;
 export function continuationChoices(diary,dayKey,count,catalog){
  if(!projectOn(diary)||!count)return[];
  const ratio=continuityConfig(diary.controls()).lifeContinuationRatio;
  // A video title/range does not prove progress in a whole series. Such projects
  // remain readable evidence; automatic episode continuation is a later stage.
- const available=[...diary.data.projects.filter(p=>projectPhase(p)==='active'&&p.lastResult&&p.nextGoal&&!VIDEO_ACTIVITIES.includes(p.activity)&&catalog.some(c=>c.label===p.activity)),...(diary.videoResumeProjects?.()??[])];
+ const available=[...diary.data.projects.filter(p=>projectPhase(p)==='active'&&p.lastResult&&p.nextGoal&&!reserveRest(diary,p.activity)&&!VIDEO_ACTIVITIES.includes(p.activity)&&catalog.some(c=>c.label===p.activity)),...(diary.videoResumeProjects?.()??[])];
  const ordered=available.sort((a,b)=>roll(diary.data.seed,dayKey+a.id)-roll(diary.data.seed,dayKey+b.id));
  const slots=[];for(let i=0;i<count;i++)if(roll(diary.data.seed,dayKey+'continue'+i)<ratio)slots.push(i);
  const cap=count>1?count-1:1;
@@ -25,6 +28,8 @@ export function continuationChoices(diary,dayKey,count,catalog){
 }
 export function attachProject(diary,event,value){
  if(!projectOn(diary))return;
+ if(reserveRest(diary,event.activity)&&event.interruptible&&!event.busy&&!event.projectId&&
+    !event.continuation&&!event.video&&!event.videoResume)return;
  let p=event.continuation?diary.data.projects.find(p=>p.id===event.continuation.id):null;
  if(p&&p.title!==event.title)throw Error('LIFE_PROJECT_TITLE_CHANGED');
  p??=diary.data.projects.find(p=>p.title===event.title&&(!p.activity||p.activity===event.activity));
