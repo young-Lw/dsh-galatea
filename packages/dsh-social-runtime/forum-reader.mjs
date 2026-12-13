@@ -100,13 +100,20 @@ export class ForumReader{
   }catch{this.damaged=true;}
  }
  controls(){const rt=this.exp.rt;return rt.cfg.adminRoot?(loadControls(rt.cfg.adminRoot)??rt.cfg.controls):rt.cfg.controls;}
- eligible(c){return c.forumReadingEnabled===true&&c.expandedLifeEnabled===true&&this.exp.ready()&&
+ interrupt(){this.session?.abort();}
+ async duringChat(work){
+  this.chatCount=(this.chatCount??0)+1;
+  this.interrupt();
+  try{return await work();}finally{this.chatCount--;}
+ }
+ eligible(c){return !this.chatCount&&c.forumReadingEnabled===true&&c.expandedLifeEnabled===true&&this.exp.ready()&&
   !this.exp.rt.active?.size&&!this.exp.rt.waitingTurns?.size&&!this.exp.rt.closed&&!this.exp.closed&&
   ![...(this.exp.rt.jobs?.values()??[])].some(queue=>queue.some(job=>!job.proactive));}
  async tick(){
   if(this.running||this.damaged||this.exp.rt.cfg.controls?.forumReadingEnabled!==true)return false;
   this.running=true;
-  try{return await this.readActivity();}catch{return false;}finally{this.running=false;}
+  this.session=new AbortController();
+  try{return await this.readActivity();}catch{return false;}finally{this.session=null;this.running=false;}
  }
  async review(pick,pages,current,signal){
   const exp=this.exp,mem=exp.rt.selfMemory;
@@ -155,7 +162,9 @@ export class ForumReader{
   const save=()=>writeReadingState(this.root,state);
   save();
   this.web??=createForumReadingWeb(exp.rt);
-  const signal=AbortSignal.any([exp.abort.signal,AbortSignal.timeout(50000)]);
+  const session=this.session;
+  const signal=AbortSignal.any([exp.abort.signal,...(session?[session.signal]:[]),
+    AbortSignal.timeout(Math.max(1,Math.min(50000,Math.floor(slot.end-exp.now()))))]);
   const current=()=>{
    try{
     const c=this.controls(),latest=readingPolicy(this.root);
@@ -202,7 +211,7 @@ export class ForumReader{
    }
    if(!current())throw Object.assign(Error('stopped'),{code:'revoked'});
   }catch(e){
-   row.status=!current()?'stopped':outcomes[e.code]??'unavailable';emptyPages(row);
+   row.status=session?.signal.aborted?'interrupted':!current()?'stopped':outcomes[e.code]??'unavailable';emptyPages(row);
    if(opened&&row.status==='withdrawn')withdraw(state,opened);
    if(opened&&row.status==='no_body')withdraw(state,opened,'superseded');
   }

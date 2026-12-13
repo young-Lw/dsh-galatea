@@ -924,7 +924,10 @@ export class SocialRuntime {
     const key = chat.ref.key;
     if (!this.acceptsSession(key,String(chat.agent?.session?.id))) return false;
     const proactive = this.bridge.pendingProactive.delete(key);
-    if(!proactive)this.cancelInterjection(key);
+    if(!proactive){
+      this.expansion?.forumReader?.interrupt?.();
+      this.cancelInterjection(key);
+    }
     const source=proactive?undefined:(this.sourceCache.get(key+':'+String(messageId))??this.store.recent(key,200).findLast(e=>e.direction==='in'&&(messageId===undefined||e.messageId===String(messageId))));
     const soft=!proactive&&this.softMessages.delete(key+':'+String(source?.messageId));
     const owner=this.identity?.ownerQQ;
