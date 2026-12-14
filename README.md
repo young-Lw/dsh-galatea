@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.80-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.81-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -85,7 +85,7 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.80-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.80-preview.1/SHA256SUMS.txt) · [1.70.80 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.80-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.81-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.81-preview.1/SHA256SUMS.txt) · [1.70.81 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.81-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
 1. 安装 Node.js。本版实测 22.20.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v22.20.0/node-v22.20.0-x64.msi) · [其他机型](https://nodejs.org/dist/v22.20.0/)
 2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)
