@@ -442,8 +442,24 @@ function curiositySummary(row) {
  return '目前还没有答案。';
 }
 
-function curiositySourceMarkup(row) {
- const proof=row.forumSource??row.evidence;
+function curiosityProof(row) {
+ return row.forumState==='source-changed'?null:row.forumSource??row.evidence;
+}
+
+function curiosityNext(row){
+ if(row.status==='paused')return '已手动暂停，恢复关注后再看。';
+ if(row.forumState==='source-changed')return '原来的段落已无法核对，等新的依据。';
+ if(row.status==='answered')return '已经找到答案，先查到这里。';
+ if(row.forumState==='no-new-material')return '这次只读到旧材料，先放一放。';
+ if(row.status==='shelved')return '暂时搁置，等有新线索再看。';
+ if(row.forumState==='lead')return '有了新线索，还可以顺着它往下查。';
+ if(row.status==='material'||curiosityProof(row))return '证据还不够，等新线索。';
+ return '还缺能核对的材料，等线索。';
+}
+
+function curiositySourceMarkup(row,preview=false) {
+ const proof=curiosityProof(row);
+ if(preview&&!proof?.quote)return '<span>'+esc(curiositySummary(row))+'</span>';
  if(!proof){
   if(row.forumState==='source-changed')return '<p>先前记录的段落已不可核对。</p>';
   if(row.sourceKind==='chat')return '<p>由所选会话里的话题引出，可以回原会话核对。</p>';
@@ -454,13 +470,14 @@ function curiositySourceMarkup(row) {
  const from=Number.isFinite(proof.from)?Math.round(proof.from):undefined;
  const to=Number.isFinite(proof.to)?Math.round(proof.to):undefined;
  const time=from===undefined?'':to>from?' · '+from+'–'+to+' 秒':' · '+from+' 秒';
+ if(preview)return '<small>'+esc(type+time)+'</small><span>'+esc(proof.quote)+'</span>';
  const url=forumSource(proof.url,row.forumSource?'打开原帖':'在 B 站查看');
  return `<p class="curiosity-source-label">${esc(type+time)}</p><blockquote>${esc(proof.quote)}</blockquote>${url}`;
 }
 
 function curiosityDetailMarkup(row,editable){
  const question=row.question??row.topic;
- const combined=row.answer&&row.answer===(row.forumSource??row.evidence)?.quote;
+ const combined=row.answer&&row.answer===curiosityProof(row)?.quote;
  const relations={supplement:'补充',qualify:'限定',replace:'修正'};
  const relation=relations[row.relation];
  const canResume=['paused','shelved'].includes(row.status);
@@ -476,15 +493,22 @@ function curiosityDetailMarkup(row,editable){
     ${row.view?'<p>当前看法'+(relation?' · '+relation:'')+' · '+esc(row.view)+'</p>':''}
   </section>
   ${combined?'':'<section class="curiosity-evidence-section"><h3>'+(row.status==='answered'?'依据':'线索出处')+'</h3>'+curiositySourceMarkup(row)+'</section>'}
+  <p class="study-next">${esc(curiosityNext(row))}</p>
   ${editable&&curiosityCanPause(row)?`<button type="button" class="button ghost curiosity-pause" data-curiosity-pause="${esc(row.id)}">${canResume?'恢复关注':'暂停关注'}</button>`:''}`;
 }
 
 function curiosityListMarkup(rows){
- return rows.map(row=>`<button type="button" class="curiosity-list-row" data-curiosity-question="${esc(row.id)}" aria-haspopup="dialog">
-  <span class="curiosity-row-copy"><small>${esc(row.topic)}</small><strong>${esc(row.question??row.topic)}</strong>
-    <span class="curiosity-row-preview">${esc(curiositySummary(row))}</span></span>
-  <span class="curiosity-row-side"><span class="curiosity-state ${row.status==='answered'?'answered':''}">${esc(curiosityState(row))}</span>
-    <span class="curiosity-view-label">查看详情</span></span></button>`).join('');
+ return rows.map(row=>{
+  const done=row.status==='answered'&&row.forumState!=='source-changed';
+  const icon=done?'M5 3h14v18l-7-5-7 5z M9 9l2 2 4-4':'M3 3h18M3 21h18M6 3v4l6 5-6 5v4M18 3v4l-6 5 6 5v4';
+  return `<button type="button" class="curiosity-list-row${done?' resolved':''}" data-curiosity-question="${esc(row.id)}" aria-haspopup="dialog">
+   <span class="study-label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg>${esc(curiosityState(row))}
+    <span>${esc(row.topic)}</span></span>
+   <strong>${esc(row.question??row.topic)}</strong>
+   <span class="study-excerpt">${curiositySourceMarkup(row,true)}</span>
+   <span class="study-foot">${esc(curiosityNext(row))}<span class="curiosity-view-label">查看详情</span></span>
+  </button>`;
+ }).join('');
 }
 
 const curiosityRow=id=>[...$('#curiosity-rows').querySelectorAll('[data-curiosity-question]')].find(node=>node.dataset.curiosityQuestion===id);
