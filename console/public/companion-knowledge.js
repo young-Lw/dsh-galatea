@@ -198,8 +198,8 @@
       aliases:['为什么我已经补完还被追问','话说一半她会等多久','怎么让她别秒回','消息回得太快了怎么办','怎么让长回复晚一点发','一次回好几条，能隔一会再发吗','打字越多可以等久一点吗','生活感回复延迟在哪','语音合成完还要再等吗','QQ 语音合成时间算进回复延迟吗'],
       searchTerms:['秒回','回得太快','回复太快','多条连发','分条发送','长回复','聊天回复延迟','语音发送等待'],
       controls:{pace:setting('delayEnabled','聊天回复延迟'),save:sharedSave},landing:'pace',
-      explanation:'到「全局设置」的「所有会话的回复节奏」，打开{pace}后点{save}。文字或台词越长，留出的时间越长，有上限。一轮先发语音时，从开始准备语音算起，音频备好后只等剩余时间。',
-      steps:['在「所有会话的回复节奏」打开{pace}。','点{save}，运行中的聊天服务读入设置后生效。'],
+      explanation:'到「全局设置」的「回复节奏」，打开{pace}后点{save}。文字或台词越长，留出的时间越长，有上限。一轮先发语音时，从开始准备语音算起，音频备好后只等剩余时间。',
+      steps:['在「回复节奏」打开{pace}。','点{save}，运行中的聊天服务读入设置后生效。'],
       note:'普通 QQ 回复的首条按字数留出 2 至 8 秒，文字从回复备好时算起，语音从开始准备时算起。同一轮后续按字数留出 1.8 至 3.5 秒，从上一条确认送达算起。紧急求助跳过这段等待。普通消息合并停顿用于等你连着发来的几句话。QQ 私聊里，角色觉得话没说完时最多再等两秒。追问交给 QQ 前收到补句，会合起来重答一次。已经发出的消息可能与你的补句撞在一起。',
     }),
     card({
@@ -250,7 +250,7 @@
       id:'quiet-hours',question:'怎么调整所有聊天的静默时段？',title:'给所有会话设置安静时间',page:'global',pageTitle:'全局设置',scope:'所有私聊和群聊',
       aliases:['夜里不想收主动消息','手账通知的安静时间在哪改'],searchTerms:['静默时段','静默时间','夜间免打扰'],
       controls:{hours:setting('quietHours','主动发言和手账通知的静默时段'),save:id('save-quiet','保存静默时段')},landing:'hours',
-      explanation:'在{hours}填写起止时间，按 UTC+8，可以跨午夜。',steps:['例如填 22:30-07:30，然后点{save}。','保存后回到时段输入框，可在下方核对已保存的时间。'],note:'主动发言和手账通知共用这个时段。用户发来的普通文字仍可照常接话。'
+      explanation:'在{hours}分别选开始和结束时间，按 UTC+8，可以跨午夜。',steps:['选 22:30 到次日 07:30，核对时间轴后点{save}。','在按钮上方核对已保存时段。需要午休时可再添加一段。'],note:'主动发言暂停，手账通知含「一定提醒」跳过本次，不补发。普通消息仍可接话。'
     }),
     card({
       id:'global-proactive', question:'所有会话都不主动', title:'检查所有会话的主动交流总控',
@@ -695,5 +695,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:102, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:103, entries, settings, get, search, rank});
 })();

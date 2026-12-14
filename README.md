@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.84-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.85-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -26,6 +26,7 @@
 
 - **聊天语音**　准备所选引擎的运行环境、模型权重和有权使用的参考录音。IndexTTS 2.5 需要 NVIDIA 显卡。去「声音实验室」试听，喜欢再点「设为默认聊天语音」。识别你发来的语音也要另配。[语音依赖与下载](docs/DEPENDENCIES.md#聊天语音)
 - **角色翻唱**　准备 Python、Seed-VC V1 歌声权重、导唱和音色参考。直接拿成品歌曲点唱还需 FFmpeg、FFprobe 和 GPT-SoVITS 的人声分离环境与模型。[音乐工作台](docs/DEPENDENCIES.md#音乐工作台音乐账号与歌声)
+- **夜里想安静一点？**　在「全局设置」选好静默时段，核对时间轴后保存。你仍能找她聊天。到点的手账通知会跳过这一次，包含「一定提醒」。
 - **QQ 断了，或语音没启动？**　点「今日总览」里的提示，直接去处理。回到首页就能看恢复情况。
 - **谁在回 QQ？**　打开「Agent 与额度」就能看到当前回复者、各连接的余量和切换条件。点额度行查看详情。
 - **换模型**　「Agent 与额度」里能分别选 DSH 的聊天和后台模型。想用 Antigravity 回 QQ，还要保留 DSH、装好并登录官方 CLI。可查五小时和周额度，选择用完后是否换回 DSH。[连接与自动切换](docs/EXTERNAL_AGENTS.md)
@@ -87,7 +88,7 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.84-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.84-preview.1/SHA256SUMS.txt) · [1.70.84 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.84-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.85-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.85-preview.1/SHA256SUMS.txt) · [1.70.85 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.85-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
 1. 安装 Node.js。本版实测 22.20.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v22.20.0/node-v22.20.0-x64.msi) · [其他机型](https://nodejs.org/dist/v22.20.0/)
 2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)
