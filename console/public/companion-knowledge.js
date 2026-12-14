@@ -321,12 +321,12 @@
     card({
       id:'voice-preview-engine', question:'怎么把 CosyVoice 3 设成默认聊天语音？', title:'选择 QQ 聊天使用的引擎和参考音',
       page:'voice', pageTitle:'声音实验室', scope:'QQ 聊天语音和本机试听',
-      aliases:['哪里换 TTS 引擎','怎么切换 CosyVoice 3 和 GPT-SoVITS','只有一个语音引擎需要设默认吗','换默认试听引擎会影响 QQ 语音吗','怎么把 CosyVoice 3 设成默认试听引擎？','怎么设默认语音引擎','我接了两个语音引擎怎么选','QQ 怎么用刚试听的音色','怎么把新的参考音用在私聊'],
+      aliases:['如何放弃试听修改','试听会换掉 QQ 的声音吗','哪里换 TTS 引擎','怎么切换 CosyVoice 3 和 GPT-SoVITS','只有一个语音引擎需要设默认吗','换默认试听引擎会影响 QQ 语音吗','怎么把 CosyVoice 3 设成默认试听引擎？','怎么设默认语音引擎','我接了两个语音引擎怎么选','QQ 怎么用刚试听的音色','怎么把新的参考音用在私聊'],
       searchTerms:['默认试听引擎','默认语音引擎','切换语音引擎','两个引擎','QQ 语音引擎','默认聊天语音'],
-      controls:{engine:id('voice-engine','试听引擎'),ref:id('voice-reference','参考音'),save:id('voice-default','设为默认聊天语音'),refresh:id('voice-lab-refresh','重新检查')},landing:'engine',
-      explanation:'在{engine}选引擎，在{ref}选声音。可以先试听，满意后点{save}，QQ 聊天和下次试听都会使用这组选择。',
+      controls:{engine:id('voice-engine','试听引擎'),ref:id('voice-reference','参考音'),discard:id('voice-discard','放弃试听修改'),save:id('voice-default','设为默认聊天语音'),refresh:id('voice-lab-refresh','重新检查')},landing:'engine',
+      explanation:'顶部显示「QQ 聊天用声」和「这次试听」。在{engine}和{ref}里试选，点{discard}可清空试听并恢复原选择。',
       steps:['打开「声音实验室」，刚配置好引擎时可点{refresh}。只有一种可用时，列表会自动选中。','选择{engine}和{ref}，点{save}立即保存。声音实验室顶部会显示 QQ 聊天实际选用的引擎和参考音。'],
-      note:'临时选择和试听只影响这次预览。唱歌沿用歌声引擎和自己的音色设置。',
+      note:'临时选择和试听只影响这次预览。设为默认只保存引擎和参考音，放弃试听不会撤销已保存的设置。唱歌沿用歌声引擎和自己的音色设置。',
     }),
     card({
       id:'voice-cosy-setup', question:'怎么自己接入 CosyVoice 3？', title:'配置本机引擎与录音文件',
@@ -683,5 +683,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:98, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:99, entries, settings, get, search, rank});
 })();

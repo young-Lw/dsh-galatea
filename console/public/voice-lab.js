@@ -34,8 +34,27 @@
     select.value = choice;
   }
 
+  const discard = get('voice-discard');
+  function clearRecording() {
+    if (audioUrl) {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      player.classList.add('hidden');
+      URL.revokeObjectURL(audioUrl);
+      audioUrl = '';
+    }
+    feedback.hidden = true;
+    feedback.textContent = '';
+  }
+
   function buttons() {
     const item = selected();
+    const ref = item?.references.find(row => row.id === reference.value);
+    get('voice-trial-state').textContent = item ? item.label + ' · ' + (ref?.label || '请选择参考音') : '暂无可用引擎';
+    discard.disabled = busy || !(temporaryEngine || referenceChoices.size || styleChoices.size || speedChoices.size ||
+      preferredLanguage !== 'auto' || !usingExample || audioUrl);
+    text.readOnly = busy;
     engine.disabled = busy;
     reference.disabled = busy || !item;
     language.disabled = busy || !item;
@@ -44,6 +63,8 @@
     refresh.disabled = busy;
     const alreadySaved = state.sharedDefault && item?.id === state.chatEngine && reference.value === state.chatReference;
     makeDefault.disabled = busy || !item || !reference.value || alreadySaved;
+    get('voice-apply-hint').textContent = item && ref && !alreadySaved
+      ? '确认后 QQ 将使用 ' + item.label + ' · ' + ref.label : '';
     preview.disabled = busy || !item || !reference.value || !language.value || !text.value.trim();
   }
 
@@ -64,10 +85,10 @@
     get('voice-preview-speed-value').textContent = Number(speed.value).toFixed(2)+'×';
   }
 
-  function fields() {
+  function fields(restoreChat = false) {
     const item = selected();
     const refs = item?.references ?? [];
-    const ref = referenceChoices.get(item?.id) ?? (item?.id === state.defaultEngine ? state.defaultReference : '');
+    const ref = restoreChat && item?.id === state.chatEngine ? state.chatReference : referenceChoices.get(item?.id) ?? (item?.id === state.defaultEngine ? state.defaultReference : '');
     options(reference, refs, (refs.find(row => row.id === ref) ?? refs[0])?.id ?? '', '暂无参考音');
     const supported = item ? ['auto', ...item.languages.filter(code => code !== 'auto' && Object.hasOwn(languageNames, code))] : [];
     const active = supported.includes(preferredLanguage) ? preferredLanguage : supported[0] ?? '';
@@ -79,11 +100,11 @@
     buttons();
   }
 
-  function render(snapshot) {
+  function render(snapshot, restoreChat = false) {
     state = snapshot;
     const available = state.engines.filter(item => item.available);
     const saved = available.find(item => item.id === state.defaultEngine);
-    const current = available.find(item => item.id === temporaryEngine) ?? saved ?? available[0];
+    const current = available.find(item => item.id === (restoreChat ? state.chatEngine : temporaryEngine)) ?? saved ?? available[0];
     options(engine, state.engines, current?.id ?? '', '尚未接入试听引擎');
     const chat = state.engines.find(row => row.id === state.chatEngine);
     const chatRef = chat?.references.find(row => row.id === state.chatReference)?.label;
@@ -92,13 +113,13 @@
     get('voice-chat-settings-hint').hidden=!chat;
     get('continuity-voice-settings').hidden=chat?.id!=='gpt-sovits';
     get('voice-default-state').textContent = chat
-      ? ['QQ 聊天', chat.label, chatRef, chat.available ? '' : '暂不可用'].filter(Boolean).join(' · ')
-      : '尚未接入聊天引擎';
+      ? [chat.label, chatRef, chat.available ? '' : '暂不可用'].filter(Boolean).join(' · ')
+      : state.savedEngine ? '默认声音暂不可用，请检查引擎和参考音' : '尚未接入聊天引擎';
     const reasons = available.length ? [] : ['在下方接入任意一种语音引擎后即可试听。'];
     const unavailable = get('voice-unavailable');
     unavailable.hidden = !reasons.length;
     unavailable.textContent = reasons.join('\n');
-    fields();
+    fields(restoreChat);
   }
 
   async function load() {
@@ -106,6 +127,7 @@
     busy = true;
     buttons();
     try {
+      clearRecording();
       render(await json('voice-lab'));
     } catch (error) {
       render({engines:[], defaultEngine:null});
@@ -119,28 +141,48 @@
     }
   }
 
+  discard.addEventListener('click', () => {
+    if (discard.disabled) return;
+    clearRecording();
+    for (const choices of [styleChoices, speedChoices, referenceChoices]) choices.clear();
+    temporaryEngine = '';
+    preferredLanguage = 'auto';
+    usingExample = true;
+    text.value = text.defaultValue;
+    render(state, true);
+    feedback.textContent = '已放弃试听修改，QQ 聊天用声未更改。';
+    feedback.hidden = false;
+    engine.focus({preventScroll:true});
+    get('voice-default-state').scrollIntoView({block:'center',behavior:'instant'});
+  });
+
   engine.addEventListener('change', () => {
+    clearRecording();
     temporaryEngine = engine.value;
     fields();
   });
   reference.addEventListener('change', () => {
+    clearRecording();
     referenceChoices.set(engine.value, reference.value);
     tuningFields();
     window.voiceLab.showReference?.();
     buttons();
   });
-  style.addEventListener('change', () => styleChoices.set(engine.value, style.value));
+  style.addEventListener('change', () => { clearRecording(); styleChoices.set(engine.value, style.value); buttons(); });
   speed.addEventListener('input', () => {
+    clearRecording();
     speedChoices.set(engine.value, Number(speed.value));
+    buttons();
     get('voice-preview-speed-value').textContent = Number(speed.value).toFixed(2)+'×';
   });
   language.addEventListener('change', () => {
+    clearRecording();
     preferredLanguage = language.value;
     text.lang = preferredLanguage === 'auto' ? '' : preferredLanguage;
     if (usingExample) text.value = examples[preferredLanguage];
     buttons();
   });
-  text.addEventListener('input', () => { usingExample = false; buttons(); });
+  text.addEventListener('input', () => { clearRecording(); usingExample = false; buttons(); });
   let pendingLoad;
   function activate() {
     pendingLoad ??= load().finally(() => { pendingLoad = null; });
@@ -171,12 +213,12 @@
     const caption = [item.label, languageNames[input.language], reference.selectedOptions[0].textContent, input.speed.toFixed(2)+'×'].join(' · ');
     busy = true;
     buttons();
+    clearRecording();
     preview.setAttribute('aria-busy', 'true');
     preview.lastChild.textContent = '正在本机合成…';
     try {
       const response = await api('voice-preview', input);
       const nextUrl = URL.createObjectURL(await response.blob());
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
       player.src = audioUrl = nextUrl;
       player.classList.remove('hidden');
       feedback.textContent = '试听已生成 · ' + caption;
