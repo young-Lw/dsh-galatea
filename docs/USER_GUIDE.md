@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.78**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.79**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -54,8 +54,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.78
-Set-Location .\Galatea-1.70.78
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.79
+Set-Location .\Galatea-1.70.79
 ```
 
 ## 2. 初始化自己的角色
@@ -252,7 +252,7 @@ CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。In
 
 ## 查找已收藏的表情
 
-在「表情收藏夹」用关键词搜索备注、标签或文件名，也可以按状态和来源筛选。点开表情查看原图和使用备注。点「返回收藏夹」会保留搜索词、筛选和滚动位置。单张图的备注、标签和启用状态由详情里的「保存更改」确认。
+在「表情收藏夹」用关键词搜索备注、标签或文件名，也可以按状态和来源筛选。例如，输入「晚安」，选「已停用」和「手动收藏」，就能找回自己停用的晚安表情。点开表情查看使用备注和标签。受保护的图片需点「仅在本机查看原图」才会显示。点「重置筛选」恢复已启用、全部来源并清空关键词。点「返回收藏夹」会保留搜索词、筛选和滚动位置。单张图的备注、标签和启用状态由详情里的「保存更改」确认。
 
 ## 按昵称查找画像
 
