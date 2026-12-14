@@ -18,6 +18,18 @@
 
   const entries = [
     card({
+      id:'diagnose-qq', question:'QQ 断线怎么恢复？',title:'检查 QQ 连接',page:'services',pageTitle:'服务与诊断',scope:'当前部署的 QQ 账号',
+      aliases:['QQ 断线了怎么办','怎么重新连接 QQ'],searchTerms:['QQ 断线','QQ 未连接'],
+      controls:{qq:id('service-napcat-title','QQ 连接'),settings:id('station-config','QQ 连接设置')},landing:'qq',
+      explanation:'先看{qq}里的提示。',steps:['本机客户端退出时，启动客户端并登录。','如果提示认证失败，打开{settings}核对地址、账号和令牌。'],note:'显示「QQ 身份已确认」后再回到今日总览。'
+    }),
+    card({
+      id:'diagnose-voice',question:'语音服务未启动怎么办？',title:'恢复语音服务',page:'services',pageTitle:'服务与诊断',scope:'本机语音合成与识别',
+      aliases:['语音服务怎么恢复','启动语音服务'],searchTerms:['语音服务未启动','语音合成未就绪'],
+      controls:{voice:id('service-voice-title','语音服务')},landing:'voice',
+      explanation:'在{voice}里分开查看合成和识别。',steps:['点「启动语音」，等待需要的项目显示就绪。','如果一直没有响应，再试「恢复语音」。'],note:'按需待机的引擎会自动唤醒。'
+    }),
+    card({
       id:'home-reply',question:'现在是谁在回 QQ？',title:'从首页查看 QQ 回复者',page:'home',pageTitle:'今日总览',scope:'当前安装的 QQ 聊天',
       aliases:['QQ 断线后谁负责回复','首页哪里看谁在回 QQ','我现在用的是氢还是 DSH','我只接氢为什么还要启动 DSH'],searchTerms:['今日总览','谁在回','QQ 回复者','只接氢','回复者'],
       controls:{reply:id('home-edit-reply','更换 QQ 回复者')},landing:'reply',
@@ -158,7 +170,7 @@
       id:'qq-documents',question:'怎么在 QQ 找群文件或批改附件？',title:'在原 QQ 会话找文件和批改',page:'services',pageTitle:'服务与诊断',scope:'当前允许聊天的 QQ 私聊或群聊',
       aliases:['怎么让她批改我发的作文','怎么找群里上传的文件','群里两份同名文件怎么选','怎么让她改完把文件发回来'],
       searchTerms:['群文件','找文件','批改附件','批改文件','作文批改','修改文件','改稿'],
-      controls:{qq:id('service-napcat-title','QQ 接入 · OneBot')},landing:'qq',
+      controls:{qq:id('service-napcat-title','QQ 连接')},landing:'qq',
       explanation:'在原群 @ 角色，发「找群文件 比赛规则」。她会列出文件名、目录、日期和上传者。选好后发「批改文件 2，检查日期是否说清楚」。私聊可以先发 TXT 或 Markdown 附件再发「批改文件，看看哪段读起来重复」。',
       steps:['在「服务与诊断」看{qq}是否已连接。','在 QQ 里发文件或引用原附件，再说「批改文件」并补充要求。群里要 @ 角色。想要改稿文件就用「修改文件」。'],
       note:'查群文件用本群的目录。查看正文限 UTF-8 的 TXT 和 Markdown，最多 6000 字。批改使用 DSH 配置的聊天模型，结果回原会话。',
@@ -683,5 +695,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:101, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:102, entries, settings, get, search, rank});
 })();

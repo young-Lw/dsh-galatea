@@ -2,7 +2,13 @@
 
 在「Agent 与额度」顶部看当前 QQ 文字回复者。点对应连接的余量行查看更新时间。未上报或读数过期时，剩余量未知。切换规则以确认保存的设置为准。
 
-本手册适用于 Windows 预览版 **1.70.83**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.84**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+
+### 从今日总览检查连接
+
+- **QQ 未连接**　点「处理 QQ 连接」。本机客户端退出时，点「启动本机 QQ 客户端」并登录。若已打开或自行管理协议端，按提示核对账号、地址与令牌。看到「QQ 身份已确认」就可以返回今日总览。
+- **语音未启动**　点「查看语音服务」→「启动语音」，分别查看合成和识别是否就绪。按需待机的本机引擎会在说话时唤醒。需要试听时去「声音实验室」。
+- 启动命令结束后，服务可能还在加载。点「刷新状态」复查，恢复后首页对应提示会消失。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -56,8 +62,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.83
-Set-Location .\Galatea-1.70.83
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.84
+Set-Location .\Galatea-1.70.84
 ```
 
 ## 2. 初始化自己的角色

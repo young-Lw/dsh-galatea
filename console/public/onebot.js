@@ -3,6 +3,7 @@
  if(!section)return;
  const panel=document.createElement('article');panel.className='panel onebot-panel';
  panel.innerHTML=`<div class="panel-title"><h2>QQ 连接 · OneBot 11</h2><span class="mini-tag">插件内置接入</span></div>
+ <div class="onebot-status" id="onebot-status" aria-live="polite">正在读取连接状态…</div>
  <p class="onebot-intro">把 QQ 协议端的正向 WebSocket 地址填在这里。角色、记忆和生活仍由当前社交插件管理。</p>
  <form id="onebot-form" autocomplete="off">
  <label class="switch-row"><span><strong>启用 QQ 连接</strong><small>停用只暂停此连接，已有记忆保留。</small></span><input id="onebot-enabled" type="checkbox"><span class="switch"></span></label>
@@ -16,7 +17,7 @@
  <label class="field">允许的群号<input id="onebot-group-allow" type="text" maxlength="17000" placeholder="多个群号用逗号分隔" spellcheck="false"><small>选择“仅指定群”时，留空表示不接收任何群消息。</small></label></div></details>
  <div class="button-row"><button class="button primary" id="onebot-save" type="submit">保存连接</button><button class="button ghost" id="onebot-reload" type="button">重新读取设置</button></div>
  <p class="muted" id="onebot-save-note" role="status">保存后由在线 DSH 自动应用；聊天未启动时，下次启动加载。QQ 协议端保持登录即可。</p>
- </form><div class="onebot-status" id="onebot-status" aria-live="polite">正在读取连接状态…</div>`;
+ </form>`;
  section.querySelector('#onebot-slot').append(panel);
  let revision='',loaded=false,dirty=false,saving=false;
  const byId=id=>document.getElementById('onebot-'+id),format=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false}):'暂无记录';
