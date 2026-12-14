@@ -69,7 +69,7 @@ function settingToResume(changes){
 function resumeSetting(field,button){
  if(!field?.closest('.view.active')||![document.body,button].includes(document.activeElement))return;
  // A folded section may contain the last edit. Keep its disclosure accessible too.
- let target=field;
+ let target=field.id==='global-quiet'?quietEditorTarget():field;
  for(let el=field.parentElement;el;el=el.parentElement){
   if(el.tagName==='DETAILS'&&!el.open)target=el.querySelector(':scope > summary');
  }
@@ -79,10 +79,7 @@ function dirty(){
  const count=Object.keys(pageChanges()).length;
  $('#savebar').classList.toggle('hidden',!count);
  $('#draft-scope').textContent=$('#page-name').textContent+' · '+count+' 项待保存';
- const quietChanged=draft.quietHours!==saved.quietHours;
- $('#save-quiet').disabled=settingsSaving||!quietChanged;
- $('#quiet-receipt').textContent=saved.quietHours===undefined?'正在读取已保存时段…':
-  '已保存 · '+saved.quietHours+(quietChanged?'　当前修改待保存':'　适用于所有私聊和群聊');
+ renderQuietEditor();
 }
 async function save(changes,submitter){
  const pageName=$('#page-name').textContent;
@@ -97,9 +94,10 @@ async function save(changes,submitter){
    if(Object.hasOwn(changes,k)?draft[k]===changes[k]:draft[k]===saved[k])draft[k]=v;
   }
   saved=result.settings;renderSettings();
+  if(location.hash==='#global')void loadGlobalSettings();
   completed=true;
   if(location.hash==='#planner')window.plannerHandbook?.activate();
-  toast(Object.hasOwn(changes,'quietHours')?'已保存所有会话的静默时段。':pageName+'的设置已保存。');
+  if(!Object.hasOwn(changes,'quietHours')||location.hash!=='#global')toast(pageName+'的设置已保存。');
  }catch(e){toast(e.message);}finally{
   settingsSaving=false;button.disabled=false;dirty();
   if(completed)resumeSetting(field,submitter);

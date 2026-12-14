@@ -54,6 +54,7 @@ function renderGlobalSettings(){const d=globalSettingsData;if(!d)return;const b=
 }
 function loadGlobalSettings(){if(globalSettingsPending)return globalSettingsPending;globalSettingsPending=(async()=>{try{globalSettingsData=await json('global-settings');renderGlobalSettings();}catch(e){$('#global-applied').textContent='刷新未完成，保留已读取内容';toast(e.message);}finally{globalSettingsPending=null;}})();return globalSettingsPending;}
 function focusConsoleControl(input){
+ if(input?.id==='global-quiet')input=quietEditorTarget();
  if(!input)return false;
  for(let el=input.parentElement;el;el=el.parentElement){
   if(el.hasAttribute?.("data-social-pane"))showSocialPane(el.id);
@@ -110,3 +111,95 @@ document.addEventListener('click',e=>{const link=e.target.closest('[data-setting
 $('#refresh-global').addEventListener('click',loadGlobalSettings);
 setInterval(()=>{if($('#view-global').classList.contains('active'))void loadGlobalSettings();},10000);
 document.addEventListener('social-view-changed',({detail:view})=>{if(view==='global')void loadGlobalSettings();});
+
+// Keep one stored value. Time pickers and the bulk editor both edit the same draft.
+function quietPreview(raw){
+ const rows=raw.split(',').map(x=>x.trim().split('-'));
+ const valid=raw.length<=80&&rows.every(pair=>pair.length===2&&pair.every(t=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)));
+ if(!valid)return null;
+ const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+ const ranges=[];
+ for(const [start,end] of rows){
+  const a=minutes(start),b=minutes(end);
+  if(a<b)ranges.push([a,b]);
+  if(a>b){ranges.push([a,1440]);if(b)ranges.push([0,b]);}
+ }
+ const merged=[];
+ for(const [a,b] of ranges.sort((x,y)=>x[0]-y[0])){
+  const last=merged.at(-1);
+  if(last&&a<=last[1])last[1]=Math.max(last[1],b);
+  else merged.push([a,b]);
+ }
+ return {rows,merged,total:merged.reduce((n,[a,b])=>n+b-a,0)};
+}
+function setQuietDraft(value){
+ const field=$('#global-quiet');
+ field.value=value;
+ field.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function quietEditorTarget(){
+ return !$('#quiet-raw').hidden?$('#global-quiet'):$('#quiet-start');
+}
+function renderQuietEditor(){
+ const field=$('#global-quiet'),raw=draft.quietHours;
+ if(raw===undefined)return;
+ const preview=quietPreview(raw),changed=raw!==saved.quietHours;
+ const wrap=$('#quiet-periods'),batch=!$('#quiet-raw').hidden;
+ const parts=raw.split(',').map(pair=>pair.trim().split('-'));
+ if(!batch&&wrap.childElementCount!==parts.length){
+  wrap.replaceChildren(...parts.map((_,i)=>{
+   const el=document.createElement('div');
+   el.className='quiet-row';
+   const suffix=i?'-'+i:'';
+   el.innerHTML='<label>开始<input type="time" required id="quiet-start'+suffix+'" aria-label="时段 '+(i+1)+' 开始"></label>'+
+    '<label>结束 <small></small><input type="time" required id="quiet-end'+suffix+'" aria-label="时段 '+(i+1)+' 结束"></label>'+
+    (parts.length>1?'<button type="button" aria-label="移除时段 '+(i+1)+'">移除</button>':'');
+   el.querySelector('button')?.addEventListener('click',()=>{
+    setQuietDraft(draft.quietHours.split(',').filter((_,j)=>j!==i).join(','));
+    wrap.children[Math.min(i,wrap.childElementCount-1)].querySelector('input').focus();
+   });
+   return el;
+  }));
+ }
+ if(!batch)parts.forEach(([a,b],i)=>{
+  const el=wrap.children[i];
+  const [start,end]=el.querySelectorAll('input');
+  if(start.value!==a)start.value=a;
+  if(end.value!==b)end.value=b;
+  el.querySelector('small').textContent=a&&b&&a>b?'次日':'';
+ });
+ const equal=preview?.rows.some(([a,b])=>a===b);
+ $('#quiet-warning').textContent=!preview?(batch?'请按 22:30-07:30 填写，用英文逗号分隔，最多 6 段。':'请补全开始和结束时间。'):
+  preview.total===1440?'当前选择覆盖全天，每天都会跳过手账通知。':
+  equal?'开始与结束相同的时段不生效。':'';
+ $('#quiet-length').textContent=preview?'共 '+Math.floor(preview.total/60)+' 小时'+(preview.total%60?' '+preview.total%60+' 分钟':''):'时间待补全';
+ $('#quiet-track').replaceChildren(...(preview?.merged??[]).map(([a,b])=>{
+  const band=document.createElement('i');
+  band.style.left=a/14.4+'%';band.style.width=(b-a)/14.4+'%';return band;
+ }));
+ $('#quiet-batch').disabled=!preview;
+ $('#quiet-add').disabled=!preview||parts.length>=6;
+ $('#undo-quiet').hidden=!changed;
+ $('#undo-quiet').disabled=settingsSaving;
+ $('#save-quiet').disabled=settingsSaving||!changed||!preview;
+ $('#quiet-receipt').dataset.changed=String(changed);
+ $('#quiet-receipt').textContent='已保存 · '+saved.quietHours+(changed?'　修改待保存':'');
+}
+$('#quiet-periods').addEventListener('input',()=>{
+ setQuietDraft([...$('#quiet-periods').children].map(el=>[...el.querySelectorAll('input')].map(x=>x.value).join('-')).join(','));
+});
+$('#quiet-add').addEventListener('click',()=>{
+ setQuietDraft(draft.quietHours+',-');
+ $('#quiet-periods').lastElementChild.querySelector('input').focus();
+});
+$('#quiet-batch').addEventListener('click',()=>{
+ const batch=$('#quiet-raw').hidden;
+ $('#quiet-raw').hidden=!batch;
+ $('#quiet-periods').hidden=$('#quiet-add').hidden=batch;
+ $('#quiet-batch').setAttribute('aria-expanded',String(batch));
+ $('#quiet-batch').textContent=batch?'分段选择':'批量填写';
+ renderQuietEditor();quietEditorTarget().focus();
+});
+$('#undo-quiet').addEventListener('click',()=>{
+ setQuietDraft(saved.quietHours);quietEditorTarget().focus();
+});
