@@ -48,7 +48,7 @@ function relationshipMarkup(relationship){
  const sections=(relationship.scopes??[]).map(({scope,impressions,experiences})=>{
   const label=scope.startsWith('private:')?'仅此私聊':'仅群聊 '+scope.slice(6);
   const items=impressions.map(row=>{
-   const basis=row.basis==='explicit'?'本人明确说明':'多次观察';
+   const basis=row.basis==='explicit'?'本人明确说明':row.basis==='observed'?'多次观察':'未确认';
    const scene=row.scene?'场景 '+row.scene:'会话内通用';
    const expiry=row.expires>0?'有效至 '+dateLabel(row.expires):'持续有效，直到本人更正';
    const link=row.experience?`<small>相关经历 ${esc(row.experience.title)}</small>`:'';
@@ -59,20 +59,50 @@ function relationshipMarkup(relationship){
  }).join('');
  const message=relationship.available===false?'相处记录暂不可读取。':'当前没有可核对的相处印象或关键经历。';
  const paused=relationship.enabled?'':'<p class="muted">相处习惯学习已关闭。</p>';
- return `<section class="relationship-impressions"><h3>相处印象</h3><p class="muted">供相处时参考，和好感分开。私聊与群聊各按来源会话生效。</p>${paused}${sections||`<p class="muted">${message}</p>`}</section>`;
+ return `<section class="relationship-impressions"><h3>相处印象</h3><p class="muted">相处印象只用于来源会话，和好感分开记录。</p>${paused}${sections||`<p class="muted">${message}</p>`}</section>`;
 }
-function detailMarkup(p){return `<div class="relation-diagnostics"><div><strong>最近一次判断</strong><p>${esc(p.lastDecision?.reason??(p.legacySeen?'旧版已有判断记录，未触发分数变化；新版明细从现在开始记录。':'还没有直接交流的计分记录。'))}</p><small>${dateLabel(p.lastDecision?.at)}${p.lastDecision?' · 当时心情 '+Number(p.lastDecision.mood??0).toFixed(2):''}</small></div><div><strong>交流判断累计</strong><p>已判断 ${p.stats?.evaluated??0} 次 · 正向 ${p.stats?.positive??0} 次 · 负向 ${p.stats?.negative??0} 次</p><small>由同次回复按语义建议；正向至少间隔30分钟，每日最多3点。查询不加分。</small></div></div><p class="muted">当前小数积累：${Number(p.carry??0).toFixed(1)} 点，累计满1点后计入经验。新规则不追溯改写旧分数。</p><div class="relation-changes">${p.changes.length?p.changes.map(e=>`<div><time>${dateLabel(e.at)}</time><b>${e.to-e.from>0?'+':''}${e.to-e.from}</b><span>${esc(e.reason)}</span><small>${e.from} → ${e.to}</small></div>`).join(''):'<p class="muted">暂时没有分数变更记录。不会为了显示进度补造历史分数。</p>'}</div>${relationshipMarkup(p.relationship)}`;}
+function detailMarkup(p){
+ return `${relationshipMarkup(p.relationship)}
+ <details class="bond-record"><summary>好感记录与计分<span class="curiosity-disclosure-label" aria-hidden="true"></span></summary><div class="relation-diagnostics"><div><strong>最近一次判断</strong><p>${esc(p.lastDecision?.reason??(p.legacySeen?'旧版已有判断记录，未触发分数变化；新版明细从现在开始记录。':'还没有直接交流的计分记录。'))}</p><small>${dateLabel(p.lastDecision?.at)}${p.lastDecision?' · 当时心情 '+Number(p.lastDecision.mood??0).toFixed(2):''}</small></div><div><strong>交流判断累计</strong><p>已判断 ${p.stats?.evaluated??0} 次 · 正向 ${p.stats?.positive??0} 次 · 负向 ${p.stats?.negative??0} 次</p><small>由同次回复按语义建议；正向至少间隔30分钟，每日最多3点。查询不加分。</small></div></div><p class="muted">当前小数积累：${Number(p.carry??0).toFixed(1)} 点，累计满1点后计入经验。新规则不追溯改写旧分数。</p><div class="relation-changes">${p.changes.length?p.changes.map(e=>`<div><time>${dateLabel(e.at)}</time><b>${e.to-e.from>0?'+':''}${e.to-e.from}</b><span>${esc(e.reason)}</span><small>${e.from} → ${e.to}</small></div>`).join(''):'<p class="muted">暂时没有分数变更记录。不会为了显示进度补造历史分数。</p>'}</div></details>`;
+}
 function personName(person){return person.nickname || 'QQ '+person.qq;}
+// Local decorations only. Identity and lookup always use the complete QQ number.
+function coastMark(qq){
+ const icons=[
+  'M5 21h22l-5 5H10z M15 5 6 18h9z M19 8v10h7z',
+  'M16 4l3.8 8 8.7 1.2-6.3 6.2 1.5 8.5L16 24l-7.7 3.9 1.5-8.5-6.3-6.2 8.7-1.2z',
+  'M16 26C5 23 3 17 5 13q1-3 4-3 1-4 5-3 2-4 6 0 5-1 6 4 6 9-10 15z M16 26l-6-13m6 13V10m0 16 6-14',
+  'M4 17q6-11 12 0 6-11 12 0M9 12q4-5 7 0 3-5 7 0M6 23q4-2 10 0 6 2 10 0'
+ ];
+ const i=Number(qq.slice(-2))%icons.length;
+ return `<span class="coast-mark mark-${i}" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="${icons[i]}"/></svg></span>`;
+}
 function renderPeople(rows){
- $('#people-count').textContent=rows.length+' 位联系人';
+ const counts=new Map(),ends=new Map();
+ const key=p=>p.nickname?.normalize('NFKC').toLowerCase();
+ for(const person of rows){
+  if(!person.nickname)continue;
+  const name=key(person),end=person.qq.slice(-4);
+  counts.set(name,(counts.get(name)??0)+1);
+  ends.set(end,(ends.get(end)??0)+1);
+ }
+ const duplicate=person=>counts.get(key(person))>1;
+ $('#people-count').textContent=rows.length+' 位联系人'+(rows.some(duplicate)?'　·　有同名朋友，请核对 QQ 号':'');
  const list=$('#people-list');
- const markup=rows.map(person=>`<button type="button" class="person-entry" data-person="${esc(person.qq)}" aria-haspopup="dialog">
-  <span class="person-identity"><strong>${esc(personName(person))}</strong>
-   <span class="person-qq">${person.nickname?'QQ '+esc(person.qq):'未记录昵称'}${person.owner?' <em>主人</em>':''}</span>
-   ${person.matchedAlias?`<small>曾用昵称 ${esc(person.matchedAlias)}</small>`:''}
-  </span><span class="person-level">LV${esc(person.level)} · ${esc(person.stage)}</span>
-  <span class="person-open">查看画像</span>
- </button>`).join('')||'<p class="muted">没有匹配的昵称或 QQ 号。</p>';
+ const markup=rows.map(person=>{
+  const qq=person.qq;
+  const number=duplicate(person)&&ends.get(qq.slice(-4))===1?
+   esc(qq.slice(0,-4))+'<b>'+esc(qq.slice(-4))+'</b>':duplicate(person)?'<b>'+esc(qq)+'</b>':esc(qq);
+  return `<button type="button" class="person-entry" data-person="${esc(qq)}" aria-haspopup="dialog">
+   ${coastMark(qq)}
+   <span class="person-identity"><strong>${esc(personName(person))}</strong>
+    <span class="person-qq">${person.nickname?'QQ '+number:'未记录昵称'}${person.owner?' <em>主人</em>':''}</span>
+    ${person.matchedAlias?`<small>曾用昵称 ${esc(person.matchedAlias)}</small>`:''}
+   </span>
+   <span class="person-level">LV${esc(person.level)} · ${esc(person.stage)}</span>
+   <span class="person-open">查看画像</span>
+  </button>`;
+ }).join('')||'<p class="muted">没有匹配的昵称或 QQ 号。</p>';
  if(list.innerHTML!==markup)list.innerHTML=markup;
 }
 async function loadPeople(){
@@ -83,7 +113,13 @@ async function loadPeople(){
  try{
   const result=await json('people?query='+encodeURIComponent(query),undefined,session.signal);
   if(current()){loadedPeopleQuery=query;renderPeople(result.people);}
- }catch(e){if(current())toast(e.message);}
+ }catch(e){
+  if(current()){
+   $('#people-count').textContent='查找未完成，请刷新联系人。';
+   if(loadedPeopleQuery!==query)$('#people-list').replaceChildren();
+   toast(e.message);
+  }
+ }
 }
 function profileMarkup(person){
  const claims=person.claims??[];
@@ -104,7 +140,7 @@ $('#people-list').addEventListener('click',async event=>{
   const {person}=await json('people/'+encodeURIComponent(qq),undefined,request.controller.signal);
   if(personPreview!==request||!personDialog.open)return;
   if(person?.qq!==qq)throw Error('返回的关系记录不匹配，请刷新。');
-  personBody.innerHTML=`<p class="person-detail-stage">LV${esc(person.level)} · ${esc(person.stage)} · 本级经验 ${esc(person.exp)}/100</p>`+
+  personBody.innerHTML=`<p class="person-detail-stage">${coastMark(qq)}LV${esc(person.level)} · ${esc(person.stage)} · 本级经验 ${esc(person.exp)}/100</p>`+
    profileMarkup(person)+detailMarkup(person);
  }catch(error){
   if(personPreview===request&&personDialog.open)personBody.textContent=error.message;
