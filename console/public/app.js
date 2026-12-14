@@ -107,11 +107,31 @@ async function save(changes,submitter){
  }
 }
 function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'+(id==='tts'&&s.device?' · '+s.device.toUpperCase():'')];if(id==='tts'&&s.engineLabel){if(s.localState==='host-offline')return['','等待 DSH 启动'];if(s.localState==='testing')return['loading','正在合成测试短句'];if(s.localState==='loading')return['loading','正在加载 '+s.engineLabel];if(s.localState==='error')return['','合成失败 · 可查看服务记录'];return['','空闲 · 随聊天唤醒'];}if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
+function serviceIssues(data,services){
+ const managed=data.managedServices!==false;
+ const voice=data.home?.wake?.voice||[];
+ const host=managed&&!services.dsh.ready;
+ const localQQ=managed&&data.home?.wake?.actions?.includes('start-napcat');
+ const qq=data.qqConnection,code=qq?.connection?.errorCode;
+ const configure=qq?.configuration?.enabled===false||qq?.configuration?.valid===false;
+ const startQQ=localQQ&&!configure&&!services.napcat.portOpen&&!services.napcat.desktop&&
+   !['AUTH_FAILED','IDENTITY_MISMATCH','IDENTITY_UNAVAILABLE'].includes(code);
+ const tts=services.tts;
+ const idle=!!tts.engineLabel&&!tts.ready&&!tts.process&&!['error','host-offline'].includes(tts.localState);
+ const missing=managed?voice.filter(k=>!services[k]?.ready&&(
+    k==='tts'?data.home.voiceEnabled&&!idle&&tts.localState!=='host-offline':data.home.asrEnabled===true)):[];
+ return {managed,host,startQQ,localQQ,configure,code,idle,missing,voice};
+}
 function renderRepairs(data,services){
  const rows=[];
- const hostDown=data.managedServices&&!services.dsh.ready;
+ const {host:hostDown,startQQ,missing}=serviceIssues(data,services);
  if(hostDown||!services.napcat.ready){
-  rows.push({title:hostDown?'QQ 宿主未就绪':'QQ 未连接',label:hostDown?'查看聊天宿主':'处理 QQ 连接',target:hostDown?'service-host-title':'onebot-url'});
+  rows.push({title:hostDown?'QQ 宿主未就绪':'QQ 未连接',label:hostDown?'查看聊天宿主':'处理 QQ 连接',target:hostDown?'service-host-title':startQQ?'service-napcat-title':'onebot-url'});
+ }
+ if(missing.length&&!hostDown){
+  const pending=missing.some(k=>services[k].process);
+  const title=missing.length===2?'语音服务':missing[0]==='tts'?'语音合成':'语音识别';
+  rows.push({title:title+(pending?'加载中':services.tts.localState==='error'?'未就绪':'未启动'),label:'查看语音服务',target:'service-voice-title'});
  }
  for(const item of data.home?.wake?.launchers||[]){
   if(!item.available)rows.push({title:item.label+(item.file?' 找不到 '+item.file:' 尚未选择启动器'),label:'修复启动器',agent:item.id});
@@ -183,7 +203,51 @@ function renderHome(data,services){
  else if(!connected)help='唤醒不会代你登录 QQ。';
  note.hidden=!help;note.textContent=help;
 }
+function renderStation(data,s){
+ const {managed,host,startQQ,localQQ,configure,code,idle,missing,voice}=serviceIssues(data,s);
+ const qq=s.napcat.ready&&!host,voiceMissing=missing.length>0;
+ const busy=data.job?.state==='running';
+ const message=(selector,value)=>{const el=$(selector);if(el.textContent!==value)el.textContent=value;};
+ const hint=host?'先启动 DSH，再确认 QQ 连接。':
+   qq?'已核对登录账号，可以收发 QQ 消息。':
+   configure?'请检查是否已启用 QQ 连接并填写协议端地址。':
+   code==='AUTH_FAILED'?'访问令牌未通过，请核对两端令牌。':
+   code==='IDENTITY_MISMATCH'?'登录账号不符，请在协议端切换到配置的 QQ。':
+   startQQ?'启动客户端并登录，等这里显示「QQ 身份已确认」。':
+   '确认 QQ 已登录，再核对 OneBot 地址和访问令牌。';
+ const voiceHint=!managed?'请在运行语音服务的程序中管理。':
+   !voice.length?'请先在声音实验室接入语音引擎。':
+   s.tts.localState==='host-offline'?'本机合成需要先启动 DSH。':
+   missing.some(k=>s[k].process)?'正在等待服务响应。若持续未就绪，可尝试恢复语音。':
+   s.tts.localState==='error'?'合成测试失败，请检查记录后再恢复语音。':
+   voiceMissing?'点「启动语音」，等待所需服务就绪。':
+   idle?'本机引擎会在需要说话时自动唤醒。':
+   !data.home?.voiceEnabled?'语音回复已关闭，可在声音实验室开启。':'';
+ message('#station-qq-note',hint);
+ message('#station-voice-note',voiceHint);
+ message('#station-host-note',!managed?'由外部程序管理。':host?'请先启动聊天宿主，再检查 QQ 和语音。':'负责聊天、记忆和 QQ 消息收发。');
+ message('#service-state-napcat',host?'等待宿主':qq?'QQ 身份已确认':data.qqConnection?.configuration?.enabled===false?'已停用':'未连接');
+ for(const key of ['tts','asr']){
+  if(managed&&!voice.includes(key))message('#service-state-'+key,'未配置');
+  else if(missing.includes(key)&&!s[key].process&&!s[key].engineLabel)message('#service-state-'+key,'未启动');
+ }
+ const checking=busy&&data.job.stage;
+ const attention=host||!qq||voiceMissing;
+ const lead=host?'DSH 未就绪':!qq?'QQ 未连接':voiceMissing?missing.length===2?'语音服务未就绪':missing[0]==='tts'?'语音合成未就绪':'语音识别未就绪':'QQ 已就绪';
+ message('#station-lead',lead);
+ message('#station-tip',checking||(!qq?(host?'先恢复聊天宿主，再核对 QQ 和语音。':'当前无法在 QQ 收发消息。'+(voiceMissing?'语音也需要检查。':'')):voiceMissing?'QQ 文字仍可正常收发，语音请看下方状态。':
+   !managed?'本机服务由外部程序管理。':idle?'语音合成按需唤醒。':
+   voice.length&&voice.every(k=>s[k].ready)?'QQ 身份已确认，已配置的语音服务均就绪。':'QQ 身份已确认。'));
+ $('#station').dataset.state=checking?'busy':attention?'attention':'ready';
+ for(const [name,needsHelp] of Object.entries({host,qq:!qq&&!host,voice:voiceMissing})){
+  $('#station-'+name).dataset.attention=String(needsHelp);
+ }
+ $('#station-start-qq').hidden=!startQQ||host;
+ $('#station-start-voice').hidden=!voice.length||voice.every(k=>s[k].ready);
+ $('#station-voice-lab').hidden=managed&&voice.length>0&&data.home?.voiceEnabled;
+}
 function renderStatus(data){status=data;const r=data.runtime,s={...data.services},managed=data.managedServices!==false;if(data.qqConnection){const q=data.qqConnection;s.napcat={...s.napcat,ready:q.connection.ready,onebotConfigured:q.configuration.valid};document.dispatchEvent(new CustomEvent('social-onebot-status',{detail:q}));}if(typeof renderSocialState==='function')renderSocialState(r);
+ if(data.home)data.home.asrEnabled=saved.asrEnabled;
  renderHome(data,s);
  const modelStatus=$('#global-model-status');
  if(modelStatus){const label=route=>route?.provider&&route.model?route.provider+'/'+route.model:'待选择';modelStatus.textContent=s.dsh.ready?'当前聊天：'+label(r.model)+'　后台：'+label(r.backgroundModel):'DSH 就绪后会显示当前模型';}
@@ -200,6 +264,7 @@ function renderStatus(data){status=data;const r=data.runtime,s={...data.services
   const [tone,label]=serviceState(id,s[id]),state=$('#service-state-'+id);
   state.className='state '+tone;state.textContent=label;
  }
+ renderStation(data,s);
  $('#voice-pill').textContent=!managed?'QQ 语音服务由本机管理':s.tts.engineLabel?serviceState('tts',s.tts)[1]:s.tts.ready?'QQ 语音服务已就绪':s.tts.process?'QQ 语音服务加载中':'QQ 语音服务未启动';
  document.dispatchEvent(new CustomEvent('companion-meal',{detail:online ? r.mealMotionUntil : 0}));
  $('#life-activity').textContent=r.life?.detail??r.life?.activity??'生活状态暂未载入';$('#life-detail').textContent=r.life?`${r.life.place} · 当地 ${r.life.localTime}${r.life.until?' · 持续至 '+r.life.until:''}`:'启动聊天后，这里会显示角色的日常。';
@@ -208,7 +273,7 @@ function renderStatus(data){status=data;const r=data.runtime,s={...data.services
  const failure=r.voiceFailure,map={TTS_MEMORY_PRESSURE:'当时系统内存或分页文件余量不足。',TTS_NATIVE_CRASH:'当时本机语音引擎进程崩溃。',TTS_UNAVAILABLE:'当时语音服务未启动，或尚未就绪。',TTS_TIMEOUT:'当时本机合成等待超时。',QQ_SEND_REJECTED:'当时QQ没有确认语音送达。',QQ_SEND_ERROR:'当时QQ发送接口异常。',TTS_NOT_READY:'语音参考或引擎配置尚未完成。'};
  $('#voice-error').innerHTML=failure?`<code>${esc(failure.code)}</code><p>${esc(map[failure.code]??'当时的语音请求未完成。')}</p><small>发生于 ${esc(new Date(failure.at).toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong'}))} · 当前服务状态请看上方</small>`:'这一轮进程暂未记录语音回退。';
  $('#events').innerHTML=data.events.length?data.events.map(e=>`<div class="event ${esc(e.kind)}"><time>${formatTime(e.at)}</time><span>${esc(e.message)}</span></div>`).join(''):'控制台已连接。服务操作会显示在这里。';
- const job=data.job,banner=$('#job-banner');banner.classList.toggle('hidden',!job||(job.state==='done'&&job.id!==requestedJob));banner.classList.toggle('error',job?.state==='error');if(job){$('#job-title').textContent=job.state==='running'?'服务操作进行中':job.state==='done'?'服务操作结束':'操作未完成';$('#job-stage').textContent=job.stage;}
+ const job=data.job,banner=$('#job-banner');banner.classList.toggle('hidden',!job||(job.state==='done'&&(job.id!==requestedJob||location.hash==='#services')));banner.classList.toggle('error',job?.state==='error');if(job){$('#job-title').textContent=job.state==='running'?'服务操作进行中':job.state==='done'?'服务操作结束':'操作未完成';$('#job-stage').textContent=job.stage;}
  $$('[data-action]').forEach(e=>e.disabled=!managed||job?.state==='running'||(e.dataset.action==='start-napcat'&&!data.home?.wake?.actions?.includes('start-napcat'))||(['start-voice','restart-voice','stop-voice'].includes(e.dataset.action)&&data.home?.wake?.voice?.length===0));
 }
 async function poll(){
@@ -219,6 +284,12 @@ async function poll(){
   document.dispatchEvent(new CustomEvent('companion-meal',{detail:0}));
   $('#connection').dataset.state='waiting';
   $('#connection').textContent='控制台连接中断';
+  $('#station').dataset.state='attention';
+  $('#station-lead').textContent='控制台连接中断';
+  $('#station-tip').textContent='暂时无法确认各服务状态，请刷新重试。';
+  for(const el of $$('#service-details .state')){el.textContent='状态未知';el.className='state';}
+  for(const el of $$('#service-details [data-action]'))el.disabled=true;
+  for(const el of $$('#service-details [id$="-note"]'))el.textContent='';
   $('#home-qq-status').dataset.ready='false';
   $('#home-qq-status').textContent='状态更新中断';
   $('#home-reply-title').textContent='QQ 文字回复者 · 上次读取';
@@ -264,7 +335,16 @@ $('#refresh').addEventListener('click',async()=>{if(await poll())toast('状态�
 $('#services-refresh').addEventListener('click',async()=>{if(status?.managedServices)await action('inspect-services');else if(await poll())toast('状态已刷新');});
 document.addEventListener('click',e=>{
  const link=e.target.closest('[data-service-target]');
- if(link){go('services');focusConsoleControl(document.getElementById(link.dataset.serviceTarget));}
+ if(link){
+  const target=document.getElementById(link.dataset.serviceTarget);
+  const card=target?.closest('#service-details article');
+  if(location.hash!=='#services')go('services');
+  if(card){
+   $('#service-details').prepend(card);
+   target.focus({preventScroll:true});
+   window.scrollTo({top:0,behavior:'instant'});
+  }else focusConsoleControl(target);
+ }
 });
 $('#meme-upload').addEventListener('change',async e=>{try{for(const file of e.target.files){if(file.size>8*1024*1024)throw new Error('每张图片最多8MB');const b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});await json('memes/upload',{name:file.name,base64:b64});}await scan();toast('表情已加入收藏夹，可点开补充描述。');}catch(e){toast(e.message);}finally{e.target.value='';}});
 async function init(){clock();$$('[data-setting]').forEach(e=>e.disabled=true);try{

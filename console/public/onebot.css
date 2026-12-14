@@ -16,7 +16,64 @@
 #view-services :is(.onebot-fields input,.button,.onebot-fields select) { min-height: 44px; font-size: 14px; }
 #view-services .onebot-status { padding: 14px; border-radius: 12px; border: 1px solid #d8e6ee; background: #f3f8fb; }
 #view-services .service-controls h3 { margin: 0 0 7px; font-size: 15px; }
-#view-services #service-details > div { padding-block: 14px; border-top: 1px solid #e2e9f2; }
+#view-services {container:station / inline-size; color:#1a3858}
+#view-services [hidden] {display:none!important}
+#view-services .station {border-radius:26px;background:linear-gradient(135deg,#e3edff,#e1f7f6 78%,#e8f1ff);padding:0 14px 14px;--ink:#17756a;--tag:#d6f5eb}
+#view-services .station[data-state=attention] {--ink:#914516;--tag:#fff0d9}
+#view-services .station[data-state=busy] {--ink:#235395;--tag:#deebff}
+.station-hero {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:center;margin:0 -14px 12px}
+.station-art {aspect-ratio:3;background:url('/art/companion/engineer.jpg') center/cover;border-radius:26px 0 0;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.station-brief {padding:16px 20px 16px 12px}
+.station-brief h1 {font-size:clamp(22px,2.65cqi,36px);margin:0 0 12px;letter-spacing:.03em}
+#station-lead {display:inline-flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);background:var(--tag);padding:6px 12px;border-radius:12px}
+#station-lead::before {content:"";border-radius:50%;width:8px;height:8px;background:currentColor}
+#view-services #station-tip {margin:8px 0 12px;color:#355572}
+#view-services .station-actions {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#view-services .station .button {font-size:14px;min-height:44px;padding:8px 14px;border-radius:12px}
+#view-services .station .button.ghost {background:#ffffffbc;border:1px solid #c9dfed;color:#26577d}
+#view-services .station .button.primary {background:linear-gradient(120deg,#237ab3,#3663b9);color:#fff}
+#view-services .station .button:enabled:hover {box-shadow:0 3px 12px #226c952a;filter:brightness(.96)}
+#service-details {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#view-services #service-details article {display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:#ffffffd9;border:1px solid #fff;border-radius:18px;min-width:0;padding:18px}
+#view-services #service-details article[data-attention=true] {border-color:#f6c38f;background:linear-gradient(155deg,#fff7ea,#fff 76%)}
+#view-services #service-details h2 {display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 3px;outline-offset:4px}
+#service-details svg {width:32px;height:32px;border-radius:11px;padding:6px;background:#e1efff;color:#376da4}
+#station-voice svg {color:#187d72;background:#cff4ef}
+#station-host svg {color:#705f9e;background:#eeeaff}
+#view-services #service-details p {margin:0;color:#425e79;overflow-wrap:anywhere}
+#view-services #service-details p:empty {display:none}
+#view-services #service-details .station-actions {margin-top:auto;padding-top:6px}
+#view-services #service-details .state {font-size:14px;display:inline-flex;color:#735232;background:#fff0dd;padding:3px 9px;border-radius:9px}
+#view-services #service-details .state.ready {background:#d9f6ed;color:#126557}
+#view-services .station-jumps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+#view-services .station-jumps button {font-size:14px;background:#ffffffbc;border:1px solid #d7e6f3}
+#view-services .station-jumps button::after {content:'';border:solid currentColor;border-width:0 1.5px 1.5px 0;width:7px;height:7px;transform:rotate(45deg);flex-shrink:0}
+#view-services .station-jumps button:last-child::after {transform:rotate(-135deg)}
+#view-services #wx-panel {margin:0;min-width:0}
+#view-services #onebot-slot {min-width:0}
+#view-services .service-workbench .panel {background:#ffffffde}
+#view-services .service-workbench .onebot-status {margin-top:10px}
+#view-services .service-workbench .onebot-status dl {margin:7px 0;gap:12px}
+@container station (max-width:1010px){
+ #view-services #service-details article {padding:13px}
+ #view-services .station .button {padding:8px 11px;font-size:13px}
+ .station-hero {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+}
+@container station (max-width:800px){
+ .station-hero {grid-template-columns:minmax(0,1fr);margin:0 -8px 8px;gap:0}
+ .station-art {border-radius:18px 18px 0 0;mask-image:linear-gradient(black 91%,transparent)}
+ #view-services .station {padding:0 8px 8px;border-radius:18px}
+ .station-brief {padding:8px 12px}
+ .station-brief h1 {font-size:21px;margin-bottom:6px}
+ #view-services #station-tip {font-size:13px;margin:6px 0}
+ #station-lead {font-size:14px;padding:5px 10px}
+ #service-details {grid-template-columns:minmax(0,1fr);gap:9px}
+ #view-services .station-jumps {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #view-services .station-jumps button {padding:8px;font-size:13px}
+ #view-services #service-details article {gap:6px}
+ #view-services #service-details p {font-size:13px}
+ #view-services .station-actions {gap:6px}
+}
 #view-services .service-controls p { margin: 4px 0; }
 #view-services .service-controls .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 #view-services .service-controls .state { font-size: 13px; }
