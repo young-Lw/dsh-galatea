@@ -11,7 +11,13 @@
     const button=event.target.closest('[data-agent-open]');
     if(button){
       openSection(button.dataset.agentOpen);
-      if(button.closest('.agent-glance')&&state){field('quotaAgent').value=currentQQAgent();showQuota();}
+      if(button.hasAttribute('data-quota-glance')&&state){
+        field('quotaAgent').value=button.dataset.quotaGlance;
+        say(quotaStatus,'');
+        showQuota();
+        field('quotaAgent').focus({preventScroll:true});
+        find('#external-agent-quota-panel').scrollIntoView({block:'start'});
+      }
     }
   });
   const field=name=>find('[name="'+name+'"]');
@@ -24,15 +30,81 @@
   const agentName=id=>available().find(a=>a.id===id)?.label||id;
   const windowName=id=>({'five-hour':'五小时','weekly':'本周','account':'账户'}[id]||'账户');
   const isFresh=(r,now)=>r.observedAt<=now&&now-r.observedAt<=300000&&r.validUntil>now;
-  const currentQQAgent=()=>status?.home?.reply?.agent==='antigravity'?'antigravity':'dsh';
+  // Read only confirmed policy here. The two editors below can both contain unsaved drafts.
+  function describeRoute(reply,global,handoff,reserves,hasBackup,quota,now){
+    const scoped=reply.scope==='owner'||reply.scope==='selected';
+    const policy=reply.scope==='global'&&global?.enabled?global:scoped?handoff?.routing:null;
+    if(!policy)return ['不自动切换',scoped?'只有选定的私聊使用单独设置，其他会话沿用 DSH。':
+      hasBackup?'已连接外部 Agent。选好 QQ 首选回复者并确认后生效。':'QQ 由 DSH 回复，未设置备用回复者。',''];
+    const primary=policy.primary,backup=policy.fallbacks?.[0],rule=reserves?.[primary];
+    const name=qqAgentName(primary),target=qqAgentName(backup);
+    const dual=primary==='antigravity',unit=dual?'percent':rule?.unit||'tokens';
+    const limit=rule?.unit===unit?rule.value:0;
+    const boundary=limit+(unit==='percent'?'%':' token');
+    const stop=(dual?'五小时或本周额度任一':'账户余量')+(limit?'降至 '+boundary+' 或以下':'用尽');
+    const restore=dual?'两项新读数都高于 '+boundary:'账户新读数高于 '+boundary;
+    const prefix=scoped?'该私聊 · ':'';
+    if(!policy.autoSwitch||!backup)return [prefix+(reply.paused?'额度不足，已暂停':'到限暂停'),name+' 的'+stop+' 时暂停回复。','余量未知时，以服务方明确报告用尽为准。'];
+    const onBackup=reply.agent!==primary;
+    const title=reply.paused?'已暂停 · 等待可用额度':onBackup?'已切到 '+target:'首选 '+name+' · 备用 '+target;
+    const blocked=(quota[primary]||[]).filter(r=>isFresh(r,now)&&r.unit===unit&&r.remaining<=limit);
+    const reason=blocked.map(r=>windowName(r.window)+'剩余 '+Number(r.remaining.toFixed(2))+(unit==='percent'?'%':' token')).join('，');
+    if(reply.paused)return [prefix+title,'有可用额度后，再处理新来信。',''];
+    const detail=reason?reason+'，已到 '+boundary+' 保留线。':stop+'，下条普通文字改用 '+target+'。';
+    const resume=policy.returnWhenReady?restore+' 后，下次来信切回 '+name+'。':'恢复后不自动切回。';
+    return [prefix+title,detail+(reason&&!onBackup?'下条普通文字改用 '+target+'。':''),resume];
+  }
+  function quotaLines(rows,dual,now){
+    return (dual?['five-hour','weekly']:['account']).map(key=>{
+      const current=rows.filter(r=>r.window===key).sort((a,b)=>b.observedAt-a.observedAt)[0];
+      if(!current||!isFresh(current,now))return {label:dual?windowName(key):'',value:current?'已过期':'未上报'};
+      const percent=current.unit==='percent';
+      return {label:dual?windowName(key):'',value:percent?Number(current.remaining.toFixed(2))+'%':current.remaining.toLocaleString('zh-CN')+' token',percent:percent?current.remaining:null};
+    });
+  }
+  let lastSummary='';
   function updateGlance(reply){
-    if(!state||!reply)return;
-    const id=currentQQAgent(),now=Date.now();
-    const short=(state.quota?.[id]||[]).filter(r=>isFresh(r,now)).map(r=>windowName(r.window)+' '+Number(r.remaining.toFixed(2))+(r.unit==='percent'?'%':' token'));
-    if(canPoll(id)&&short.length){
-      for(const window of ['five-hour','weekly'])if(!state.quota[id].some(r=>r.window===window&&isFresh(r,now)))short.push(windowName(window)+'未知');
+    if(!state)return;
+    const active=available(),multi=active.length>1;
+    const glance=find('.agent-glance');
+    glance.dataset.multi=String(multi);
+    say(find('[data-agent-connected]'),multi?'已接入 '+active.map(a=>a.label).join(' · '):'仅接入 DSH');
+    const ready=status?.qqConnection?.connection?.ready??status?.services?.napcat?.ready;
+    const waiting=ready===false||status?.managedServices&&status.services?.dsh?.ready===false;
+    say(find('[data-effective-label]'),reply?.paused?'QQ 文字回复已暂停':waiting?'QQ 待连接 · 已选回复者':'当前 QQ 文字回复');
+    const description=reply?describeRoute(reply,state.globalRouting,state.handoff,state.preferences.reserves,active.some(a=>a.id==='antigravity'),state.quota,Date.now()):['正在读取回复设置','',''];
+    for(const [i,part] of ['title','body','return'].entries())say(find('[data-rule-'+part+']'),description[i]);
+    const now=Date.now(),list=find('[data-quota-list]');
+    const summaries=active.map(a=>({...a,lines:quotaLines(state.quota?.[a.id]||[],!!a.canPollQuota,now),reserve:state.preferences.reserves?.[a.id]}));
+    const fingerprint=JSON.stringify(summaries);
+    if(lastSummary===fingerprint)return;
+    lastSummary=fingerprint;
+    const focused=document.activeElement?.dataset?.quotaGlance;
+    list.replaceChildren();
+    for(const agent of summaries){
+      const button=document.createElement('button');
+      button.type='button';button.dataset.agentOpen='quota';button.dataset.quotaGlance=agent.id;
+      const label=document.createElement('b');
+      label.textContent=agent.label;
+      button.append(label);
+      for(const reading of agent.lines){
+        const cell=document.createElement('span');
+        cell.textContent=(reading.label?reading.label+' ':'')+reading.value;
+        if(reading.percent!=null){
+          const meter=document.createElement('meter');
+          meter.min=0;meter.max=100;meter.value=reading.percent;
+          meter.setAttribute('aria-hidden','true');
+          const limit=agent.reserve?.unit==='percent'?agent.reserve.value:0;
+          cell.dataset.low=String(reading.percent<=limit);
+          cell.append(meter);
+        }
+        button.append(cell);
+      }
+      const arrow=document.createElement('i');
+      arrow.setAttribute('aria-hidden','true');button.append(arrow);
+      list.append(button);
+      if(agent.id===focused)button.focus({preventScroll:true});
     }
-    say(find('[data-quota-glance]'),agentName(id)+' · '+(short.join(' / ')||'余量未知'));
   }
   const minute=ms=>new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const quotaStatus=find('[data-quota-status]'),warning=find('[data-low-quota]');
@@ -118,6 +190,7 @@
         state.agents=next.agents;state.choices=next.choices;state.preferences=next.preferences;
         syncConnections(next.selected);showChoice();
       }
+      state.preferences=next.preferences;
       state.quota=next.quota;state.handoff=next.handoff;state.monitor=next.monitor;state.globalRouting=next.globalRouting;
       showQuota();showGlobal();showManual(next.handoff);
       say(quotaStatus,requestOfficial&&canPoll(field('quotaAgent').value)?'已完成本次官方额度查询。':'');
@@ -270,9 +343,9 @@
   }
   function syncPolicyFields(){
     const id=field('primary').value;
-    const scope=id==='antigravity'?'达到所选 Antigravity 模型的保留量后，私聊按已确认的额度策略处理，示例试答暂停。':
-      id==='dsh'?'DSH 有可信的余量读数或提供商明确报告用尽时，已确认的私聊额度策略会生效。':'达到保留量后，暂停这个 Agent 的示例试答。';
-    say(find('[data-policy-scope]'),scope+'低额度提醒需要首选 Agent 提供有效的剩余百分比。');
+    const scope=id==='antigravity'?'达到所选 Antigravity 模型的保留量后，QQ 按已确认的切换规则处理，示例试答暂停。':
+      id==='dsh'?'DSH 有可信的余量读数或提供商明确报告用尽时，已确认的 QQ 切换规则会生效。':'达到保留量后，暂停这个 Agent 的示例试答。';
+    say(find('[data-policy-scope]'),scope+'低额度提醒只看这里默认查看的 Agent，不会改变 QQ 首选回复者。');
   }
   function readPreferences(validate=false){
     const primary=field('primary').value,reserves={};
@@ -307,7 +380,7 @@
       const preferences=readPreferences(true);
       routing.disabled=true;say(policyStatus,'正在保存…');
       const r=await api({action:'preferences',preferences});
-      state.preferences=r.preferences;savedForm=JSON.stringify(readPreferences());
+      refreshId++;state.preferences=r.preferences;savedForm=JSON.stringify(readPreferences());
       field('quotaAgent').value=r.preferences.primary;showQuota();say(preview,'');
       say(policyStatus,'已保存。默认查看 '+agentName(r.preferences.primary)+' 的额度，低额度提醒已'+(r.preferences.warnLow?'开启。':'关闭。'));
     }catch(error){say(policyStatus,'未保存。'+error.message);}
@@ -445,7 +518,7 @@
     connection.disabled=false;apply.disabled=false;
   }
   function load(){
-    if(!state&&!loading)loading=api().then(initialize).catch(error=>say(quotaStatus,'设置读取失败。'+error.message)).finally(()=>{loading=false;});
+    if(!state&&!loading)loading=api().then(initialize).catch(error=>{say(find('[data-rule-title]'),'设置读取失败，请重新进入本页');say(find('[data-quota-list]'),'额度未知');say(find('[data-agent-connected]'),'连接状态未知');say(quotaStatus,'设置读取失败。'+error.message);}).finally(()=>{loading=false;});
     return loading;
   }
   window.agentConnections={ready:load,open:openSection,updateGlance};

@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.82",
+  "packageVersion": "1.70.83",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "17fbccbd102c02f6b0be92700b3eae6a8c6b08a94da5117045f5ede8a32c08ab",
-      "bytes": 10601
+      "sha256": "bc9380a68cc20fc7e943822034b2656ff38580c378a77557e626181529096b9f",
+      "bytes": 10747
     },
     {
       "path": "config/asr.example.json",
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "68da9bd0da3d20ec042b35db133a003d2ffa9c14e16397384c7b9418d9329271",
+      "sha256": "592aebdee42dc14567d5fb4bfd01ba59ea11949d1c04b8c5dbc4ec0c4d8e459c",
       "bytes": 417995
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "de5cc454d9d791483ab06d8071c5d9ad94eedef08651569b03e47597fe5f6a37",
+      "sha256": "8022b7ceebab6ed38367407481fc768db55bd9b392c6ff5b5a2f09f91877378e",
       "bytes": 171
     },
     {
@@ -83,6 +83,16 @@
       "path": "console/assets/bundled-companion/atlas.png",
       "sha256": "414286973e1760cdaacc7f4a5a0f2daa61a3aa15a41e58a35e0c3b606c631542",
       "bytes": 371917
+    },
+    {
+      "path": "console/assets/bundled-companion/beacon.jpg",
+      "sha256": "03ae06b179fbbc86c5cf16c2715922586a8c448908e253947c0edf1c98f3fe90",
+      "bytes": 46732
+    },
+    {
+      "path": "console/assets/bundled-companion/chart.jpg",
+      "sha256": "58671273bd635cc5558f59fdaf80dca84dd261838949057cf02febe7b5b1d76c",
+      "bytes": 57790
     },
     {
       "path": "console/assets/bundled-companion/cinema.jpg",
@@ -181,8 +191,8 @@
     },
     {
       "path": "console/companion-art.mjs",
-      "sha256": "15975204d692190c5cfa6439e5d6a450e4aca1a767269375729649277db78a3e",
-      "bytes": 7618
+      "sha256": "693745c44e37df3e70a839424f7016fb030bab8bb4da475b5b5105be434a86e1",
+      "bytes": 7643
     },
     {
       "path": "console/companion-explanation.mjs",
@@ -366,8 +376,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "1d21b4d54d95a9c9d8d90fbe20404300df2e83792b6b6506dda36c87f77031b4",
-      "bytes": 91547
+      "sha256": "6dc880801380a2807fd3600bf7f9fc2d3052d515952dfc7b931e1c1d7ea2dac4",
+      "bytes": 91715
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -431,8 +441,8 @@
     },
     {
       "path": "console/public/external-agent.js",
-      "sha256": "a3443acfa07efb4595dc997f6aa159ed69c54dbd6a9d6540615e5c15ec3ae890",
-      "bytes": 30854
+      "sha256": "eda5393a56414f16f8ec388a67c992224d660a6a73ef3391956d44feac6f230b",
+      "bytes": 35960
     },
     {
       "path": "console/public/global-settings.js",
@@ -456,8 +466,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "3999a9dcf386809ea4a1dcb3b72e337ca8668b2a9e6b5b25d2bf7dc5c1b7f8a7",
-      "bytes": 122101
+      "sha256": "7d4860e67ac3a07d73e2f7c7548cb243a6a8ee9a92eae551cd7bf52db7f0c9d2",
+      "bytes": 122413
     },
     {
       "path": "console/public/jukebox.css",
@@ -546,8 +556,8 @@
     },
     {
       "path": "console/public/styles.css",
-      "sha256": "08b93e580ac7da75be25b21d7666824159536e86646fd88f31a5306674157328",
-      "bytes": 52572
+      "sha256": "a250f091595fabbe6d8251e9104112488a7a06e641a033a1fa0b31d48fc50b41",
+      "bytes": 55835
     },
     {
       "path": "console/public/video.css",
@@ -686,8 +696,8 @@
     },
     {
       "path": "docs/COMPANION_APPEARANCE.md",
-      "sha256": "1aca2d98109be9810cf312784c816e9f4a9d80a79436150028eb310d5bf205e3",
-      "bytes": 4603
+      "sha256": "737d00d893061f3135b907525addd22ec821ab5d38ac1bbd37783a28dc23cd27",
+      "bytes": 4753
     },
     {
       "path": "docs/COMPANION_LEARNING_PLAN.md",
@@ -696,8 +706,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "3538f3264ca30cf26741d001b3b50cfe21aef91f450a7103a4d2d6148ede9d51",
-      "bytes": 112772
+      "sha256": "30c8340d873b86aeda975e813947725cb04935d4b5aa7da236319243f2596a51",
+      "bytes": 112859
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -711,8 +721,8 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "fe72139c451df890dd382930e604a0775fd0c9b9f9f88a3c31dbf9d1c8edd8b7",
-      "bytes": 12823
+      "sha256": "197d9d8b5b2ea3e91990a2b72fd7c05890277bb7186fb6f67403a3cb541348d2",
+      "bytes": 13408
     },
     {
       "path": "docs/PLANNER_OCCURRENCES.md",
@@ -726,8 +736,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "326f98184e53d50edfe29b5a9b57688ff070cb714cefe2081084d4f3eaa03076",
-      "bytes": 36707
+      "sha256": "708432e032e7d636eb8f4573ab062a491f76f5a724bfa60ecdcc003cd8c9a94d",
+      "bytes": 36913
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1406,7 +1416,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "88b8d607b609ad9ae41caa7feb83360631eab6b3138cd9872de343a310992676",
+      "sha256": "db1c6e64eacb4b8d48a62b61949b6c5b78001f5b23452824d9637d5321ee4203",
       "bytes": 5161
     },
     {
