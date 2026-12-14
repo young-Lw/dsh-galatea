@@ -109,8 +109,8 @@ async function save(changes,submitter){
 function serviceState(id,s){if(id==='napcat'&&s.onebotConfigured){if(s.ready)return['ready','QQ 身份已确认'];return['loading','QQ 连接待就绪'];}if(s.managed===false)return['','未接入控制台'];if(s.ready)return['ready','已就绪'+(id==='tts'&&s.device?' · '+s.device.toUpperCase():'')];if(id==='tts'&&s.engineLabel){if(s.localState==='host-offline')return['','等待 DSH 启动'];if(s.localState==='testing')return['loading','正在合成测试短句'];if(s.localState==='loading')return['loading','正在加载 '+s.engineLabel];if(s.localState==='error')return['','合成失败 · 可查看服务记录'];return['','空闲 · 随聊天唤醒'];}if(id==='napcat'&&s.portOpen)return['loading','端口可连 · 账号待确认'];if(id==='napcat'&&s.desktop)return['loading','Desktop 已开 · QQ 未连'];if(s.process)return['loading','加载中 / 未响应'];return['','未就绪'];}
 function renderRepairs(data,services){
  const rows=[];
- if(!services.napcat.ready){
-  const hostDown=data.managedServices&&!services.dsh.ready;
+ const hostDown=data.managedServices&&!services.dsh.ready;
+ if(hostDown||!services.napcat.ready){
   rows.push({title:hostDown?'QQ 宿主未就绪':'QQ 未连接',label:hostDown?'查看聊天宿主':'处理 QQ 连接',target:hostDown?'service-host-title':'onebot-url'});
  }
  for(const item of data.home?.wake?.launchers||[]){
@@ -131,39 +131,42 @@ function renderHome(data,services){
  renderRepairs(data,services);
  const reply=data.home?.reply,wake=data.home?.wake,managed=data.managedServices;
  const names={off:'DSH',dsh:'DSH',antigravity:'Antigravity'};
- $('#home-reply-name').textContent=reply?.paused?'额度暂停':(names[reply?.agent]||'暂时读不到');
+ const hostPending=managed&&!services.dsh.ready;
+ const connected=Boolean(services.napcat.ready&&!hostPending);
+ const agentName=names[reply?.agent]||'暂时读不到';
+ $('#home-reply-title').textContent=reply?.paused?'QQ 文字回复已暂停':!connected?'QQ 文字回复者 · 待连接':'QQ 文字回复者';
+ $('#home-reply-name').textContent=agentName;
  const model=reply?.modelLabel||reply?.model||(['off','dsh'].includes(reply?.agent)&&data.runtime?.model?.model);
  let scope='请刷新或检查 Agent 设置。';
- if(reply?.scope==='all')scope='日常私聊和群聊'+(model&&services.dsh.ready?' · '+model:'');
- if(reply?.scope==='global')scope='全局文字回复。收到获准接话的私聊或群消息时，按最新额度决定是否换人或暂停。'+(reply.suspendedPrivate?'原有的单个私聊设置已暂存。':'');
+ if(reply?.scope==='all')scope='日常私聊和群聊';
+ if(reply?.scope==='global')scope='全局私聊和群聊'+(reply.autoSwitch?' · 按额度切换':'')+(reply.suspendedPrivate?' · 单个私聊设置已暂存':'');
  if(reply?.scope==='owner')scope='你的下一条文字私聊。其他会话沿用 DSH。';
  if(reply?.scope==='selected')scope='尾号 '+reply.peerTail+' 的下一条文字私聊。其他会话沿用 DSH。';
  if(reply?.paused)scope=names[reply.agent]+' 已到额度限制。'+scope;
  else if(reply?.primary&&reply.primary!==reply.agent)scope='首选 '+names[reply.primary]+'，已用备用接续。'+scope;
- const scopeOnly=scope;
- if(reply?.scope!=='all'&&model)scope='模型 '+model+'。'+scope;
+ const modelTag=$('#home-model');
+ modelTag.hidden=!model;
+ modelTag.textContent=model||'';
  $('#home-reply-scope').textContent=scope;
- const agentName=names[reply?.agent]||'正在读取…';
  $('#agent-effective').textContent=(reply?.paused?'已暂停 · ':'')+agentName+(model?' · '+model:'');
- $('#agent-effective-scope').textContent=reply?.scope==='all'?'日常私聊和群聊':scopeOnly;
+ $('#agent-effective-scope').textContent=scope;
  window.agentConnections?.updateGlance(reply);
  const delivered=names[reply?.lastDelivered],receipt=$('#home-last-reply');
  receipt.hidden=!delivered;
- receipt.textContent=delivered?'最近确认送达的回复由 '+delivered+(reply.deliveredModel?' · '+(reply.deliveredModel===reply.model?reply.modelLabel:reply.deliveredModel):'')+' 生成':'';
+ receipt.textContent=delivered?'最近确认送达的回复由 '+delivered+(reply.deliveredModel?' · '+(reply.deliveredModel===reply.model&&reply.modelLabel||reply.deliveredModel):'')+' 生成':'';
  const qq=$('#home-qq-status');
- const hostPending=managed&&!services.dsh.ready;
- qq.dataset.ready=String(Boolean(services.napcat.ready&&!hostPending));
- qq.textContent=hostPending?'QQ 宿主待就绪':services.napcat.ready?'QQ 已连接':'等待 QQ 连接';
+ qq.dataset.ready=String(connected);
+ qq.textContent=hostPending?'等待 DSH 宿主':connected?'QQ 已连接':'暂时无法回复';
  const voice=$('#home-voice-status');
  const prefix=reply?.scope==='all'?'语音回复':'日常语音';
  const enabled=data.home?.voiceEnabled;
- const localVoice=wake?.engineLabel || 'CosyVoice 3';
- voice.textContent=typeof enabled!=='boolean'?'语音设置待读取':prefix+(!enabled?'已关闭':services.tts.ready&&wake?.cosy?'已开启 · '+localVoice+' 已就绪':wake?.cosy?'已开启 · '+localVoice+' '+serviceState('tts',services.tts)[1]:services.tts.ready?'已开启 · 合成就绪':'已开启 · 合成待确认');
+ const localVoice=wake?.engineLabel || (wake?.engine==='indextts25'?'IndexTTS 2.5':'CosyVoice 3');
+ voice.textContent=typeof enabled!=='boolean'?'语音设置待读取':prefix+(enabled?'已开启':'已关闭');
  const parts=[];
  if(managed&&wake){
   if(wake.actions.includes('start-dsh'))parts.push('DSH（QQ 宿主）');
   if(wake.actions.includes('start-napcat'))parts.push('本机 QQ 客户端');
-  if(wake.cosy&&enabled)parts.push(localVoice+'（本机合成）');
+  if(wake.cosy&&wake.voice.includes('tts'))parts.push(localVoice+'（本机合成）');
   for(const id of wake.voice)if(id!=='tts'||!wake.cosy)parts.push(id==='tts'?'语音合成':'语音识别');
   for(const launcher of wake.launchers||[]){
    parts.push(launcher.label+' · '+(launcher.file||'未选启动器')+(launcher.available?'':'（检查路径）'));
@@ -176,15 +179,23 @@ function renderHome(data,services){
  let help='';
  if(!managed)help='请在管理它们的程序中启动。';
  else if(!wake||!wake.launchers)help='额外启动器设置暂时无法读取。';
- else if(!wake.actions.includes('start-napcat')&&!services.napcat.ready)help='QQ 客户端需单独启动并登录。';
+ else if(!wake.actions.includes('start-napcat'))help='QQ 客户端由你单独启动。';
+ else if(!connected)help='唤醒不会代你登录 QQ。';
  note.hidden=!help;note.textContent=help;
 }
 function renderStatus(data){status=data;const r=data.runtime,s={...data.services},managed=data.managedServices!==false;if(data.qqConnection){const q=data.qqConnection;s.napcat={...s.napcat,ready:q.connection.ready,onebotConfigured:q.configuration.valid};document.dispatchEvent(new CustomEvent('social-onebot-status',{detail:q}));}if(typeof renderSocialState==='function')renderSocialState(r);
  renderHome(data,s);
  const modelStatus=$('#global-model-status');
  if(modelStatus){const label=route=>route?.provider&&route.model?route.provider+'/'+route.model:'待选择';modelStatus.textContent=s.dsh.ready?'当前聊天：'+label(r.model)+'　后台：'+label(r.backgroundModel):'DSH 就绪后会显示当前模型';}
- const online=s.dsh.ready&&s.napcat.ready;$('#connection').innerHTML='<i></i> '+(managed?(online?'小世界在线':'部分服务待就绪'):'本机工作区 · 服务独立管理');$('#version').textContent=r.version==='—'?'—':'v'+r.version;
- $('#service-cards').innerHTML=Object.entries(serviceMeta).map(([id,m])=>{const[c,t]=serviceState(id,s[id]);return `<div class="service-card"><div class="service-icon ${m.tone}">${icons(m.icon)}</div><div class="service-copy"><h3>${id==='dsh'?'DSH · QQ 宿主':m.name}</h3><span class="state ${c}"><i></i>${t}</span></div></div>`;}).join('');
+ const online=s.dsh.ready&&s.napcat.ready;
+ $('#connection').dataset.state=managed?(online?'ready':'waiting'):'external';
+ $('#connection').innerHTML='<i></i> '+(managed?(online?'QQ 已连接':s.dsh.ready?'QQ 未连接':'宿主未就绪'):'本机工作区 · 服务独立管理');$('#version').textContent=r.version==='—'?'—':'v'+r.version;
+ const cards=$('#service-cards');
+ cards.innerHTML=Object.entries(serviceMeta).map(([id,m])=>{
+  const [c,t]=id==='napcat'&&managed&&!s.dsh.ready?['loading','等待宿主']:
+   id==='napcat'&&s[id].onebotConfigured&&!s[id].ready?['loading','未连接']:
+   serviceState(id,s[id]);
+  return `<div class="service-card"><div class="service-icon ${m.tone}">${icons(m.icon)}</div><div class="service-copy"><h3>${id==='dsh'?'DSH · QQ 宿主':id==='tts'&&s.tts.engineLabel?esc(s.tts.engineLabel):m.name}</h3><span class="state ${c}"><i></i>${t}</span></div></div>`;}).join('');
  for(const id of Object.keys(serviceMeta)){
   const [tone,label]=serviceState(id,s[id]),state=$('#service-state-'+id);
   state.className='state '+tone;state.textContent=label;
@@ -200,7 +211,25 @@ function renderStatus(data){status=data;const r=data.runtime,s={...data.services
  const job=data.job,banner=$('#job-banner');banner.classList.toggle('hidden',!job||(job.state==='done'&&job.id!==requestedJob));banner.classList.toggle('error',job?.state==='error');if(job){$('#job-title').textContent=job.state==='running'?'服务操作进行中':job.state==='done'?'服务操作结束':'操作未完成';$('#job-stage').textContent=job.stage;}
  $$('[data-action]').forEach(e=>e.disabled=!managed||job?.state==='running'||(e.dataset.action==='start-napcat'&&!data.home?.wake?.actions?.includes('start-napcat'))||(['start-voice','restart-voice','stop-voice'].includes(e.dataset.action)&&data.home?.wake?.voice?.length===0));
 }
-async function poll(){if(loading)return;loading=true;try{renderStatus(await json('status'));return true;}catch{document.dispatchEvent(new CustomEvent('companion-meal',{detail:0}));$('#connection').textContent='控制台连接中断';$('#home-qq-status').dataset.ready='false';$('#home-qq-status').textContent='状态更新中断';$('#home-wake').disabled=true;return false;}finally{loading=false;}}
+async function poll(){
+ if(loading)return;
+ loading=true;
+ try{renderStatus(await json('status'));return true;}
+ catch{
+  document.dispatchEvent(new CustomEvent('companion-meal',{detail:0}));
+  $('#connection').dataset.state='waiting';
+  $('#connection').textContent='控制台连接中断';
+  $('#home-qq-status').dataset.ready='false';
+  $('#home-qq-status').textContent='状态更新中断';
+  $('#home-reply-title').textContent='QQ 文字回复者 · 上次读取';
+  $('#home-voice-status').textContent='语音状态未知';
+  $('#service-cards').textContent='无法读取服务状态，请检查控制台连接。';
+  $('#home-wake-note').hidden=false;
+  $('#home-wake-note').textContent='连接恢复后将更新启动清单。';
+  $('#home-wake').disabled=true;
+  return false;
+ }finally{loading=false;}
+}
 async function action(name){try{const result=await json('action',{action:name});requestedJob=result.job?.id;toast(name==='stop-dsh'?'正在关闭社交聊天进程…':'操作已开始，可在服务页查看进度。');await poll();}catch(e){toast(e.message);}}
 function renderGallery(){const query=$('#meme-search').value.trim().toLowerCase(),items=memes.filter(e=>(e.caption+' '+e.tags.join(' ')+' '+e.name).toLowerCase().includes(query));$('#nav-memes').textContent=memes.filter(e=>e.enabled).length;$('#meme-total').textContent=memes.filter(e=>e.enabled).length;$('#gallery-count').textContent=items.length+' / '+memes.length+' 张';
  $('#gallery').innerHTML=items.length?items.map(e=>`<button class="meme-card ${e.enabled?'':'disabled'}" data-meme="${e.id}" title="${esc(e.caption)}"><img src="/meme/${e.id}" loading="lazy" alt="${esc(e.caption)}"><div class="meme-info"><strong>${esc(e.caption)}</strong><small>${e.enabled?'已启用':'已停用'} · ${esc(e.tags.slice(0,2).join(' / ')||e.type.toUpperCase())}</small></div></button>`).join(''):'<p class="muted">暂时没有匹配的表情，试试其他关键词或添加图片。</p>';

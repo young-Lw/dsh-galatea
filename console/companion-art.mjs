@@ -6,7 +6,7 @@ import {gunzipSync} from 'node:zlib';
 // skins. Model projects, scripts and the parent collection have no HTTP routes.
 const png = Buffer.from('89504e470d0a1a0a', 'hex');
 const files = new Map([
-  ...['studio.jpg','cinema.jpg','stickers.jpg','friends.jpg','album.jpg','study.jpg','seaside.jpg','morning.jpg','noon.jpg','evening.jpg','night.jpg'].map(name=>[
+  ...['harbor.jpg','studio.jpg','cinema.jpg','stickers.jpg','friends.jpg','album.jpg','study.jpg','seaside.jpg','morning.jpg','noon.jpg','evening.jpg','night.jpg'].map(name=>[
     '/art/companion/'+name, {name, type:'image/jpeg', magic:Buffer.from([255,216,255]), limit:512*1024, banner:true}
   ]),
   ['/art/companion/neutral.png', {name:'neutral.png', type:'image/png', magic:png, limit:2*1024*1024}],
