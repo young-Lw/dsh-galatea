@@ -268,3 +268,71 @@
 #sea-today span:nth-child(2){background:#f3f1ff;color:#6150a0}
 #sea-today span:last-child{background:#e3f8f3;color:#1d6d68}
 #sea-today b{display:block;font-size:22px;line-height:1.3;margin-top:4px}
+
+/* Whale Island, in the character's local time. */
+#view-expansion {container:shore / inline-size}
+#life-sky {
+ --sky:#def5ff; --ink:#1a4974;
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;
+ background:linear-gradient(115deg,var(--sky),#cceae9);border-radius:24px;
+ padding:20px 3.5%;min-height:clamp(178px,21cqi,266px);color:var(--ink)
+}
+#life-sky::before {
+ content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:84%;
+ background:var(--scene,none) 60% center/cover no-repeat;
+ mask-image:linear-gradient(to right,transparent,#000 28%)
+}
+#life-sky[data-period=morning] {--scene:url('/art/companion/morning.jpg')}
+#life-sky[data-period=noon] {--sky:#dbfaf4;--scene:url('/art/companion/noon.jpg')}
+#life-sky[data-period=evening] {--sky:#ffe8da;--ink:#71365a;--scene:url('/art/companion/evening.jpg')}
+#life-sky[data-period=evening]::before {width:71%;mask-image:linear-gradient(to right,transparent,#000 19%)}
+#life-sky[data-period=night] {--sky:#222956;--ink:#fff6e5;--scene:url('/art/companion/night.jpg')}
+#life-clock {font-size:15px;letter-spacing:.08em;font-weight:650;font-variant-numeric:tabular-nums}
+#life-sky h1 {color:inherit;font-size:clamp(24px,3cqi,36px);margin:8px 0 17px;line-height:1.25}
+#life-sky #refresh-expansion {min-height:42px;border-radius:14px;color:#29537b;background:#fffffff0;border:1px solid white;font-size:13px}
+#life-glance {display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:var(--pilot-gap);margin-top:var(--pilot-gap)}
+#life-glance article {
+ --tint:#eaf6ff;--accent:#296eab;padding:18px 20px;min-width:0;
+ border-radius:21px;background:linear-gradient(152deg,var(--tint),#fff 78%);border:1px solid white;box-shadow:0 4px 16px #19376b08
+}
+#life-glance article:nth-child(2){--tint:#ffebf0;--accent:#a74262}
+#life-glance article:nth-child(3){--tint:#dcf9f3;--accent:#167266}
+#life-glance h2 {display:flex;align-items:center;gap:8px;font-size:15px;color:var(--accent);margin:0}
+#life-glance svg {width:26px;height:26px;flex:none}
+#life-glance h3 {font-size:19px;line-height:1.5;margin:9px 0 4px;color:#233755;text-wrap:pretty}
+#life-glance p {font-size:14px;color:#455d7a;line-height:1.65;margin:4px 0 0}
+#life-glance #social-reasons {text-wrap:pretty;word-break:normal}
+#life-glance #social-valence {font-size:12px;color:#665b76}
+#view-expansion .pilot-routine {margin:0}
+#view-expansion .pilot-columns .panel {border-radius:21px}
+#view-expansion #schedule .schedule-item {display:grid;grid-template-columns:46px 9px 1fr auto;gap:10px;align-items:center;padding:11px 12px;line-height:1.5;font-size:14px}
+#view-expansion #schedule .schedule-item time {font-size:14px;font-variant-numeric:tabular-nums}
+#view-expansion #schedule .schedule-item small {font-size:12px}
+#view-expansion #schedule .schedule-item.active {border-radius:13px;background:#eaf8f7;color:#13675d}
+#view-expansion #schedule .schedule-item.active i {background:#36b7ab;border-color:#36b7ab;box-shadow:0 0 0 4px #c5f2ec}
+#view-expansion #schedule .schedule-item.active :is(time,small){color:inherit}
+#view-expansion .life-recap-heading small {font-size:12px}
+@container shore (max-width:850px){
+ #view-expansion .pilot-columns {grid-template-columns:1fr}
+ #life-glance {grid-template-columns:1fr 1fr;gap:12px}
+ #life-glance article:nth-child(2) {grid-column:1/-1;grid-row:2}
+ #life-sky::before {width:82%;background-position:63% center}
+}
+@container shore (max-width:590px){
+ #life-sky {padding:14px;min-height:clamp(138px,36cqi,178px);border-radius:18px}
+ #life-sky::before,#life-sky[data-period=evening]::before {width:100%;background-position:56% center;mask-image:linear-gradient(to right,transparent 28%,#000 60%)}
+ #life-sky[data-period=evening]::before {background-position:47% center}
+ #life-clock {font-size:13px}
+ #life-sky h1 {font-size:20px;margin:5px 0 9px}
+ #life-sky #refresh-expansion {font-size:12px;padding:0 9px}
+ #life-glance {display:flex;flex-direction:column;gap:10px;margin-top:12px}
+ #life-glance article {padding:12px 14px;border-radius:17px}
+ #life-glance h2 {font-size:13px;gap:6px}
+ #life-glance svg {width:22px;height:22px}
+ #life-glance h3 {font-size:16px;margin:4px 0 0}
+ #life-glance p {font-size:13px;margin-top:2px}
+ #view-expansion .pilot-columns {margin-top:12px}
+ #view-expansion .pilot-columns .panel {padding:15px}
+ #view-expansion #schedule .schedule-item {gap:6px;padding:10px 3px;grid-template-columns:41px 8px 1fr auto}
+ #view-expansion #schedule .schedule-item small:last-child:not(.schedule-detail) {max-width:4em;text-align:right}
+}

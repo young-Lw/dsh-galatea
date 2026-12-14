@@ -183,7 +183,11 @@ $('#target-form').addEventListener('submit',async e=>{
  }catch(e){if(unchanged())feedback.textContent='未保存。'+e.message;}
  finally{targetSaving=false;button.disabled=!$('#target-select').value;}
 });
-$('#refresh-expansion').addEventListener('click',loadExpansion);
+$('#refresh-expansion').addEventListener('click',async e=>{
+ const button=e.currentTarget;
+ button.disabled=true;
+ try{await Promise.all([poll(),loadExpansion()]);}finally{button.disabled=false;}
+});
 $('#refresh-participation').addEventListener('click',loadExpansion);
 document.addEventListener('social-view-changed',({detail:view})=>{if(view==='expansion'||view==='personality')loadExpansion();});
 setInterval(()=>{if(($('#view-expansion').classList.contains('active')||$('#view-personality').classList.contains('active'))&&!$('#target-form').contains(document.activeElement))loadExpansion();},15000);

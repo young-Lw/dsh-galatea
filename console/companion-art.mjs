@@ -6,7 +6,9 @@ import {gunzipSync} from 'node:zlib';
 // skins. Model projects, scripts and the parent collection have no HTTP routes.
 const png = Buffer.from('89504e470d0a1a0a', 'hex');
 const files = new Map([
-  ['/art/companion/seaside.jpg', {name:'seaside.jpg', type:'image/jpeg', magic:Buffer.from([255,216,255]), limit:512*1024}],
+  ...['seaside.jpg','morning.jpg','noon.jpg','evening.jpg','night.jpg'].map(name=>[
+    '/art/companion/'+name, {name, type:'image/jpeg', magic:Buffer.from([255,216,255]), limit:512*1024, banner:true}
+  ]),
   ['/art/companion/neutral.png', {name:'neutral.png', type:'image/png', magic:png, limit:2*1024*1024}],
   ['/art/companion/atlas.png', {name:'atlas.png', type:'image/png', magic:png, limit:4*1024*1024}],
   ['/art/companion/expression-poses.png', {name:'expression-poses.png', type:'image/png', magic:png, limit:1024*1024, size:[286,382]}],
@@ -115,7 +117,7 @@ export function companionArt(adminRoot) {
     send(route, req, res) {
       const spec = files.get(route);
       if (!spec) return false;
-      const banner = spec.name === "seaside.jpg";
+      const banner = spec.banner;
       const active = banner ? bundled : currentDirectory();
       if (!banner && spec !== portrait && !enabled(active) || spec===glints && !enabled(active, expressions) ||
           spec===idlePlayAlt && !enabled(active, idlePlay)) return false;
