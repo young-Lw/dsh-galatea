@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.77**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.78**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -54,8 +54,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.77
-Set-Location .\Galatea-1.70.77
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.78
+Set-Location .\Galatea-1.70.78
 ```
 
 ## 2. 初始化自己的角色
@@ -256,7 +256,7 @@ CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。In
 
 ## 按昵称查找画像
 
-进入「关系与画像」，输入保存过的昵称或 QQ 号。多人同名时，在搜索结果核对 QQ 号，再点对应那一行。详情顶部会再次显示 QQ 号。「已保存的画像」显示可共享的记录，「相处印象」注明来源会话。点「返回联系人」回到刚才的列表位置，保留已输入的查询。
+进入「关系与画像」，输入保存过的昵称或 QQ 号。多人同名时，先看加粗的号码末几位，再核对完整 QQ 号。点开联系人，「已保存的画像」列出可共享的记录，「相处印象」注明本人说明或多次观察、适用会话、期限和来源条数。点「好感记录与计分」查看分数变化。点「返回联系人」回到刚才的列表位置，保留已输入的查询。
 
 ## 用 IndexTTS 2.5 发聊天语音
 
