@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.79**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.80**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -54,8 +54,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.79
-Set-Location .\Galatea-1.70.79
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.80
+Set-Location .\Galatea-1.70.80
 ```
 
 ## 2. 初始化自己的角色
@@ -248,7 +248,7 @@ CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。In
 
 ## 查看视频小窗的观看记录
 
-在「视频小窗」点「观看记录」里的一行。详情顶部会显示观看结果或失败原因，下面是视频来源、实际处理范围和回信状态。QQ 推荐视频的聊天答复请回原会话查看。点「返回记录」会停在刚才打开的任务上。观看开关、预算和用量在列表下方的「观看设置与用量」。
+在「视频小窗」先看每条记录的来源、结果和回信状态。已完成表示处理结束，是否回到 QQ 请看回信状态。点开记录能看到视频链接、处理范围和依据。如果失败时记下了具体额度，列表会显示当时用量，详情里可定位到对应设置。QQ 推荐视频的聊天答复请回原会话查看。点「返回记录」会停在刚才打开的任务上。观看开关、预算和用量在列表下方的「观看设置与用量」。
 
 ## 查找已收藏的表情
 
