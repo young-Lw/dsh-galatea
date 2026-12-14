@@ -52,7 +52,7 @@ function renderSettings(){for(const e of $$('[data-setting]')){const v=draft[e.d
 function pageChanges(){
  const changes={};
  for(const input of $$('.view.active [data-setting]')){
-  if(input.id==='global-quiet'||input.closest('[data-agent-pane][hidden]'))continue;
+  if(input.id==='global-quiet'||input.closest('[data-agent-pane][hidden]')||input.closest('[data-social-pane][hidden]'))continue;
   const k=input.dataset.setting;
   if(draft[k]!==saved[k])changes[k]=draft[k];
  }
@@ -208,7 +208,8 @@ function renderGallery(){const query=$('#meme-search').value.trim().toLowerCase(
 }
 async function scan(){try{memes=(await json('memes')).memes;renderGallery();}catch(e){toast(e.message);}}
 function openMeme(id){selectedMeme=memes.find(e=>e.id===id);if(!selectedMeme)return;$('#meme-dialog-image').src='/meme/'+id;$('#meme-caption').value=selectedMeme.caption;$('#meme-tags').value=selectedMeme.tags.join('，');$('#meme-enabled').checked=selectedMeme.enabled;$('#meme-dialog').showModal();}
-document.addEventListener('click',e=>{const view=e.target.closest('[data-view],[data-go]');if(view){e.preventDefault();go(view.dataset.view??view.dataset.go);}const a=e.target.closest('[data-action]');if(a)action(a.dataset.action);const m=e.target.closest('[data-meme]');if(m)openMeme(m.dataset.meme,m);});
+document.addEventListener('click',e=>{const view=e.target.closest('[data-view],[data-go]');if(view){e.preventDefault();go(view.dataset.view??view.dataset.go);
+ if(view.dataset.go==='personality')showSocialPane(view.dataset.socialJump||'sea-targets');}const a=e.target.closest('[data-action]');if(a)action(a.dataset.action);const m=e.target.closest('[data-meme]');if(m)openMeme(m.dataset.meme,m);});
 document.addEventListener('input',({target:input})=>{
  const name=input.dataset.setting;
  if(!name)return;

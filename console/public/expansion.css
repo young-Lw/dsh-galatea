@@ -183,3 +183,88 @@
   .pilot-period label:has(:checked) { border-color: Highlight; }
   #view-personality .qzone-controls select { appearance: auto; }
 }
+
+/* A single conversation and shared participation have separate save scopes. */
+#view-personality { container: seaside / inline-size; }
+#view-personality [data-social-pane][hidden], #view-personality #sea-observe[hidden],
+#view-personality #target-form [hidden] {display:none}
+.social-sky {
+ position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center;
+ min-height:clamp(156px,17vw,202px); padding:18px 3.2%; border-radius:24px;
+ background:linear-gradient(115deg,#dcf4ff,#e0fbf4 55%,#b6edff);
+}
+.social-sky::before {
+ content:''; position:absolute; z-index:-1; inset:0 0 0 auto; width:100%; max-width:830px;
+ background:url('/art/companion/seaside.jpg') center 46% / cover no-repeat;
+ mask-image:linear-gradient(90deg,transparent,#000 39%);
+}
+.social-sky span {font-size:11px;font-weight:700;color:#2d6e89;letter-spacing:.14em}
+.social-sky h1 {font-size:30px;line-height:1.3;margin:6px 0;color:#163e69}
+.social-sky p {font-size:14px;color:#335879;margin:0 0 12px}
+#view-personality #refresh-participation {min-height:40px; background:#ffffffde;color:#235981;border:1px solid #fff;border-radius:14px}
+.sea-nav {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#e8f1fc;padding:5px;border-radius:17px;margin-block:16px}
+.sea-nav button {border:0;border-radius:13px;background:transparent;color:#3c5a83;font-size:15px;min-height:44px;font-weight:650;cursor:pointer}
+.sea-nav button:hover {background:#ffffffa8}
+.sea-nav button[aria-pressed=true] {background:white;color:#245baa;box-shadow:0 3px 10px #4267931a}
+.sea-nav button[aria-pressed=true]::before {content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#25b8ae;margin-right:8px}
+#view-personality .pilot-columns {margin-top:0;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr)}
+#view-personality [data-social-pane] .panel {padding:22px;border-radius:21px;min-width:0}
+#view-personality [data-social-pane] :is(h2,h3) {font-size:18px;line-height:1.4;margin:0 0 14px}
+.sea-title {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:16px}
+#view-personality .sea-title h2 {margin:0}
+#sea-kind {background:#dbf7ef;color:#176c65;border-radius:22px;padding:6px 12px;font-size:13px;font-weight:600}
+#target-form .field,#target-form legend {font-size:14px;color:#325071}
+#target-form .field {margin:0}
+#target-form .switch-row {margin:12px 0;padding-block:8px}
+#target-form small {font-size:12px;color:#526d8d}
+#target-group-options .field {display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}
+#target-group-options small {grid-column:2;text-align:right}
+#target-group-options input {grid-column:1/-1}
+#target-form :is(input[type=number],select) {font-size:16px;height:44px;margin:0;background-color:white}
+.sea-rate {background:linear-gradient(105deg,#eef5ff,#e9fbf7);border-radius:16px;padding:15px;margin-bottom:16px}
+#view-personality .target-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,1.3fr);gap:14px;margin:0}
+#target-form .pilot-period label {height:44px}
+#target-form #target-mean {margin-top:7px}
+#target-form .target-grid .field {display:block}
+#sea-preview,.sea-note {font-size:13px;color:#2f637f;margin:10px 0 0;line-height:1.6}
+.sea-note {margin:0 0 16px}
+#target-form .pilot-save {margin-top:18px}
+#target-save-feedback {color:#19655e;overflow-wrap:anywhere}
+#sea-targets .muted {font-size:14px;line-height:1.8;color:#516582}
+#sea-targets #target-focus {background:#fff5e6;color:#885531;border-radius:12px;padding:10px 13px}
+#sea-targets .pilot-stack h2::before,#target-opportunity-heading::before {content:'';display:inline-block;width:5px;height:16px;background:#72cfc4;border-radius:8px;vertical-align:-1px;margin-right:9px}
+#target-opportunity-heading::before {background:#78a7ef}
+#sea-rules .continuity-grid {gap:var(--pilot-gap);align-items:start}
+@container seaside (max-width:900px) {
+ .social-sky::before {width:80%;mask-image:linear-gradient(90deg,transparent,#000 45%)}
+ #view-personality .pilot-columns {grid-template-columns:1fr}
+}
+@container seaside (max-width:590px) {
+ .social-sky {padding:14px;min-height:126px;border-radius:18px}
+ .social-sky::before {width:100%;right:-11%;mask-image:linear-gradient(90deg,transparent 15%,#000 47%)}
+ .social-sky span,.social-sky p {display:none}
+ .social-sky h1 {font-size:21px;margin:0 0 10px}
+ #view-personality #refresh-participation {font-size:12px;padding:0 10px}
+ .sea-nav {margin-block:12px;padding:3px;gap:0}
+ .sea-nav button {font-size:13px;padding:0 3px}
+ .sea-nav button[aria-pressed=true]::before {display:none}
+ #view-personality [data-social-pane] .panel {padding:16px}
+ #view-personality .target-grid {grid-template-columns:minmax(0,1fr) minmax(112px,1.45fr);gap:8px}
+ #target-form .pilot-period label {padding:0 4px;font-size:13px}
+ #target-form .pilot-period input {position:absolute;opacity:0}
+ .sea-rate {padding:10px}
+ #target-save {width:100%}
+ #target-form small {font-size:11px}
+ #target-form .field,#target-form legend {font-size:13px}
+}
+@container seaside (max-width:275px) {
+ #view-personality .target-grid,#target-group-options .field {grid-template-columns:1fr}
+ #target-group-options small {grid-column:1;text-align:left}
+ .social-sky h1 {font-size:18px}
+}
+
+#sea-today:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+#sea-today span{font-size:13px;color:#355288;border-radius:14px;padding:12px 4px;text-align:center;background:#edf5ff}
+#sea-today span:nth-child(2){background:#f3f1ff;color:#6150a0}
+#sea-today span:last-child{background:#e3f8f3;color:#1d6d68}
+#sea-today b{display:block;font-size:22px;line-height:1.3;margin-top:4px}

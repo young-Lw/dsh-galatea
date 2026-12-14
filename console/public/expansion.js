@@ -1,5 +1,30 @@
 let expansionData=null,expansionBusy=false;
-let targetDraftScope=null,targetEditRevision=0;
+const targetDrafts=new Map();
+let targetSaving=false;
+function showSocialPane(id){
+ for(const tab of document.querySelectorAll('.sea-nav button')){
+  const pane=document.getElementById(tab.getAttribute('aria-controls'));
+  pane.hidden=pane.id!==id;
+  tab.setAttribute('aria-pressed',String(!pane.hidden));
+ }
+ dirty();
+}
+for(const tab of document.querySelectorAll?.('.sea-nav button')??[]){
+ tab.addEventListener('click',()=>showSocialPane(tab.getAttribute('aria-controls')));
+}
+function targetName(scope){return (scope.startsWith('group:')?'群聊 ':'私聊 ')+scope.split(':')[1];}
+function targetRate(p){
+ return p.proactive?(p.unit==='week'?'每周':'每天')+'平均 '+p.mean+' 次机会':'已关闭主动开口';
+}
+function readTargetForm(){
+ return {proactive:$('#target-proactive').checked,mean:$('#target-mean').value,unit:$('#target-unit input:checked').value,
+  aliases:$('#target-aliases').value,lurkingMinutes:$('#target-lurking').value};
+}
+function previewTargetRate(){
+ const p=readTargetForm();
+ $('#sea-preview').textContent=$('#target-mean').validity.valid?targetRate(p)+(p.proactive?'，不保证每次都发言。':'。'):'请填写 0 到 6 之间的数，最多一位小数。';
+}
+
 const expansionDate=t=>t?new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚无记录';
 const expansionStatus={
  'practice-rest':'这次先不聊练习','practice-shared':'已经分享过这次练习',
@@ -30,6 +55,8 @@ function showProactiveTarget(t){
   today=`今日（UTC+8）抽中 ${n(v.sampled)} 次 · 候选评估 ${n(v.candidates)} 次 · 认领 ${n(v.attempted)} 次。生成请求 ${n(v.modelRequests)} 次 · 模型选择开口 ${n(v.selected)} 次 · 确认发出 ${n(v.confirmed)} 次 · 送达未确认 ${n(v.unknown)} 次。`;
   if(v.partial)today+=' 今日含旧记录，评估、认领、请求和选择只统计接入后记录。';
  }else if(v?.sampled)today=`今日（UTC+8）旧定时记录有 ${n(v.sampled)} 次机会，确认发出 ${n(v.confirmed)} 次。尚无本版评估与生成记录。`;
+ const stats=$('#sea-today');
+ if(stats)stats.innerHTML=v?.measured?['抽中机会','决定开口','确认发出'].map((label,i)=>'<span>'+label+'<b>'+[n(v.sampled),n(v.selected),n(v.confirmed)][i]+'</b></span>').join(''):'';
  $('#target-statistics').textContent=expected+today+' 合适时才开口，跳过的机会不补发。';
  const focus=(v?.focus?.categories??[]).filter(key=>Object.hasOwn(focusLabels,key)).map(key=>focusLabels[key]);
  $('#target-focus').textContent=focus.length?'当前关注 · '+focus.join('、'):'暂无可接续的当前关注。';
@@ -85,7 +112,6 @@ function renderExpansion(){
  $('#life-detail-status').textContent=d.life.day?.detailStatus==='complete'?'今日细节已补全':d.life.day?'细节待补全，基础日程可用':'下次就绪生成日程';
  renderLifeRecaps(d.life);
  const current=$('#target-select').value;$('#target-select').innerHTML=d.targets.map(t=>`<option value="${esc(t.scope)}">${t.scope.startsWith('group:')?'群聊':'私聊'} ${esc(t.scope.split(':')[1])}${t.owner?' · 主人':''}</option>`).join('');if(d.targets.some(t=>t.scope===current))$('#target-select').value=current;
- if(targetDraftScope!==$('#target-select').value)targetDraftScope=null;
  showExpansionTarget();
  $('#relay-status').innerHTML=d.relays.length?d.relays.map(r=>`<div class="usage-line"><span>${esc(r.from)} → ${esc(r.target)}</span><small>${expansionDate(r.at)} · ${esc({success:'已确认送达',uncertain:'结果不确定，不重发',declined:'未代传',cancelled:'已取消','review-failed':'审核未完成',interrupted:'中断，需新委托',validating:'正在判断',sending:'发送中'}[r.status]??r.status)}</small></div>`).join(''):'<p class="muted">还没有转达委托。这里只显示路由与回执，不展示私聊原文。</p>';
 }
@@ -95,42 +121,67 @@ function renderLurkingRetry(r){
  if(r.status!=='paused')return'<p class="muted">这批摘要的来源未核对完整，暂未保存；连续两次未通过会暂停，避免重复消耗后台额度。</p>';
  return`<p class="muted">这批摘要的来源连续两次未核对完整，已暂停自动整理。原聊天记录和已有记忆都保留，尚未跳过这批。</p><button type="button" data-lurking-retry ${r.retryPending?'disabled':''}>${r.retryPending?'已申请一次重试':'重试这批一次'}</button><small>只在下一个符合原预算和空闲条件的周期尝试一次；不会立即调用模型，失败不会自动续试。</small>`;
 }
-function showExpansionTarget(){const t=expansionData?.targets.find(t=>t.scope===$('#target-select').value);if(!t){$('#target-statistics').textContent='';$('#target-focus').textContent='';$('#proactive-slots').innerHTML='';$('#lurking-status').textContent='有会话后即可查看整理状态。';return;}const p=t.policy;
- if(targetDraftScope!==t.scope){
-  $('#target-proactive').checked=p.proactive;
-  $('#target-mean').value=p.mean;
-  const selectedPeriod=$('#target-unit input[value="'+(p.unit==='week'?'week':'day')+'"]');
-  selectedPeriod.checked=true;
-  $('#target-aliases').value=p.aliases.join('，');
-  $('#target-lurking').value=p.lurkingMinutes??'';
+function showExpansionTarget(){
+ const t=expansionData?.targets.find(t=>t.scope===$('#target-select').value);
+ $('#target-save').disabled=targetSaving||!t;
+ $('#sea-observe').hidden=!t?.scope.startsWith('group:');
+ if(!t){
+  $('#sea-today').innerHTML='';
+  $('#target-statistics').textContent='有会话后即可查看交流记录。';
+  $('#target-focus').textContent='';$('#proactive-slots').innerHTML='';
+  $('#target-save-feedback').textContent='先在 QQ 里聊几句，再刷新这里。';
+  return;
  }
- $('#target-group-options').classList.toggle('hidden',!t.scope.startsWith('group:'));$('#target-private-options').classList.toggle('hidden',!t.scope.startsWith('private:'));
+ const draft=targetDrafts.get(t.scope),p=draft??t.policy;
+ const group=t.scope.startsWith('group:');
+ $('#sea-kind').textContent=group?'只改这个群':'只改这个私聊';
+ $('#target-proactive').checked=p.proactive;
+ $('#target-mean').value=p.mean;
+ $('#target-unit input[value="'+(p.unit==='week'?'week':'day')+'"]').checked=true;
+ $('#target-aliases').value=draft?p.aliases:p.aliases.join('，');
+ $('#target-lurking').value=p.lurkingMinutes??'';
+ $('#target-group-options').hidden=!group;
+ $('#target-private-options').hidden=group;
+ $('#target-aliases').disabled=group;
+ $('#target-lurking').disabled=!group;
+ previewTargetRate();
  showProactiveTarget(t);
  const g=t.lurking;$('#lurking-status').innerHTML=g?`<p>上次窗口 ${expansionDate(g.lastAt)} · ${g.lastRows} 条 · 下次 ${expansionDate(g.nextAt)}</p><small>日志覆盖至 #${g.coveredThrough} · ${esc(g.status==='processing'?'当前窗口尚未整理完':g.status==='waiting'?'等待下一窗口':g.status)}</small><p>${esc(g.lastSummary||'最近窗口尚无摘要。')}</p><div class="interest-cloud">${esc((g.topics??[]).map(i=>i.topic).join(' · '))}</div><details><summary>群内个人兴趣观察</summary>${Object.entries(g.people??{}).slice(0,100).map(([qq,topics])=>`<p><b>${esc(qq)}</b> · ${esc(topics.map(i=>i.topic+(i.stance==='negative'?'（已否定）':i.kind==='observed'?'（观察）':'（自述）')).join(' / '))}</p>`).join('')||'<p>还没有足够依据。</p>'}</details>`:'<p class="muted">群聊潜水按配置周期整理；私聊沿用原有受控记忆。</p>';
  if(g?.retry)$('#lurking-status').innerHTML+=renderLurkingRetry(g.retry);
 }
 $('#lurking-status').addEventListener('click',async e=>{const button=e.target.closest('[data-lurking-retry]');if(!button)return;const t=expansionData?.targets.find(row=>row.scope===$('#target-select').value);if(!t?.lurking?.retry||button.disabled)return;button.disabled=true;try{await json('lurking-retry',{scope:t.scope,revision:t.lurking.retry.revision});await loadExpansion();toast('已申请在原预算内重试这批一次。');}catch(error){toast(error.message);button.disabled=false;}});
 async function loadExpansion(){if(expansionBusy)return;expansionBusy=true;try{expansionData=await json('expansion');renderExpansion();}catch(e){toast(e.message);}finally{expansionBusy=false;}}
-$('#target-select').addEventListener('change',()=>{targetDraftScope=null;targetEditRevision++;$('#target-save-feedback').textContent='';showExpansionTarget();});
+$('#target-select').addEventListener('change',()=>{
+ $('#target-save-feedback').textContent=targetDrafts.has($('#target-select').value)?'尚未保存':'';
+ showExpansionTarget();
+});
 $('#target-form').addEventListener('input',e=>{
- if(e.target.id==='target-select')return;
- targetDraftScope=$('#target-select').value;
- targetEditRevision++;
+ const scope=$('#target-select').value;
+ if(e.target.id==='target-select'||!scope)return;
+ targetDrafts.set(scope,readTargetForm());
+ previewTargetRate();
  $('#target-save-feedback').textContent='尚未保存';
 });
 $('#target-form').addEventListener('submit',async e=>{
  e.preventDefault();
- const button=$('#target-save'),feedback=$('#target-save-feedback'),scope=$('#target-select').value,revision=targetEditRevision;
+ const button=$('#target-save'),feedback=$('#target-save-feedback'),scope=$('#target-select').value;
  if(button.disabled||!scope)return;
- button.disabled=true;
+ const draft=targetDrafts.get(scope),p=readTargetForm();
+ const unchanged=()=>$('#target-select').value===scope&&targetDrafts.get(scope)===draft;
+ targetSaving=button.disabled=true;
  feedback.textContent='正在保存…';
  try{
-  const period=$('#target-lurking').value.trim();
-  await json('social-targets',{scope,proactive:$('#target-proactive').checked,mean:Number($('#target-mean').value),unit:$('#target-unit input:checked').value,aliases:scope.startsWith('private:')?aliasArray($('#target-aliases').value):[],...(scope.startsWith('group:')&&period?{lurkingMinutes:Number(period)}:{})});
-  if(revision===targetEditRevision)targetDraftScope=null;
+  const {target}=await json('social-targets',{scope,proactive:p.proactive,mean:Number(p.mean),unit:p.unit,
+   aliases:scope.startsWith('private:')?aliasArray(p.aliases):[],
+   ...(scope.startsWith('group:')&&p.lurkingMinutes?{lurkingMinutes:Number(p.lurkingMinutes)}:{})});
+  if(target.scope!==scope)throw Error('会话未匹配，请刷新核对。');
+  const row=expansionData.targets.find(t=>t.scope===scope);
+  if(row)row.policy=target;
+  if(unchanged())feedback.textContent=targetName(scope)+' 已保存 · '+targetRate(target).replace('每天平均 ','日均 ').replace('每周平均 ','周均 ');
+  if(targetDrafts.get(scope)===draft)targetDrafts.delete(scope);
   await loadExpansion();
-  if($('#target-select').value===scope&&revision===targetEditRevision)feedback.textContent='已保存。下个检查周期生效。';
- }catch(e){if($('#target-select').value===scope&&revision===targetEditRevision)feedback.textContent='未保存。'+e.message;}finally{button.disabled=false;}
+ }catch(e){if(unchanged())feedback.textContent='未保存。'+e.message;}
+ finally{targetSaving=false;button.disabled=!$('#target-select').value;}
 });
 $('#refresh-expansion').addEventListener('click',loadExpansion);
 $('#refresh-participation').addEventListener('click',loadExpansion);
