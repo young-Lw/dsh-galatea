@@ -187,6 +187,7 @@ function agendaRow(item,names){
   time.dateTime=new Date(at).toISOString();
   const info=dom('span',undefined,'planner-agenda-info');
   const badge=dom('span',kind==='reminder'?({required:'一定提醒',casual:'偶尔聊起',silent:'只记在手账'}[task.deliveryMode]??eventKinds[kind]):eventKinds[kind],'planner-agenda-kind '+kind);
+  badge.dataset.delivery=task.deliveryMode??'';
   button.dataset.plannerEntry=[task.id,kind,item.originalAt??at].join(':');
   button.setAttribute('aria-haspopup','dialog');
   const details=[names.get(task.scope)];
@@ -203,6 +204,7 @@ function renderAgenda(today){
   agenda.setAttribute('aria-busy',String(!ready&&!loadFailed));
   if(!ready){
     status.textContent=loadFailed?'暂时读不到安排，请刷新手账。':'正在读取安排…';
+    $id('jump').replaceChildren();
     days.replaceChildren();
     return;
   }
@@ -219,12 +221,25 @@ function renderAgenda(today){
     grouped.get(date).push(item);
   }
   status.textContent=items.length+' 项安排'+(records.enabled?'':' · 手账已暂停');
-  const fragment=document.createDocumentFragment();
+  const fragment=document.createDocumentFragment(), jumps=document.createDocumentFragment();
   for(const [day,name] of weekdays.entries()){
     const date=localDate(monday+day*DAY);
     const dayItems=grouped.get(date)??[];
     const section=dom('section',undefined,'planner-agenda-day');
     const heading=dom('h3','周'+name);
+    heading.tabIndex=-1;
+    heading.id='planner-heading-'+day;
+    const jump=dom('button',date===today?'今天':'周'+name);
+    jump.type='button';
+    jump.setAttribute('aria-controls',heading.id);
+    jump.setAttribute('aria-label',date+' 周'+name+'，'+dayItems.length+' 项安排，跳到这一天');
+    if(date===today)jump.setAttribute('aria-current','date');
+    jump.append(dom('strong',date.slice(-2)),dom('small',dayItems.length?dayItems.length+' 项':'—'));
+    jump.addEventListener('click',()=>{
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    });
+    jumps.append(jump);
     const dateLabel=dom('time',date.slice(-5).replace('-','/'));
     dateLabel.dateTime=date;
     heading.append(dateLabel);
@@ -243,6 +258,7 @@ function renderAgenda(today){
     }
     fragment.append(section);
   }
+  $id('jump').replaceChildren(jumps);
   days.replaceChildren(fragment);
 }
 const tabTarget=()=>grid.querySelector('button[data-slot="'+focusKey+'"]');

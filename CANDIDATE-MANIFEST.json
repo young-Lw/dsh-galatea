@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.72",
+  "packageVersion": "1.70.73",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "4fbbbdcc5672c5f2e212b37ffdd2380173d0abcc3d5facef4a958def4517f588",
-      "bytes": 12745
+      "sha256": "946eccb834f50080a8345922413d9881f806fba8b8d39a2e975def0e11c368db",
+      "bytes": 10461
     },
     {
       "path": "config/asr.example.json",
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "3abda37c32f32a21f26b7f612f3d250f692c335953ab1a9850b200f18f90392c",
+      "sha256": "7ba8584ab4f812aa82cc551cadf9dfe1291977498873ee403123e15bdc6d6a92",
       "bytes": 417995
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "15782242786afd318d55c630bad4adc3dbac57137d0d2b04085f9a8c1f9dce40",
+      "sha256": "18a192b27bc64db217bc8ba0b507ff295e4622cf0cd9da0c674dd688e9547a03",
       "bytes": 171
     },
     {
@@ -306,8 +306,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "39e17f828df1583921483b2f14aaf725e0ee91da5ccfc5ec623faffbff2cc9f4",
-      "bytes": 91036
+      "sha256": "41611cab0fa48e13e088e77c6702df994455021a2ad8a5fea985c5833be51f3d",
+      "bytes": 91129
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -396,8 +396,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "1f7284178a8f0d5bcff19c68845069457ab2a2da571607849a6685a71e59a2e5",
-      "bytes": 116109
+      "sha256": "5fb4d5e41712c98d3d98ea00e7bc78ec6a0920f92d7f9ae8151d8bac1379e3bf",
+      "bytes": 118805
     },
     {
       "path": "console/public/jukebox.css",
@@ -451,13 +451,13 @@
     },
     {
       "path": "console/public/planner.css",
-      "sha256": "42f91d40f16ceccbc9949301e69159e07cdc184ff99c847dcbecd670e597b673",
-      "bytes": 16157
+      "sha256": "d2ead406ac7494a51d5e63dc6f818e0f675ce55e613c76ce40433d41d6077ada",
+      "bytes": 21430
     },
     {
       "path": "console/public/planner.js",
-      "sha256": "d1025f342e1c4da6ab61ff5634269126733a188f123a9788ef16db495ac50a35",
-      "bytes": 26420
+      "sha256": "647986d2950353d548afbb2f55a5e876710f27ecab2ade3754211fdacca18902",
+      "bytes": 27755
     },
     {
       "path": "console/public/qzone.js",
@@ -636,8 +636,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "4c3cfe8d5e8c9134c8dab61e5d3177a8959c5c8e2ca63cdd1b5a17b96e190884",
-      "bytes": 112027
+      "sha256": "79a4cbfc8750680ce4dd67dadf00db9936ab58f29a6193dbfc42db408ff98cc3",
+      "bytes": 112084
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -651,7 +651,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "4e4157c993fdb1e8d010475054cccd39b1527aa96f2f12cfd601c19e8e56adaf",
+      "sha256": "33b97d771c2e09ccdea56a11ec5c3d18dfefaae6b27929ddd20a64c5cb97b94f",
       "bytes": 12823
     },
     {
@@ -666,8 +666,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "8f8c71aa9efb4ab34fff55a65927af860176077ad6e0eeb9275c0e04f197902a",
-      "bytes": 34776
+      "sha256": "c4390d2d4552b342a891838e354056bb49ad9a0af0254e71c779451ec3c4a8a2",
+      "bytes": 34872
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1346,7 +1346,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "7bd9de3ec3db2777725af49f940b4bb2d977e843f0139c6b045aac80bd5a90fb",
+      "sha256": "4134963784211fe7fbeea3e9954bcff6aa71ae1e5eaae335e5a09b6c7310859e",
       "bytes": 5161
     },
     {
@@ -1673,6 +1673,11 @@
       "path": "packages/dsh-social-runtime/weixin-ilink.mjs",
       "sha256": "450294b96c3b45505aa7ef169bae7019f63cf6da9ad4c38dab7efc6303a467fb",
       "bytes": 3928
+    },
+    {
+      "path": "screenshots/agenda.png",
+      "sha256": "08e094d64435606c0c890f80e0be6aa4424566696e9bc9dfd48326536e35ce64",
+      "bytes": 99571
     },
     {
       "path": "screenshots/console.png",

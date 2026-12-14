@@ -1,6 +1,6 @@
 # Galatea 使用手册
 
-本手册适用于 Windows 预览版 **1.70.72**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.73**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 在「角色与称呼」填角色的昵称或她对主人的称呼，点「保存称呼」。首页欢迎当前主人的称呼会随之更新。主人 QQ 另在「QQ 身份」保存。
 要让夜里安静，在「全局设置」填入例如 \`22:30-07:30\` 并点「保存静默时段」。所有私聊和群聊的主动发言与手账通知都使用该时段。留在另一页的草稿会在本次打开控制台期间保留。
@@ -54,8 +54,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.72
-Set-Location .\Galatea-1.70.72
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.73
+Set-Location .\Galatea-1.70.73
 ```
 
 ## 2. 初始化自己的角色
@@ -140,7 +140,7 @@ node .\console\server.mjs
 | 场景 | 操作与结果 |
 | --- | --- |
 | 控制主动发言 | 向向导提问“让她更常主动找我”可调整某个会话；提问“所有会话都不主动”定位全局总控。按目标页面的保存按钮提交。 |
-| 看周议程 | 手账打开「周议程」，可按会话和类型筛选。点整行打开原委托。「返回周议程」保留周次、会话、类型和滚动位置。日程与提醒、来源核查和变化汇总可分别查看。 |
+| 看周议程 | 手账打开「周议程」，可按会话和类型筛选。上方七个日期显示筛选后每天的数量，点日期跳到当天，不会改动安排。点整行打开原委托。「返回周议程」保留周次、会话、类型和滚动位置。日程与提醒、来源核查和变化汇总可分别查看。 |
 
 在周议程点那一天的事项即可回到原委托。填新日期、时间后点「只改这一次」，其他周仍按原规则。收到提醒后也可以点「勾选办完」，点「撤销办完」就回到待办。QQ 里可以说“把本周日的下午茶移到下周一，只改这一次”，或问“我这周有什么安排”。[跨周示例和重启验收](PLANNER_OCCURRENCES.md)
 

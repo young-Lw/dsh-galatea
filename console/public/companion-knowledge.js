@@ -277,10 +277,10 @@
     }),
     card({
       id:'planner-agenda', question:'怎么看这周有什么安排？', title:'在周议程看接下来的安排', page:'planner', pageTitle:'手账', scope:'手账中选中的一周',
-      aliases:['怎么看原委托再回周议程','只改这一次怎么操作','本周日移到周一','这次办完了怎么撤销','怎么勾选这次办完','打开周议程','手账能按群筛选吗','怎么看群里的提醒','在哪按时间看本周的委托','看本周安排列表','怎么只看核查和汇总'],
+      aliases:['怎么快速找到周五的安排','怎么看原委托再回周议程','只改这一次怎么操作','本周日移到周一','这次办完了怎么撤销','怎么勾选这次办完','打开周议程','手账能按群筛选吗','怎么看群里的提醒','在哪按时间看本周的委托','看本周安排列表','怎么只看核查和汇总'],
       searchTerms:['周议程','周安排','列表','按时间','按会话','按类型','筛选','原委托'],
       controls:{agenda:id('planner-show-agenda','周议程'),scope:id('planner-agenda-scope','会话'),kind:id('planner-agenda-type','类型')},landing:'agenda',
-      explanation:'点{agenda}，再点要改的那一天的安排。填好新日期时间，点「只改这一次」。勾选办完或撤销都只作用于这一项的这一次。周议程默认按天列出个人提醒。想核对后台排期，可以切换类型查看来源核查或变化汇总。日程的投递记录在「我的日程委托」。',
+      explanation:'点{agenda}，七个日期下方显示筛选后的数量。点日期跳到当天，再点要改的安排。填好新日期时间，点「只改这一次」。勾选办完或撤销都只作用于这一项的这一次。周议程默认按天列出个人提醒。想核对后台排期，可以切换类型查看来源核查或变化汇总。日程的投递记录在「我的日程委托」。',
       steps:['打开{agenda}。用{scope}只看本人私聊或某个群，再用{kind}挑日程与提醒、来源核查或变化汇总。','点任意一行打开原委托，点「返回周议程」接着看刚才的位置。所看的周和两个筛选都会保留。切周和筛选无需保存。'],
       note:'QQ 里托付的提醒也会出现在手账。需要按时发送时，电脑、DSH 和 QQ 连接须在线。',
     }),
@@ -683,5 +683,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:90, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:91, entries, settings, get, search, rank});
 })();
