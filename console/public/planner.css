@@ -16,15 +16,45 @@
 }
 .sidebar nav { min-height:0; overflow:auto; scrollbar-width:thin; }
 #view-planner .panel { margin-bottom: 16px; }
-.planner-calendar {
-  padding:clamp(12px,1.3vw,22px);
-  background-color:#fff;
-  background-image:
-    repeating-radial-gradient(ellipse at 100% 0, transparent 0 12px, #87aaa61c 13px 14px, transparent 15px 27px),
-    linear-gradient(107deg,#f6faff 0%,#eff8f6 66%,#eaf5f5 100%);
-  background-position:top right,top;
-  background-size:46% 82px,100% 82px;
-  background-repeat:no-repeat;
+.planner-sky {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:24px;
+  min-height:clamp(102px,10cqw,142px);padding:18px clamp(20px,3cqw,42px);
+  border-radius:24px 24px 0 0;background:linear-gradient(105deg,#e6f8fa,#cceefa 60%,#a9dafa);
+}
+.planner-coast {position:absolute;z-index:-1;right:0;bottom:0;height:100%;width:auto;aspect-ratio:800/150;stroke:none;stroke-width:0;mask-image:linear-gradient(90deg,transparent,#000 26%);}
+.planner-sky h1 {margin:0;color:#154266;font-size:clamp(25px,3cqw,34px);letter-spacing:.05em;}
+.planner-sky p {margin:6px 0 0;color:#37647b;font-size:14px;}
+.planner-sky .button {background:#ffffffbc;border:1px solid #fff;min-height:38px;border-radius:20px;color:#285275;}
+#view-planner .planner-calendar {
+  --gutter:clamp(14px,2.5cqw,36px);
+  border:0;border-radius:0 0 24px 24px;background:#fff;
+  padding:18px var(--gutter) 24px;
+  box-shadow:0 12px 36px #3762850d;
+}
+@container handbook (max-width:760px) {
+  .planner-sky {align-items:flex-start;flex-direction:column;gap:8px;padding:14px 16px;min-height:110px;}
+  .planner-sky p {display:none;}
+  .planner-sky {padding:12px 14px;gap:6px;min-height:102px;}
+  .planner-sky h1 {font-size:22px;}
+  #view-planner .planner-sky .button {font-size:12px;min-height:32px;padding:5px 10px;}
+  #view-planner .planner-calendar {padding-top:12px;}
+  .planner-tools h2 {margin-bottom:0;}
+  .planner-view-switch {margin:10px 0;}
+  .planner-coast {right:-2%;}
+  .planner-coast {width:min(100%,500px);height:auto;mask-image:linear-gradient(90deg,transparent 6%,#000 27%);}
+  .planner-sky .button {min-height:34px;}
+  .planner-tools {gap:8px;}
+  .planner-actions {width:100%;justify-content:space-between;}
+  .planner-actions .button {padding-inline:8px;}
+  .planner-actions #planner-new {min-height:42px;}
+}
+@container handbook (max-width:355px) {
+  .planner-actions .button {padding-inline:5px;font-size:12px;}
+  .planner-week-nav .button {min-width:0;}
+  .planner-view-line {gap:4px;}
+  #planner-show-tracking {padding-inline:6px;}
+  .planner-view-switch button {padding-inline:7px;}
+  .planner-actions {gap:4px;}
 }
 .planner-tools,.planner-actions,.planner-legend,.planner-form-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .planner-tools { justify-content:space-between; gap:14px; }
@@ -188,26 +218,90 @@ body:has(#planner-tracking:modal,#planner-detail:modal) {overflow:hidden;}
 .planner-agenda-filters label {display:flex;align-items:center;gap:8px;color:#425d78;font-size:13px;min-width:0;}
 .planner-agenda-filters select {max-width:100%;min-width:0;width:auto;padding:6px 9px;border:1px solid #d6e1eb;border-radius:8px;background:#fff;color:#28486c;font:inherit;}
 #planner-agenda-count {margin:0 0 6px;color:#506b84;font-size:13px;font-variant-numeric:tabular-nums;}
-#planner-agenda-days {display:grid;gap:8px;}
-.planner-agenda-day {display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start;padding:9px 12px;border:1px solid #e1eaf3;border-radius:12px;background:#f9fbfe;}
-.planner-agenda-day h3 {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;color:#2b4d73;font-size:14px;line-height:1.25;}
-.planner-agenda-day h3 time {color:#59748f;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;}
-.planner-agenda-today {color:#26547e;background:#e6effb;border-radius:7px;padding:2px 5px;font-size:11px;}
-.planner-agenda-items {list-style:none;display:grid;gap:5px;margin:0;padding:0;min-width:0;}
-.planner-agenda-row {display:grid;grid-template-columns:50px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;min-height:46px;padding:6px 10px;border:1px solid #e2eaf3;border-inline-start:3px solid hsl(var(--task-hue,214) 51% 54%);border-radius:8px;background:#fff;color:#23415e;text-align:left;font:inherit;cursor:pointer;}
-.planner-agenda-row:hover {border-color:#91adc9;background:#f3f8fe;}
-.planner-agenda-time {color:#2c527b;font-weight:650;font-variant-numeric:tabular-nums;font-size:13px;}
+#planner-jump {
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;
+  margin:16px 0 0;background:#f2f8fc;border-radius:18px;padding:5px;
+}
+#planner-jump button {
+  display:grid;place-items:center;gap:4px;padding:10px 0;min-width:0;
+  border:1px solid transparent;border-radius:14px;background:transparent;
+  color:#43617d;font:inherit;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums;
+}
+#planner-jump button:nth-last-child(-n+2) {color:#157471;}
+#planner-jump button:hover {background:#fff;border-color:#c4e1eb;}
+#planner-jump button[aria-current] {background:linear-gradient(135deg,#3579bc,#3e6ccb);color:white;box-shadow:0 4px 10px #29569324;}
+#planner-jump strong {font-size:23px;line-height:1.12;}
+#planner-jump small {font-size:12px;}
+#planner-jump button:focus-visible,.planner-agenda-day h3:focus-visible {outline:2px solid #2565ae;outline-offset:2px;}
+#planner-agenda .planner-hint {margin:12px 0;color:#516b85;font-size:12px;}
+#planner-agenda-days {display:grid;}
+.planner-agenda-day {display:grid;grid-template-columns:clamp(128px,16cqw,220px) minmax(0,1fr);align-items:start;padding:14px 0;border-top:1px solid #e4eef4;}
+.planner-agenda-day h3 {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0;color:#1b425e;font-size:17px;scroll-margin-top:100px;}
+.planner-agenda-day h3 time {color:#526f85;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;}
+.planner-agenda-today {color:#2156ad;background:#e7f0ff;border-radius:8px;padding:4px 7px;font-size:12px;}
+.planner-agenda-items {list-style:none;display:grid;gap:2px;margin:0;padding:0;min-width:0;}
+.planner-agenda-row {
+  display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:16px;
+  width:100%;min-height:62px;padding:9px 12px;border:1px solid transparent;border-radius:12px;
+  background:transparent;color:#193b59;text-align:left;font:inherit;cursor:pointer;
+}
+.planner-agenda-row:hover {background:#f2f9fc;}
+.planner-agenda-time {color:#284e70;font-weight:650;font-variant-numeric:tabular-nums;font-size:16px;}
+.planner-agenda-info {padding-inline-start:16px;border-inline-start:3px solid hsl(var(--task-hue,214) 59% 69%);}
 .planner-agenda-info strong,.planner-agenda-info small {display:block;overflow-wrap:anywhere;}
-.planner-agenda-info strong {font-size:13px;line-height:1.35;}
-.planner-agenda-info small {color:#526c87;font-size:11px;margin-top:2px;}
-.planner-agenda-kind {padding:3px 6px;border-radius:6px;background:#edf2f8;color:#405a77;font-size:11px;white-space:nowrap;}
-.planner-agenda-kind.check {background:#e8f3f3;color:#265a63;}
+.planner-agenda-info strong {font-size:16px;line-height:1.4;font-weight:600;}
+.planner-agenda-info small {color:#56728b;font-size:12px;margin-top:3px;}
+.planner-agenda-kind {padding:5px 10px;border-radius:20px;background:#eff3f9;color:#465d78;font-size:12px;white-space:nowrap;}
+.planner-agenda-kind[data-delivery=required] {background:#e9f1ff;color:#275dab;}
+.planner-agenda-kind[data-delivery=casual],.planner-agenda-kind.check {background:#def7ee;color:#116a5a;}
 .planner-agenda-kind.digest {background:#f0ebfa;color:#624e82;}
-.planner-agenda-empty {margin:8px 0;color:#58718b;font-size:13px;}
-@container handbook (max-width:500px) {
-  .planner-agenda-day {grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 8px;}
-  .planner-agenda-row {grid-template-columns:40px minmax(0,1fr) auto;gap:6px;padding-inline:7px;}
-  .planner-agenda-filters label {gap:6px;}
-  .planner-agenda-filters select {min-height:36px;}
-  .planner-view-switch button {padding-inline:11px;}
+.planner-agenda-empty {margin:14px 12px;color:#607890;font-size:14px;}
+@container handbook (min-width:850px) {
+  .planner-agenda-items {max-width:min(810px, calc(100% - 155px));}
+  .planner-view-line {float:left;margin-right:20px;}
+  .planner-agenda-toolbar {align-items:center;min-height:70px;}
+  #planner-agenda-count {margin:0;}
+  #planner-jump,#planner-calendar-view {clear:both;}
+  #planner-jump {margin-top:0;}
+}
+@container handbook (max-width:849px) {
+  .planner-agenda-row {grid-template-columns:54px minmax(0,1fr);gap:3px 7px;}
+  .planner-agenda-kind {grid-column:2;justify-self:start;padding:2px 7px;margin-left:12px;}
+  .planner-agenda-info {padding-left:10px;}
+  .planner-agenda-time {align-self:start;}
+}
+@container handbook (max-width:680px) {
+  #planner-jump {gap:0;padding:3px;border-radius:14px;margin-inline:-5px;}
+  #planner-jump button {font-size:12px;border-radius:11px;padding:7px 0;}
+  #planner-jump strong {font-size:18px;}
+  #planner-jump small {font-size:11px;}
+  .planner-agenda-day {grid-template-columns:minmax(0,1fr);padding:8px 0;}
+  .planner-agenda-day h3 {margin:4px 0 6px;font-size:15px;}
+  .planner-agenda-row {padding:8px 0;grid-template-columns:76px minmax(0,1fr);}
+  .planner-agenda-kind {grid-column:1;grid-row:2;margin:0;padding-inline:5px;font-size:11px;}
+  .planner-agenda-info {grid-column:2;grid-row:1/3;}
+  .planner-agenda-day h3 {scroll-margin-top:80px;}
+  .planner-agenda-time,.planner-agenda-info strong {font-size:14px;}
+  .planner-agenda-filters {width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .planner-agenda-filters label {display:grid;gap:5px;}
+  .planner-agenda-filters select {min-height:40px;width:100%;}
+  #planner-agenda-count {font-size:12px;margin:0;}
+  #planner-agenda .planner-hint {font-size:11px;}
+  .planner-view-switch button {padding-inline:8px;}
+  .planner-agenda-toolbar {gap:6px;}
+  #planner-jump {margin-top:9px;}
+  #planner-agenda .planner-hint {margin:8px 0;}
+}
+@container handbook (max-width:290px) {
+  .planner-sky {min-height:116px;}
+  .planner-agenda-filters select {padding:5px 4px;font-size:12px;}
+  .planner-agenda-filters {gap:6px;}
+  .planner-agenda-filters label {align-items:end;}
+  .planner-actions #planner-new {flex:1;}
+  .planner-actions .planner-week-nav .button {padding-inline:3px;}
+  #view-planner .planner-calendar {padding-inline:10px;}
+  .planner-actions .button {padding-inline:4px;}
+  #planner-show-tracking svg {display:none;}
+  #planner-jump button {font-size:11px;}
+  #planner-jump strong {font-size:16px;}
 }
