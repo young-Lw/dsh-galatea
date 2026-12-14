@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.73-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.74-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -66,7 +66,7 @@
 <details>
 <summary>想偶尔收到她主动发来的消息？</summary>
 
-初装默认关闭。先在「全局设置」打开「允许主动交流」并保存，再去「主动与群聊」开启并保存「按时段主动分享」。选中自己的私聊，允许主动开口，点「保存这个对象」。她有没有新鲜事、当时的心情和精力，都会影响她会不会来找你。想睡个好觉，可以在全局设置里定好静默时段。
+初装默认关闭。先在「全局设置」打开「允许主动交流」并保存，再去「主动与群聊 → 互动规则」开启并保存「按时段主动分享」。回到「单个会话」，选中自己的私聊，允许主动开口，点「保存这个对象」。她有没有新鲜事、当时的心情和精力，都会影响她会不会来找你。想睡个好觉，可以在全局设置里定好静默时段。
 
 </details>
 
@@ -85,7 +85,7 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.73-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.73-preview.1/SHA256SUMS.txt) · [1.70.73 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.73-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.74-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.74-preview.1/SHA256SUMS.txt) · [1.70.74 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.74-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
 1. 安装 Node.js。本版实测 22.20.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v22.20.0/node-v22.20.0-x64.msi) · [其他机型](https://nodejs.org/dist/v22.20.0/)
 2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)

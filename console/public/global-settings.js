@@ -56,6 +56,7 @@ function loadGlobalSettings(){if(globalSettingsPending)return globalSettingsPend
 function focusConsoleControl(input){
  if(!input)return false;
  for(let el=input.parentElement;el;el=el.parentElement){
+  if(el.hasAttribute?.("data-social-pane"))showSocialPane(el.id);
   if(el.dataset?.agentPane)window.agentConnections.open(el.dataset.agentPane);
   if(el.tagName==='DETAILS')el.open=true;
  }

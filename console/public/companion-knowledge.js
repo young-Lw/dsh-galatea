@@ -124,7 +124,7 @@
       searchTerms:['给好友捎话','捎句话','帮我带话','转达','代传','去叫另一个人','通知另一个好友'],
       controls:{allow:setting('relayEnabled','明确委托的好友转达'),save:sharedSave,who:id('target-select','选择已有群聊或私聊'),alias:id('target-aliases','转达用的唯一称呼'),targetSave:id('target-save','保存这个对象')}, landing:'allow',
       explanation:'可以让角色给一个已核实的 QQ 好友带一句话。打开{allow}并点{save}。在当前对话说清对象和口信，例如“帮我告诉小林，周六下午三点见”。小林要有允许的私聊，本轮用他的 QQ 号或已登记的唯一称呼来指定。',
-      steps:['在「主动与群聊」打开{allow}并点{save}。','要用称呼时，在{who}选收件人的私聊，填{alias}并点{targetSave}。也可以直接在本轮给出他的 QQ 号。','回原会话，说清收件人和要带的话。之后在「主动与群聊」查看「最近的转达回执」。'],
+      steps:['在「主动与群聊」的「互动规则」打开{allow}并点{save}。','要用称呼时，回到「单个会话」，在{who}选收件人的私聊，填{alias}并点{targetSave}。也可以直接在本轮给出他的 QQ 号。','回原会话，说清收件人和要带的话。之后在「互动规则」查看「最近的转达回执」。'],
       note:'本轮需要有明确的对象和口信，收件人须有允许的私聊并通过好友核对。对方不用先在本轮说话。好友转达只递交这条口信，结果不确定时不重发。',
     }),
     card({
@@ -220,7 +220,7 @@
     }),
     card({
       id:'target-frequency', question:'让她更常主动找我', title:'调整一个私聊或群的主动频率',
-      aliases:['为什么她总提同一件事','我说不用纠结了还会再问吗','我已经听过语音了还会再问吗'],
+      aliases:['怎么只调这个群的主动频率','为什么她总提同一件事','我说不用纠结了还会再问吗','我已经听过语音了还会再问吗'],
       page:'personality', pageTitle:'主动与群聊', scope:'选定的会话',
       controls:{
         who:id('target-select','选择已有群聊或私聊'), allow:id('target-proactive','允许对这个对象主动开口'),
@@ -228,7 +228,7 @@
         count:id('target-mean','平均机会数'), save:id('target-save','保存这个对象'),
       }, landing:'who',
       steps:[
-        '在{who}里选中要调整的私聊或群，打开{allow}。',
+        '进入「单个会话」，在{who}里选中要调整的私聊或群，打开{allow}。',
         '在{period}点「每天」或「每周」。在同一周期内调高{count}，点{save}，看按钮旁的保存结果。',
       ],
       explanation:'先选要调整的会话。按同一个{period}调高{count}，这个会话就会更常有开口的机会；今天已经排好的机会照旧。',
@@ -683,5 +683,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:91, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:92, entries, settings, get, search, rank});
 })();
