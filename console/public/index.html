@@ -681,11 +681,18 @@
   </form></dialog>
 </section>
 <section class="view" id="view-expansion">
-<div class="page-heading"><div><h1>生活与心情</h1><p>查看角色的作息、当前心情、生活摘要和持续进行的小项目。</p></div><button class="button ghost small" id="refresh-expansion">刷新生活状态</button></div>
+<header id="life-sky">
+ <div><span id="life-clock">海边日常</span><h1>生活与心情</h1>
+ <button class="button ghost small" id="refresh-expansion">刷新生活状态</button></div>
+</header>
+<div id="life-glance">
+ <article><h2><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h24l-4 6H9z" fill="#a4deff"/><path d="M16 4 6 17h10zm3 4 6 9h-6z" fill="white"/><path d="M4 28q3-2 6 0t6 0 6 0 6 0"/></svg>此刻的生活</h2><h3 id="social-activity">等待载入</h3><p id="social-place"></p></article>
+ <article><h2><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26C12 23 4 18 4 11a6 6 0 0 1 12-1 6 6 0 0 1 12 1c0 7-8 12-12 15Z" fill="#ffbbca"/><path d="M8 12q0-3 3-3" stroke="white"/><path d="M24 21v7m-3.5-3.5h7"/></svg>此刻的心情</h2><h3 id="social-feeling">等待载入</h3><p id="social-reasons"></p><p id="social-valence"></p></article>
+ <article><h2><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="17" r="11" fill="white"/><path d="M16 10v7l5 3M4 8l5-4m14 0 5 4M8 26l-2 3m18-3 2 3"/></svg>下一件事</h2><h3 id="life-next">等待载入</h3><p id="life-next-time"></p></article>
+</div>
 <div class="pilot-columns">
-<article class="panel"><div class="panel-title"><h2>此刻的生活</h2><span class="mini-tag">角色生活设定</span></div><h3 id="social-activity">—</h3><p id="social-place" class="muted">—</p><div class="panel-title"><h2>今天的小节奏</h2></div><div id="schedule"></div></article>
+<article class="panel"><div class="panel-title"><h2>今天的小节奏</h2><span class="mini-tag">角色当地时间</span></div><div id="schedule"></div></article>
 <div class="pilot-stack">
-<article class="panel"><div class="panel-title"><h2>此刻的心情</h2><span class="mini-tag">会慢慢平复</span></div><h3 id="social-feeling">—</h3><p id="social-valence" class="muted">—</p><p id="social-reasons" class="emotion-explanation"></p><div class="info-note"><p>心情会随日常和交流变化，供角色理解当下。</p></div></article>
 <article class="panel">
   <div class="panel-title">
     <h2>生活记录与摘要</h2>
@@ -707,11 +714,11 @@
   </div>
   <button type="button" class="pilot-link" data-setting-link="backgroundDailyCalls">查看后台额度</button>
 </article>
-</div></div>
 <article class="panel pilot-routine"><h2>作息与日程</h2>
 <span class="mini-tag" id="expansion-ready">等待载入</span>
 <details class="life-routine-profile"><summary>作息与生活偏好</summary><p class="muted" id="life-routine-summary"></p><div id="life-routine-meals"></div><p class="muted">来自本机私人配置，已经保存的时段会沿用原安排。</p></details>
 <label class="switch-row"><span><strong>模型补全生活细节</strong><small id="life-detail-status">每日恢复已保存日程</small></span><input type="checkbox" data-setting="expandedLifeEnabled"><span class="switch"></span></label></article>
+</div></div>
 <div class="continuity-grid" id="continuity-expansion-settings"></div>
 <div class="related-settings"><button type="button" class="pilot-link" data-setting-link="emotionUnifiedEnabled">调整全局情绪协调</button> <button type="button" class="pilot-link" data-go="personality">查看主动分享机会</button></div>
 </section>
@@ -841,6 +848,6 @@
 <article class="panel learning-panel"><div class="panel-title"><h2>学习有没有留下来</h2><span class="mini-tag">本机诊断 · 不含聊天原文</span></div><label class="switch-row"><span><strong>记录学习诊断</strong><small>暂停仅停止诊断记录，原有学习照常进行；无额外模型调用。</small></span><input type="checkbox" data-setting="learningDiagnosticsEnabled"><span class="switch"></span></label><p id="learning-status" class="continuity-muted">等待载入</p><div id="learning-stats" class="continuity-stats"></div><p id="learning-meaning" class="continuity-muted"></p><details><summary>各项学习统计</summary><div id="learning-fields" class="continuity-table-wrap"></div><button type="button" class="system-link" data-go="continuity">按会话查看整理回执</button></details></article>
 </section>
 <footer>社交助手控制台 <span>·</span> 给每一段日常，留一点呼吸的空间。<span class="footer-right">LOCAL CONSOLE / UTC+8</span></footer></div>
-<div id="companion-guide" data-companion-knowledge="92"></div>
+<div id="companion-guide" data-companion-knowledge="93"></div>
 <div class="savebar hidden" id="savebar"><div><span class="unsaved-dot"></span><strong id="draft-scope">本页有未保存的设置</strong><small id="save-hint">保存后约3秒自动接入</small></div><button class="button ghost small" id="discard">放弃更改</button><button class="button primary small" id="save-settings"><svg><use href="/icons.svg#save"/></svg>保存设置</button></div></main></div>
 <div id="toast" class="toast hidden" role="status"></div><dialog id="meme-dialog" aria-labelledby="meme-dialog-title"><form id="meme-form"><div class="meme-detail-header"><h2 id="meme-dialog-title">表情详情</h2><button type="button" id="close-dialog" class="button ghost" autofocus>返回收藏夹</button></div><div id="meme-info"></div><button type="button" class="button ghost" id="meme-preview-reveal" hidden>仅在本机查看原图</button><img id="meme-dialog-image" alt="选中的表情包"><label class="field">使用备注<input id="meme-caption" maxlength="80" required></label><label class="field">标签<input id="meme-tags" placeholder="开心、轻松、俏皮（逗号分隔）"><small>最多8个标签，每个不超过20字。</small></label><label class="switch-row"><span>在聊天中启用<small id="meme-current-state"></small></span><input type="checkbox" id="meme-enabled" aria-describedby="meme-edit-help"><span class="switch"></span></label><p class="meme-edit-help" id="meme-edit-help">启用状态、使用备注和标签会一起保存。直接返回会放弃这张图的未保存修改。</p><p class="meme-edit-status" id="meme-edit-status" role="status" hidden></p><div class="meme-dialog-actions"><button class="button primary" id="meme-save" type="submit">保存更改</button><button type="button" class="button ghost" id="meme-retry" hidden>重新识别</button><button type="button" class="button secondary" id="meme-approve" hidden>确认是可用表情</button></div></form></dialog></body></html>

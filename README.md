@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.74-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.75-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -36,7 +36,7 @@
 
 **「你那张歌单，排到第几首了？」**
 
-昨天她挑好了开场曲，今天又想把鼓点最重的那首挪到后面。打开 **生活与心情**，能看到角色此刻在做什么，哪件小事让她开心，还有上次没做完的项目。电脑关着时错过的活动不会算作已完成。
+昨天她挑好了开场曲，今天又想把鼓点最重的那首挪到后面。打开 **生活与心情**，从晨光到星夜，海边的插画会跟着她的时钟换。看看她正忙什么、哪件小事影响了心情、接下来有什么安排。往下翻还能找到上次没做完的项目。电脑关着时错过的活动不会算作已完成。
 
 ![演示控制台里，角色为歌单留下上次的感受和下一次想试的事](screenshots/inner-life.png)
 
@@ -85,7 +85,7 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.74-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.74-preview.1/SHA256SUMS.txt) · [1.70.74 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.74-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.75-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.75-preview.1/SHA256SUMS.txt) · [1.70.75 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.75-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
 1. 安装 Node.js。本版实测 22.20.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v22.20.0/node-v22.20.0-x64.msi) · [其他机型](https://nodejs.org/dist/v22.20.0/)
 2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)

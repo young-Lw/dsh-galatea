@@ -8,17 +8,40 @@ function cultureReceiptLabel(row){
  const result=row.used?(row.level==='initiate'?'已记录先用':'已记录应和'):'未记录应和或先用';
  return '依据来自'+source[row.basis]+'，当时允许「'+limit[row.level]+'」。'+result+'。';
 }
+// Use the same role-local snapshot for the sky and the next planned slot.
+function lifePeriod(time){
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return '';
+ const hour=Number(time.slice(0,2));
+ return hour<5||hour>=20?'night':hour<12?'morning':hour<17?'noon':'evening';
+}
+function lifeActivityLabel(activity){
+ return String(activity??'').replace(/^吃饭 · (早餐|午饭|晚饭)$/,'$1');
+}
+function renderLifeGlance(life){
+ const period=lifePeriod(life?.localTime);
+ const names={morning:'上午',noon:'午后',evening:'傍晚',night:'夜间'};
+ const sky=$('#life-sky');
+ if(sky?.dataset)sky.dataset.period=period;
+ $('#life-clock').textContent=period?names[period]+'　'+life.localTime:'海边日常';
+ const upcoming=(life?.schedule??[]).filter(item=>item.state==='upcoming'&&Number.isFinite(item.start))
+  .sort((a,b)=>a.start-b.start)[0];
+ $('#life-next').textContent=lifeActivityLabel(upcoming?.activity)||(life?'今天暂无后续安排':'等待生活日程');
+ $('#life-next-time').textContent=upcoming?new Date(upcoming.start).toLocaleTimeString('zh-CN',{timeZone:life.zone,hour:'2-digit',minute:'2-digit'})+' 开始'+(upcoming.detail?' · '+upcoming.detail:''):'';
+}
 function renderSocialState(r){
+ renderLifeGlance(r.life);
  $('#culture-expression-receipt').textContent=cultureReceiptLabel(r.lastCultureExpression);
  const life=r.life,mood=r.emotion??{};const own=r.selfExpression??{};$('#self-style').textContent=own.style??'';$('#self-style-source').textContent=own.styleChanges?'已记住 '+own.styleChanges+' 次主人表达习惯提醒':'默认风格；主人在QQ直接提醒后可慢慢调整';$('#self-interest-short').textContent=own.short??'';$('#self-interest-long').textContent=own.long??'';
- $('#social-activity').textContent=life?.meal?.food?'正在吃'+life.meal.food+' · '+life.meal.name:life?.detail??life?.activity??'生活状态尚未载入';
+ $('#social-activity').textContent=life?.meal?.food==='饭'?'正在吃'+life.meal.name:life?.meal?.food?'正在吃'+life.meal.food+' · '+life.meal.name:life?.detail??life?.activity??'生活状态尚未载入';
  $('#social-place').textContent=life?`${life.place} · 当地 ${life.localTime}${life.until?' · 预计到 '+life.until:''}`:'启动聊天后延续原生活时序';
- $('#social-feeling').textContent=mood.feeling??'平和放松';$('#social-valence').textContent=mood.enabled&&mood.levels?'心情'+mood.levels.pleasure+' · 精力'+mood.levels.energy+' · '+mood.levels.social:'心情会随生活与交流慢慢变化';
+ $('#social-feeling').textContent=mood.feeling??'尚无心情记录';
+ const levels=mood.enabled&&mood.levels;
+ $('#social-valence').textContent=levels?[mood.feeling?.includes(levels.energy)?'':'精力 · '+levels.energy,levels.social].filter(Boolean).join('　/　'):'心情会随生活与交流慢慢变化';
  const reasons=Array.isArray(mood.reasons)?mood.reasons.filter(reason=>typeof reason==='string'&&reason.trim()).slice(0,2):[];
- $('#social-reasons').textContent=reasons.join(' · ')||'暂时没有明显的情绪事件，心情自然回归平和。';
+ $('#social-reasons').textContent=reasons.join(' · ')||'暂时没有记录到具体原因。';
  $('#social-interests').textContent=(mood.interests??[]).map(i=>i.name).join(' · ')||'兴趣仍在慢慢发展';
  $('#mood-reason').textContent=reasons[0]??'情绪随经历变化，也会慢慢平复';
- $('#schedule').innerHTML=(life?.schedule??[]).map(e=>`<div class="schedule-item ${esc(e.state)}"><time>${esc(new Date(e.start).toLocaleTimeString('zh-CN',{timeZone:life.zone,hour:'2-digit',minute:'2-digit'}))}</time><i></i><span>${esc(e.activity)}${e.detail?'<small class="schedule-detail">'+esc(e.detail)+'</small>':''}</span><small>${e.state==='active'?'正在进行':e.state==='done'?'已完成':e.state==='missed'?'未完成 / 中断':'稍后'}</small></div>`).join('')||'<p class="muted">本地时序尚未载入。</p>';
+ $('#schedule').innerHTML=(life?.schedule??[]).map(e=>`<div class="schedule-item ${esc(e.state==='active'&&life.activity==='睡觉'?'paused':e.state)}"><time>${esc(new Date(e.start).toLocaleTimeString('zh-CN',{timeZone:life.zone,hour:'2-digit',minute:'2-digit'}))}</time><i></i><span>${esc(lifeActivityLabel(e.activity))}${e.detail?'<small class="schedule-detail">'+esc(e.detail)+'</small>':''}</span><small>${e.state==='active'?(life.activity==='睡觉'?'原计划':'正在进行'):e.state==='done'?'已完成':e.state==='missed'?'未完成 / 中断':'稍后'}</small></div>`).join('')||'<p class="muted">本地时序尚未载入。</p>';
 }
 function relationshipMarkup(relationship){
  if(!relationship)return '';
