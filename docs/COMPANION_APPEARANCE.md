@@ -22,7 +22,7 @@ Windows 角色版默认在页面上显示蓝发动态向导。点角色可提问
 
 ## 素材署名与许可
 
-维护者选定了角色参考图、动作和表情。OpenAI Codex 制作分层、姿势采样、表情、钢盆等道具与前端绘制。动态向导使用上表九件导出物。角色版另含「主动与群聊」海边插画 seaside.jpg 和「生活与心情」的 morning.jpg、noon.jpg、evening.jpg、night.jpg，「兴趣与好奇」的海边书房 study.jpg、「话题与记忆」的海边相册 album.jpg、「关系与画像」的海边合照 friends.jpg、「表情收藏夹」的海边贴纸册 stickers.jpg、「视频小窗」的海边放映场 cinema.jpg 和「声音实验室」的海边录音室 studio.jpg，由 OpenAI ImageGen 参考维护者提供的三视图生成，沿用下述角色署名与 CC BY-NC-SA 4.0 许可。原始参考图不随包分发。控制台依靠项目自身的 WebGL 绘制器运行，发行物无需 Cubism 编辑工程、核心二进制或 SDK。
+维护者选定了角色参考图、动作和表情。OpenAI Codex 制作分层、姿势采样、表情、钢盆等道具与前端绘制。动态向导使用上表九件导出物。角色版另含「主动与群聊」海边插画 seaside.jpg 和「生活与心情」的 morning.jpg、noon.jpg、evening.jpg、night.jpg，「兴趣与好奇」的海边书房 study.jpg、「话题与记忆」的海边相册 album.jpg、「关系与画像」的海边合照 friends.jpg、「表情收藏夹」的海边贴纸册 stickers.jpg、「视频小窗」的海边放映场 cinema.jpg、「声音实验室」的海边录音室 studio.jpg 和「今日总览」的海边日常拼画 harbor.jpg，由 OpenAI ImageGen 参考维护者提供的三视图生成，沿用下述角色署名与 CC BY-NC-SA 4.0 许可。原始参考图不随包分发。控制台依靠项目自身的 WebGL 绘制器运行，发行物无需 Cubism 编辑工程、核心二进制或 SDK。
 
 角色版的首页封面以 `neutral.png` 重新编排了标题、蓝白底色和星轨，含角色的封面与向导截图适用相同美术许可。书签版在相同位置展示书签形象。[首页封面](../screenshots/galatea-cover.png) · [向导截图](../screenshots/console.png)
 

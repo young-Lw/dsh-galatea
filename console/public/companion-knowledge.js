@@ -19,10 +19,10 @@
   const entries = [
     card({
       id:'home-reply',question:'现在是谁在回 QQ？',title:'从首页查看 QQ 回复者',page:'home',pageTitle:'今日总览',scope:'当前安装的 QQ 聊天',
-      aliases:['首页哪里看谁在回 QQ','我现在用的是氢还是 DSH','我只接氢为什么还要启动 DSH'],searchTerms:['今日总览','谁在回','QQ 回复者','只接氢','回复者'],
+      aliases:['QQ 断线后谁负责回复','首页哪里看谁在回 QQ','我现在用的是氢还是 DSH','我只接氢为什么还要启动 DSH'],searchTerms:['今日总览','谁在回','QQ 回复者','只接氢','回复者'],
       controls:{reply:id('home-edit-reply','更换 QQ 回复者')},landing:'reply',
-      explanation:'打开「今日总览」，先看 QQ 的连接状态，再看当前普通文字回复由谁来写。选氢写回复时，DSH 宿主仍负责收发 QQ。',
-      steps:['想换下轮文字回复者，点{reply}。','在「QQ 文字回复」选好后点「确认全局回复设置」，回首页查看结果。'],note:'已有和新开的聊天继承全局选择；群聊沿用自己的接话条件。'
+      explanation:'在「今日总览」看「QQ 文字回复者」和模型。显示待连接时，这位回复者暂时无法回 QQ。点「处理 QQ 连接」检查 OneBot。选择外部 Agent 后，DSH 宿主仍负责收发 QQ。',
+      steps:['想换下轮文字回复者，点{reply}。','在「QQ 文字回复」选好后点「确认全局回复设置」，回首页查看结果。'],note:'已有和新开的聊天继承全局选择。群聊沿用自己的接话条件。'
     }),
     card({
       id:'external-agent',question:'怎么连 Antigravity 或其他 ACP Agent？',title:'设置外部 Agent 和桌面唤醒',page:'agents',pageTitle:'Agent 与额度',scope:'本机个人试用',
@@ -76,7 +76,7 @@
       aliases:['怎么启动 DSH','控制台怎么启动 QQ 和语音','一键唤醒要先装什么','点一键唤醒会启动什么','去哪里确认启动器'],searchTerms:['一键唤醒','启动清单','启动器'],
       controls:{wake:id('home-wake','一键唤醒'),edit:id('home-edit-wake','调整启动器')},landing:'wake',
       steps:['先读首页列出的服务和启动器，再点{wake}。','启动器失效时，点首页对应的「修复启动器」即可改这个连接的路径。也可以点{edit}调整随一键唤醒打开的 Agent，再点「确认连接设置」。'],
-      explanation:'首页按这台电脑已保存的配置列出{wake}会启动的项目。外部 Agent 写私聊文字时，QQ 收发仍依赖本机宿主和消息桥。',
+      explanation:'「一键唤醒范围」列出{wake}会尝试启动的项目。「服务状态」显示各项是否就绪。唤醒不会代你登录 QQ，也不会更换回复者。',
       note:'「服务与诊断」可查看启动结果。已有单独启动窗口的服务也可以从自己的窗口管理。',
     }),
     card({
@@ -683,5 +683,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:99, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:100, entries, settings, get, search, rank});
 })();

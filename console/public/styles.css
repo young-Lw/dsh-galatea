@@ -120,30 +120,134 @@ body :is(main,dialog) select:disabled { opacity: .65; }
   .shell .nav-item.active { outline: 1px solid Highlight; }
 }
 
-/* Today: keep the active conversation, its host and the next action together. */
-#view-home { --home-ink:#243954; --home-secondary:#4a607b; --home-line:#d1dfed; color:var(--home-ink); }
-.home-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; }
-.home-heading h1 { margin:0; font-size:clamp(23px,2vw,32px); }
-.home-heading p { color:var(--home-secondary); font-size:14px; margin:5px 0 0; }
-.home-heading p span { color:#997122; }
-.home-desk { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:16px; }
-.home-desk article { position:relative; min-width:0; border:1px solid var(--home-line); border-radius:22px; padding:clamp(19px,2vw,30px); }
-.home-desk h2 { font-size:16px; font-weight:650; margin:0 0 10px; }
-.home-reply {
-  isolation:isolate; overflow:hidden;
-  background:linear-gradient(105deg,#eff6ff 24%,#edf1ffd9 65%,#e8ecffb5),var(--console-backdrop,linear-gradient(115deg,#edf1ff,#d8e3ff)) center/cover;
+/* Today · the ferry deck frames the two things to check before starting. */
+#view-home {
+  --home-ink:#203b60; --home-secondary:#445d7a; --home-line:#d1dfed;
+  color:var(--home-ink); position:relative; isolation:isolate; container:harbor / inline-size;
 }
-.home-reply::before { position:absolute; content:""; inset:0; z-index:-1; background:radial-gradient(ellipse at 89% 14%,transparent 22%,#ffffff80 22.5%,transparent 23.1%,transparent 30%,#ffffff91 30.4%,transparent 31%); }
-#home-reply-name { font-size:clamp(26px,2.5vw,42px); font-weight:750; line-height:1.15; letter-spacing:-.025em; margin:0 0 10px; }
-#home-reply-scope,.home-receipt,#home-wake-note { margin:5px 0; font-size:14px; line-height:1.6; color:var(--home-secondary); overflow-wrap:anywhere; }
-.home-connection { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
-.home-connection span { font-size:12px; font-weight:600; color:#455877; background:#fafdff; padding:5px 9px; border:1px solid #c9d7eb; border-radius:9px; }
-#home-qq-status[data-ready=true] { color:#285e50; background:#f0fcf6; border-color:#bddfcf; }
-.home-start { display:flex; flex-direction:column; align-items:flex-start; background:linear-gradient(125deg,#fbfffe,#eaf6f3); }
-#home-wake-list { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0 0 14px; list-style:none; }
-#home-wake-list li { max-width:100%; overflow-wrap:anywhere; font-size:13px; color:#305951; background:#fff; border:1px solid #c4ded5; border-radius:9px; padding:5px 8px; }
-#home-wake-note { font-size:13px; margin:0 0 9px; }
-#home-wake { min-height:42px; margin-top:auto; padding:8px 18px; font-size:14px; }
+#connection[data-state=waiting] {background:#fff3e7;color:#87451d;border-color:#f8dabb}
+#connection[data-state=waiting] i {background:#c87532}
+#connection[data-state=external] {background:#f3f6ff;color:#445d7a;border-color:#d6e2f4}
+#connection[data-state=external] i {background:#7c8aa1}
+#view-home::before {
+  content:"";position:absolute;inset:0 -1%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 10% 29%,#d4f1ff,transparent 48%),
+             radial-gradient(ellipse at 90% 33%,#dfdcff,transparent 52%);
+  mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent);
+}
+.home-heading {
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:16px;
+  position:relative; isolation:isolate; min-height:min(31cqi,36vh); padding:18px 3% 3%;
+  border-radius:28px 28px 0 0; margin:0 0 -1.7cqi;
+  background:linear-gradient(122deg,#f5fcff,#daefff 45%,#eee8ff);
+  mask-image:linear-gradient(#000 92%,transparent);
+}
+.home-heading::before {
+  content:"";position:absolute;inset:0 0 0 auto;z-index:-1;width:min(93%,108vh);
+  background:url('/art/companion/harbor.jpg') right center / contain no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 20%);
+}
+.home-heading > div {max-width:21%;overflow-wrap:anywhere}
+.home-heading h1 {margin:0;font-size:clamp(21px,3.55cqi,46px);letter-spacing:.045em}
+.home-heading p {color:var(--home-secondary);font-weight:550;font-size:clamp(14px,1.55cqi,18px);margin:7px 0 0}
+.home-heading p span {color:#a46a16}
+.home-heading #refresh {
+  background:#fffffff0;backdrop-filter:blur(10px);font-size:13px;
+  color:#284f73;border-color:#fff;min-height:42px;box-shadow:0 3px 14px #1c477419;
+}
+#view-home .home-repairs {position:relative;margin:0 1.3% 10px}
+#view-home .home-repairs button {
+  color:#823f23;background:linear-gradient(110deg,#fff6e2,#fff2ec);border:1px solid #f2c5a6;
+  border-radius:16px;padding:11px 18px;font-size:14px;
+}
+.home-desk {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 1.3%;
+}
+.home-desk article {
+  position:relative;min-width:0;border:1px solid white;border-radius:22px;
+  padding:clamp(15px,1.8cqi,25px);backdrop-filter:blur(14px);
+  box-shadow:0 7px 25px #4157810d;
+}
+.home-desk h2 {font-size:15px;font-weight:650;margin:0 0 10px;line-height:1.4}
+.home-reply {background:linear-gradient(124deg,#ffffffef,#f1fcffca)}
+.home-start {display:flex;flex-direction:column;align-items:flex-start;background:linear-gradient(124deg,#fcfaffed,#f3f2ffce)}
+.home-speaker {display:flex;gap:5px 12px;align-items:center;flex-wrap:wrap}
+#home-reply-name {font-size:clamp(24px,2.6cqi,36px);font-weight:750;line-height:1.16;margin:0;overflow-wrap:anywhere}
+#home-model {font-size:15px;color:#365c85;overflow-wrap:anywhere}
+#home-reply-scope,.home-receipt,#home-wake-note {margin:5px 0;font-size:14px;line-height:1.5;color:var(--home-secondary);overflow-wrap:anywhere}
+.home-connection {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.home-connection span {font-size:13px;font-weight:550;color:#405e83;background:#e5efff;padding:5px 9px;border-radius:9px}
+#home-qq-status[data-ready=true] {color:#17645b;background:#d9f6ee}
+#home-qq-status[data-ready=false] {color:#933e21;background:#ffebdd}
+#home-wake-list {display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none;max-width:100%}
+#home-wake-list li {max-width:100%;overflow-wrap:anywhere;font-size:13px;color:#494778;background:#eceaff;border-radius:9px;padding:5px 9px}
+#home-wake-note {font-size:13px;margin:6px 0 0}
+#home-wake {
+  min-height:44px;margin-top:12px;padding:8px 20px;font-size:14px;
+  background:linear-gradient(115deg,#3e68b6,#7161bb);
+}
+#view-home .harbor-services {margin:10px 1.3% 8px}
+#view-home .home-service-actions {margin:0}
+#view-home .harbor-services h2 {font-size:16px}
+#view-home .system-link {min-height:40px}
+#service-cards {margin-inline:1.3%;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#service-cards .service-card {padding:15px;gap:10px;background:#ffffffc9;border:1px solid white;border-radius:18px}
+#service-cards .service-icon {flex:none}
+#service-cards h3 {font-size:14px;margin-bottom:4px}
+#service-cards .state {font-size:13px;line-height:1.4;color:#536684}
+#service-cards .state i {flex:none;width:7px;height:7px}
+#service-cards .state.ready {color:#156858}
+#service-cards .state.loading {color:#925121}
+#view-home .home-settings {margin:14px 1.3% 20px}
+#view-home .home-settings button:not(:hover) {border-color:#ffffffbe;background:#ffffff96}
+@media(max-height:850px) {
+  @container harbor (min-width:671px) {
+    .home-heading {min-height:min(31cqi,32vh)}
+    .home-heading::before {width:min(93%,96vh)}
+    #view-home .home-desk article {padding:13px 16px}
+    #view-home .home-heading {margin-bottom:-1.6cqi}
+    #view-home .home-repairs {margin-bottom:7px}
+    #view-home .harbor-services {margin-block:5px}
+    #service-cards .service-card {padding:10px}
+  }
+}
+@container harbor (max-width:865px) {
+  #service-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #service-cards .service-card {padding:10px}
+  .home-heading {margin-bottom:-2cqi}
+}
+@container harbor (max-width:670px) {
+  .home-heading {
+    display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;
+    min-height:0;background:none;padding:0;margin:0 0 -1cqi;border-radius:0;
+  }
+  .home-heading > div {max-width:none;display:flex;align-items:center;gap:8px}
+  .home-heading::before {
+    position:static;grid-area:2/1/3/-1;aspect-ratio:3;width:100%;border-radius:16px;mask-image:none;
+    background-color:#e2f5fb;
+  }
+  .home-heading #refresh {width:42px;padding:0}
+  .home-heading #refresh span,.home-heading p span {display:none}
+  .home-heading p {font-size:13px;line-height:1.45;margin:0}
+  .home-heading h1 {font-size:clamp(18px,6.5cqi,26px);flex:none}
+  .home-desk {grid-template-columns:minmax(0,1fr);margin:0;gap:8px}
+  #view-home .home-desk article {padding:12px 14px;border-radius:17px}
+  .home-desk h2 {font-size:14px;margin-bottom:5px}
+  #home-model,#home-reply-scope {font-size:13px}
+  .home-connection span,#home-wake-list li {font-size:12px;padding:4px 7px}
+  #home-wake-list,.home-connection {gap:4px}
+  #home-wake {width:100%;margin-top:9px}
+  #view-home .home-repairs {margin:0 0 8px}
+  #view-home .home-repairs button {padding:8px 12px;font-size:13px}
+  #view-home .home-service-actions .system-link {font-size:12px;padding:6px 10px}
+  #view-home .harbor-services {margin:6px 0}
+  #view-home .harbor-services h2 {font-size:14px}
+  #service-cards {margin:0}
+  #service-cards .service-card {border-radius:14px}
+  #service-cards .service-icon {display:none}
+  #service-cards h3 {font-size:13px}
+  #service-cards .state {font-size:12px}
+}
 .home-settings { margin:12px 0 20px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .home-settings button { display:flex; align-items:center; gap:10px; text-align:left; min-width:0; padding:13px; border:1px solid var(--home-line); border-radius:14px; background:#fff; color:var(--home-ink); }
 .home-settings button:hover { background:#eff5ff; border-color:#a5bddf; }
@@ -158,6 +262,22 @@ body :is(main,dialog) select:disabled { opacity: .65; }
 #view-home .service-copy { min-width:0; overflow-wrap:anywhere; }
 #view-home .section-title { gap:8px; flex-wrap:wrap; }
 body:has(#view-home.active) #companion-guide-restore:not([hidden]) { min-height:36px; padding:5px 10px; border:1px solid var(--home-line,#c4d3e8); border-radius:12px; color:#34527a; background:#f5f9ff; }
+@media(max-width:720px) {
+  .content:has(#view-home.active) {padding-top:8px}
+}
+@media(max-height:800px) {
+  @container harbor (max-width:670px) {
+    #view-home .home-heading {gap:2px}
+    #view-home .home-desk article {padding:9px 11px}
+    #view-home .home-connection {margin-top:5px}
+    #view-home .harbor-services {margin-block:0}
+    #view-home .home-desk {gap:5px}
+    #view-home .home-repairs {margin-bottom:5px}
+    #view-home .home-start #home-wake {margin-top:6px}
+    #view-home .home-desk h2 {margin-bottom:3px}
+    #view-home #service-cards .service-card {padding:7px}
+  }
+}
 @media(max-width:950px){
   .home-settings button { gap:7px; }
   .home-settings button > svg:first-child { display:none; }
@@ -169,7 +289,6 @@ body:has(#view-home.active) #companion-guide-restore:not([hidden]) { min-height:
   .home-settings span { display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap; }
   .home-settings small { margin:0; }
   .home-settings svg:last-child { display:none; }
-  .home-desk article { border-radius:17px; padding:14px; }
   .home-connection { margin-top:9px; }
   .home-service-actions { gap:8px; }
   body:has(#view-home.active) .topbar { gap:5px; padding-inline:9px; }
@@ -179,7 +298,8 @@ body:has(#view-home.active) #companion-guide-restore:not([hidden]) { min-height:
   #view-home .meme-preview { min-width:0; }
 }
 @media(forced-colors:active){
-  .home-reply::before,.home-reply::after { display:none; }
+  .home-heading {background:none}
+  .home-heading::before {display:none}
 }
 
 /* Voice studio · keep the saved and temporary pairs visible together. */
