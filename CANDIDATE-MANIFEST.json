@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.87",
+  "packageVersion": "1.70.88",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "88cec3d50f6602b078df4ea2a8caa75f7671079a581ab1c995b280386f566b55",
-      "bytes": 11236
+      "sha256": "a86d1fad9bef0549ef63b653a56db22a9626a3670bdbf48746ddbc2bfac55967",
+      "bytes": 11241
     },
     {
       "path": "config/asr.example.json",
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "45e266165794f66cb25047b355ae4c131f2bdffb1d625cada322c9cd17eaf967",
-      "bytes": 417995
+      "sha256": "48613cfba2ec225e05f6cff18c1b82cae45cfcd644d9e0b6924caf6002c5ce23",
+      "bytes": 482817
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "4aae8b12ef0044dd935fa346d79d69cb7af2b968ca8df3203c46fa4d6dda0c1c",
+      "sha256": "a23de07c2da0f180d7086d6c95a788310745ac00f67b6cd47aa441f8f2afb6c8",
       "bytes": 171
     },
     {
@@ -366,8 +366,8 @@
     },
     {
       "path": "console/public/app.js",
-      "sha256": "b5e602d4d39210f22014e12e7f22bf3f31c418131f12f49ecd6936e235bfc1b2",
-      "bytes": 28324
+      "sha256": "b5d139e34ebcf18de3769347483864eaa93be8ddd23971f678b59738d9c6de76",
+      "bytes": 29846
     },
     {
       "path": "console/public/companion-guide.css",
@@ -376,8 +376,8 @@
     },
     {
       "path": "console/public/companion-guide.js",
-      "sha256": "2b1d7bad8297646bad2ada8f20f8a95511f2f7eba9ac6dc19a050dc9df6822ad",
-      "bytes": 27728
+      "sha256": "8229a2985b15fcd3f734f0e77baed66475662e1fa8d9700fa739a3c9ba89bbc5",
+      "bytes": 28106
     },
     {
       "path": "console/public/companion-idle.js",
@@ -721,8 +721,8 @@
     },
     {
       "path": "docs/DEPENDENCIES.md",
-      "sha256": "7c65beeb77f3d35bb84f62a2095707b18a25511ddd108d4c07bee7b787734305",
-      "bytes": 12643
+      "sha256": "699aff8f9977d41164c4d4036a45e1e3824088fcde5912b3955916148c55a506",
+      "bytes": 12648
     },
     {
       "path": "docs/EVENT_NOTICE_REGRESSION.md",
@@ -731,7 +731,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "3c4171b8cfaf41019f19b3fc43ad23fe82d2087e4e46b9486093c01fcb173052",
+      "sha256": "ba247752def92612cfbe3f598d6133dc5a36a4db67b7f98212924c5b2fea6e87",
       "bytes": 13408
     },
     {
@@ -746,8 +746,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "3e021f4eec7dc15e6e6a8154b3370602bcd57960acec0821443683f4cf328b9e",
-      "bytes": 38191
+      "sha256": "7e6707a9314360d4b86e510ea1ff11f1e73c4c953af8cbbb80cfe51656e8d21b",
+      "bytes": 39649
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1080,6 +1080,11 @@
       "bytes": 16943
     },
     {
+      "path": "packages/dsh-social-runtime/dsh-tools.mjs",
+      "sha256": "8547058a4367afa01b51e0c4e6879d456f2c17642b33ab652b08885a5bf0420e",
+      "bytes": 984
+    },
+    {
       "path": "packages/dsh-social-runtime/effective-emotion.mjs",
       "sha256": "8830be7c651469073037fe26c70f070d6a4e38504bac24fdcc84229ecabb58b0",
       "bytes": 5232
@@ -1091,8 +1096,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/ephemeral-social-turn.mjs",
-      "sha256": "cc96fbcbb2c0021ec0e71b8e99c70fd0f78b140d29b7c6a2d4096935d2a8bc9d",
-      "bytes": 6935
+      "sha256": "febfa6f296864f3d4bc41984d7248e2c9fb130e86d5890a1a557bf3a7cb490e7",
+      "bytes": 7147
     },
     {
       "path": "packages/dsh-social-runtime/event-facts.mjs",
@@ -1226,8 +1231,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/index.mjs",
-      "sha256": "fb2723d35500669be3b267c3657cf96e5fdb9aa61da3703009e89a1618069138",
-      "bytes": 157912
+      "sha256": "d29959399d70388ab9f1c176804db043e29496353716b74487dc204477a16745",
+      "bytes": 158174
     },
     {
       "path": "packages/dsh-social-runtime/interest-curiosity.mjs",
@@ -1426,8 +1431,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "10b3a4c134a2ce2c974087f9fac434f0d0234a8c1a70fde2e2e868197a03ef56",
-      "bytes": 5161
+      "sha256": "cc73fc044d1f01159b6771fceb048ae725cc86b5ea34676cf7edce5846ac6871",
+      "bytes": 5331
     },
     {
       "path": "packages/dsh-social-runtime/page-watch.mjs",

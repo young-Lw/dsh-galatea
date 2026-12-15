@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -15,7 +15,7 @@
 
 ## 从哪里开始？
 
-- **[先逛控制台](#先逛控制台)**　准备 Windows、Node.js 22 和浏览器。初始化要填两个不同的 QQ 号。只逛界面不用登录 QQ，也不用配模型。
+- **[先逛控制台](#先逛控制台)**　准备 Windows、Node.js 24.24.0 和浏览器。初始化要填两个不同的 QQ 号。只逛界面不用登录 QQ，也不用配模型。
 - **[用 QQ 聊天](#接入我的-qq)**　再装 DeepSeek Harness（DSH），接好聊天模型。用 NapCatQQ 等工具登录角色的 QQ 号，你照常用自己的号聊天。
 - **[用微信私聊](docs/USER_GUIDE.md#微信文字私聊)**　完成控制台初始化，准备好 DSH 和聊天模型。在「服务与诊断」用手机微信扫码。无需电脑微信，角色 QQ 可以离线。
 
@@ -89,9 +89,9 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/SHA256SUMS.txt) · [1.70.87 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.87-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/SHA256SUMS.txt) · [1.70.88 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.88-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
-1. 安装 Node.js。本版实测 22.20.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v22.20.0/node-v22.20.0-x64.msi) · [其他机型](https://nodejs.org/dist/v22.20.0/)
+1. 安装 Node.js。本版实测 24.24.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v24.24.0/node-v24.24.0-x64.msi) · [其他机型](https://nodejs.org/dist/v24.24.0/)
 2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)
 3. 留在刚才的 PowerShell 窗口，复制下面两行。保持窗口开着，在浏览器打开本机控制台。[打开本机控制台](http://127.0.0.1:3210/)
 
@@ -106,7 +106,7 @@ node .\console\server.mjs
 
 ## 接入我的 QQ
 
-1. **先把角色跑起来。** 完成[控制台路线](#先逛控制台)的前两步。如果正在逛控制台，在原窗口按 Ctrl+C 停下它。按手册第 3 节安装并启动 DSH（配套版本 0.2.1-rc.2），授权自己的模型服务，再用第二个窗口打开控制台。[启动角色和控制台](docs/USER_GUIDE.md#3-启动-dsh-与控制台)
+1. **先把角色跑起来。** 完成[控制台路线](#先逛控制台)的前两步。如果正在逛控制台，在原窗口按 Ctrl+C 停下它。按手册第 3 节安装并启动 DSH（配套版本 0.3.0-rc.2），授权自己的模型服务，再用第二个窗口打开控制台。[启动角色和控制台](docs/USER_GUIDE.md#3-启动-dsh-与控制台)
 2. **让两个 QQ 号见面。** 在 NapCatQQ 等连接工具登录角色号，打开 OneBot 11 正向 WebSocket，记下地址与访问令牌。在控制台 **「服务与诊断」** 填入同一地址和令牌，启用并点 **「保存连接」**。[NapCatQQ](https://github.com/NapNeko/NapCatQQ) · [QQ 接入步骤](docs/USER_GUIDE.md#4-让角色接入-qq)
 3. **打声招呼。** 看到 **「已连接并确认 QQ 身份」**，核对下面的号码是角色号，就用自己的 QQ 发一句「以后叫我小满吧」。初装只放行你自己的私聊。想换一种相处方式，可以编辑安装时数据目录里的 `persona/ROLE_CARD.md`，写进你喜欢的人设。[角色卡的位置](docs/USER_GUIDE.md#2-初始化自己的角色)
 

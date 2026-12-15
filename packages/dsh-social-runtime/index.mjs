@@ -1,3 +1,4 @@
+import {toolSchemas} from './dsh-tools.mjs';
 import{lifeProjectStateView}from'./life-summary-state.mjs';
 import{READING_PROTOCOL,CURIOSITY_READING_PROTOCOL,buildReadIntent,readingCurrent,explicitReadingUrls,webReadingContext}from'./read-intent.mjs';
 import{learningResultsPrompt}from'./learning-results.mjs';
@@ -258,11 +259,15 @@ function webReadFailure(error, { args, rt, key, opts, signal }) {
 export const name = 'dsh-social-runtime';
 export const inject = ['tools', 'systemPrompt'];
 // This entry is mounted ONLY in the social preset, never globally.
-export function apply(ctx) {
+export async function apply(ctx) {
   const cfg = settings();
   registerVideoTool(ctx,locate);
   ctx.tools.guard(exec => allowedTool(exec.name) ? undefined : '社交会话禁止非受控工具');
-  ctx.tools.presentAs('native');
+  if (typeof ctx.tools.presentAs === 'function') ctx.tools.presentAs('native');
+  else {
+    const {NativeToolRegistry} = await import('@deepseek-ai/dsh-tools/pipeline');
+    ctx.tools.setRoot(new NativeToolRegistry());
+  }
   ctx.systemPrompt.suppressRuntimeContext();
   ctx.systemPrompt.section({ name: 'social:role-card', order: 0, complete: true, interpolate: false,
     text: () => rolePrompt(cfg.root,promptIdentity(cfg),loadControls(cfg.adminRoot)??cfg.controls) });
@@ -767,7 +772,7 @@ export class SocialRuntime {
     return !this.contextGeneration(key)||String(this.bridge.chats?.get(key)?.agent.session.id)===sid;
   }
   validateGenerationAgent(agent) {
-    const names=this.bridge.opts.ctx.tools.schemas(agent).map(tool=>tool.name).sort();
+    const names=toolSchemas(this.bridge.opts.ctx.tools, agent).map(tool=>tool.name).sort();
     if (JSON.stringify(names)!==JSON.stringify(SOCIAL_TOOLS)) throw Error('新对话的工具权限与社交预设不符');
   }
   generationIdle(key) {
@@ -817,12 +822,12 @@ export class SocialRuntime {
   bind(chat) {
     this.store.ensure(chat.ref.key);
     if(!chat.socialReplyIdsFixed){chat.recentReplyIds=this.store.recent(chat.ref.key,200).filter(e=>e.direction==='out'&&e.messageId).slice(-30).map(e=>e.messageId);chat.socialReplyIdsFixed=true;}
-    let names = this.bridge.opts.ctx.tools.schemas(chat.agent).map(t => t.name).sort();
+    let names = toolSchemas(this.bridge.opts.ctx.tools, chat.agent).map(t => t.name).sort();
     // Web UI may have resumed this session before the bridge. Reused agents skip
     // createChat.setup, so reapply the same restriction before any model turn.
     if (names.includes('social_recall') && JSON.stringify(names)!==JSON.stringify(SOCIAL_TOOLS) && chat.agent.ctx?.tools) {
       secureAgent(chat.agent.ctx);
-      names = this.bridge.opts.ctx.tools.schemas(chat.agent).map(t => t.name).sort();
+      names = toolSchemas(this.bridge.opts.ctx.tools, chat.agent).map(t => t.name).sort();
     }
     if (JSON.stringify(names)!==JSON.stringify(SOCIAL_TOOLS)) throw new Error('社交工具权限验收失败，已停止投递: ' + names.join(','));
     this.status({ verifiedTools: names, lastBoundSession: String(chat.agent.session.id) });

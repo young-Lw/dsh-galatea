@@ -1,3 +1,4 @@
+import {toolSchemas, executeTool} from './dsh-tools.mjs';
 export const ACTIVITY_MODEL_REQUEST_LIMIT = 4;
 const MAX_TOOL_CALLS = 8;
 const MAX_CALLS_IN_STEP = 16;
@@ -61,7 +62,7 @@ export async function runEphemeralSocialTurn(ctx, {
     step, toolResult: ({ callId, content, isError }) => ({ role: 'tool', toolCallId: callId, content, isError }),
   } : await hostTransport(ctx);
   const permitted = new Set(allowedTools);
-  const schemas = ctx.tools.schemas(agent).filter(schema => permitted.has(schema.name));
+  const schemas = toolSchemas(ctx.tools, agent).filter(schema => permitted.has(schema.name));
   const registered = new Set(schemas.map(schema => schema.name));
   const messages = [{ role: 'user', content }];
   const seen = new Set();
@@ -119,7 +120,7 @@ export async function runEphemeralSocialTurn(ctx, {
           report();
           checkCurrent();
           try {
-            result = await ctx.tools.execute({ callId: call.id, name: call.name,
+            result = await executeTool(ctx.tools, { callId: call.id, name: call.name,
               arguments: argumentsReady, agent, signal });
           } catch {
             result = refused('工具暂时执行失败。请依实际结果回答。');

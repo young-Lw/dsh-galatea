@@ -8,9 +8,31 @@ const serviceMeta={dsh:{name:'DSH 聊天',icon:'persona',tone:''},napcat:{name:'
 function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').classList.remove('hidden');toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),4500);}
 async function api(route,body,signal){const response=await fetch('/api/'+route,body===undefined?{signal}:{method:'POST',headers:{'content-type':'application/json','x-console-key':key},body:JSON.stringify(body),signal});if(!response.ok){let m;try{m=(await response.json()).error;}catch{}throw new Error(m||'连接未完成，请重试');}return response;}
 async function json(route,body,signal){return(await api(route,body,signal)).json();}
-function go(view) {
+// Keep only navigation positions in this tab. Never put form values in history.
+const returnPoints=new Map();
+let activeEntry, lastPageControl;
+history.scrollRestoration='manual';
+document.addEventListener('focusin',e=>{
+ if(e.target.closest('.view.active'))lastPageControl=e.target;
+});
+function go(view,{traversing=false}={}) {
  if (!Object.hasOwn(labels,view)) return;
- if(location.hash!=='#'+view)$('#toast').classList.add('hidden');
+ const from=$('.view.active'), changed=from?.id!=='view-'+view;
+ if(changed){
+  $('#toast').classList.add('hidden');
+  if(from&&activeEntry){
+   const current=document.activeElement;
+   const target=from.contains(current)?current:lastPageControl;
+   returnPoints.set(activeEntry,{top:window.scrollY,focus:target?new WeakRef(target):null});
+   if(returnPoints.size>64)returnPoints.delete(returnPoints.keys().next().value);
+  }
+  lastPageControl=null;
+ }
+ if(!activeEntry||traversing||location.hash!=='#'+view){
+  const push=!traversing&&location.hash&&location.hash!=='#'+view;
+  activeEntry=(!push&&history.state?.consoleEntry)||crypto.randomUUID();
+  history[push?'pushState':'replaceState']({consoleEntry:activeEntry},'','#'+view);
+ }
  $$('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+view));
  $$('nav [data-view]').forEach(button=>{
   const active=button.dataset.view===view;
@@ -18,18 +40,29 @@ function go(view) {
   if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
  });
  $('#page-name').textContent=labels[view];
- if(location.hash!=='#'+view){
-  if(location.hash)history.pushState(null,'','#'+view);
-  else history.replaceState(null,'','#'+view);
- }
  closeNavigation();
  dirty();
- window.scrollTo({top:0,behavior:'instant'});
+ const point=traversing&&returnPoints.get(activeEntry);
  document.dispatchEvent(new CustomEvent('social-view-changed',{detail:view}));
+ window.scrollTo({top:point?.top??0,behavior:'instant'});
+ if(changed&&from){
+  const page=$('#view-'+view),control=point?.focus?.deref();
+  if(control&&page.contains(control)&&control.getClientRects().length&&!control.disabled){
+   control.focus({preventScroll:true});
+   const rect=control.getBoundingClientRect();
+   if(rect.bottom<0||rect.top>innerHeight)control.scrollIntoView({block:'center',behavior:'instant'});
+  }else if(traversing&&view==='home'){
+   $('nav [data-view=home]').focus({preventScroll:true});
+  }else{
+   const heading=page.querySelector('h1,h2')||page;
+   heading.tabIndex=-1;
+   heading.focus({preventScroll:true});
+  }
+ }
  if(view==='planner')return window.plannerHandbook?.activate();
  if(view==='voice')return window.voiceLab?.activate();
 }
-window.addEventListener('hashchange',()=>go(location.hash.slice(1)||'home'));
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)||'home',{traversing:true}));
 const navToggle=$('#nav-toggle'),sidebar=$('#console-sidebar');
 function closeNavigation(){
  sidebar.classList.remove('with-labels');

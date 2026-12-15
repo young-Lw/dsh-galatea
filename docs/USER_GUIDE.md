@@ -2,7 +2,7 @@
 
 在「Agent 与额度」顶部看当前 QQ 文字回复者。点对应连接的余量行查看更新时间。未上报或读数过期时，剩余量未知。切换规则以确认保存的设置为准。
 
-本手册适用于 Windows 预览版 **1.70.87**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.88**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ### 从今日总览检查连接
 
@@ -64,13 +64,13 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.87
-Set-Location .\Galatea-1.70.87
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.88
+Set-Location .\Galatea-1.70.88
 ```
 
 ## 2. 初始化自己的角色
 
-先安装含 npm 的 Windows 版 Node.js。在新打开的 PowerShell 运行 `node --version` 和 `npm.cmd --version` 检查安装。后续示例使用本机账户目录中的三个独立子目录，可将 `$base` 换成另一处本机绝对路径。首次安装时，这三处须为空或尚未创建，并且位于解压目录之外。使用自己创建的 profile 名称，如 `galatea-web`。[Node.js 22.20.0 发行页及 Windows 安装程序](https://github.com/nodejs/node/releases/tag/v22.20.0)
+配套的 DSH 0.3.0-rc.2 要求 Node.js `^24.22.3 || >=26.13.1`，推荐使用带 npm 的 Windows 版 Node.js 24.24.0。在新打开的 PowerShell 运行 `node --version` 和 `npm.cmd --version` 检查安装。后续示例使用本机账户目录中的三个独立子目录，可将 `$base` 换成另一处本机绝对路径。首次安装时，这三处须为空或尚未创建，并且位于解压目录之外。使用自己创建的 profile 名称，如 `galatea-web`。[Node.js 24.24.0 发行页及 Windows 安装程序](https://github.com/nodejs/node/releases/tag/v24.24.0)
 
 在含 `CANDIDATE-MANIFEST.json` 的解压目录运行下列命令。第一项 QQ 号用于识别维护者，第二项是即将连接的角色账号，需为两个不同的 QQ 号。初始化只写本机配置，默认 QQ 连接关闭。
 
@@ -98,7 +98,7 @@ $result | ConvertFrom-Json | Format-List
 
 ```powershell
 Copy-Item .\config\release\windows-host\package*.json -Destination $dshHome
-npm.cmd ci --prefix $dshHome --no-audit --no-fund
+npm.cmd ci --prefix $dshHome --no-audit --no-fund --ignore-scripts --engine-strict
 if ($LASTEXITCODE -ne 0) { throw '宿主依赖安装未完成' }
 $env:DSH_HOME = $dshHome
 $dsh = Join-Path $dshHome 'node_modules\.bin\dsh.cmd'
@@ -205,7 +205,21 @@ $upgrade = $result | ConvertFrom-Json
 $upgrade | Format-List
 ```
 
-3. **记下 `backup` 的完整值**。升级保留角色、连接配置、会话和记忆。旧 Galatea 自定义 profile 缺少 DSH Web 基础组件时，安装器会补齐宿主清单。验证配置后，从新版解压目录按第 3 节启动。若将来版本变更宿主依赖，按对应版本发行说明更新。
+3. **记下 `backup` 的完整值**。升级保留角色、连接配置、会话和记忆。旧 Galatea 自定义 profile 缺少 DSH Web 基础组件时，安装器会补齐宿主清单。验证配置后，从新版解压目录按第 3 节启动。本版也兼容上一版的 DSH 0.2.1-rc.2。若要升级宿主，请先完成插件升级，再按下方步骤更换宿主。旧版插件在新版 DSH 中可能被跳过，即使 Web 页面正常打开。
+
+   在独立的 Galatea 宿主目录上操作，先停掉 DSH 和控制台。请确认没有在其根目录手动混装的依赖，保留上一版解压目录。以下命令只针对按第 3 节安装的专用宿主，npm ci 会重建根目录的 node_modules。请保留 profiles 和数据目录。
+
+   ```powershell
+   Copy-Item .\config\release\windows-host\package.json, .\config\release\windows-host\package-lock.json -Destination $dshHome -Force
+   npm.cmd ci --prefix $dshHome --no-audit --no-fund --ignore-scripts --engine-strict
+   if ($LASTEXITCODE -ne 0) { throw '宿主安装未完成，请恢复上一版依赖' }
+   $env:DSH_HOME = $dshHome
+   $dsh = Join-Path $dshHome 'node_modules\.bin\dsh.cmd'
+   $config = & $dsh --profile $profileName --dump-config
+   if ($LASTEXITCODE -ne 0 -or ($config -join " ") -notmatch 'preset-social' -or ($config -join " ") -notmatch 'social-onebot') { throw '未加载 Galatea，请检查插件与宿主版本' }
+   ```
+
+   重新按第 3 节启动 DSH 和控制台，在「服务与诊断」确认 QQ 和聊天宿主状态。若要回退宿主，在上一版解压目录使用上面相同的命令恢复旧依赖，然后再按第 4 步回退插件。
 4. 如需回退，先停止这两个服务。在新版本的解压目录，用相同的参数和**此次升级输出**的备份路径执行下列命令。回退后从旧解压目录启动与之匹配的控制台。回退恢复插件代码，保留升级之后的用户数据、当前部署配置和所需 DSH Web 组件。
 
 ```powershell
