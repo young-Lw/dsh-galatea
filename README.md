@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/Galatea-Windows-preview.zip)** · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载当前预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/Galatea-Windows-preview.zip)** · [历史版本](https://github.com/young-Lw/dsh-galatea/releases) · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -90,6 +90,10 @@
 ## 先逛控制台
 
 **[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.88-preview.1/SHA256SUMS.txt) · [1.70.88 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.88-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+
+**DSH 0.3 升级前的版本**　Galatea 1.70.87 配套 DSH 0.2.1-rc.2。[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/Galatea-Windows-preview.zip) · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/SHA256SUMS.txt) · [发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.87-preview.1) · [浏览所有版本](https://github.com/young-Lw/dsh-galatea/releases)
+
+新旧压缩包文件名相同，请分文件夹保存。已有部署请先看[升级与回退说明](docs/USER_GUIDE.md#6-升级或回退)，保留数据备份。
 
 1. 安装 Node.js。本版实测 24.24.0，常见的 Intel / AMD 电脑选 x64。[Windows x64 安装包](https://nodejs.org/dist/v24.24.0/node-v24.24.0-x64.msi) · [其他机型](https://nodejs.org/dist/v24.24.0/)
 2. 把 Galatea 的 ZIP 和校验文件放在同一个文件夹。跟着手册第 1、2 节复制命令，完成校验、解压和初始化。填入的两个 QQ 号在这一步只登记到本机。[从校验安装包开始](docs/USER_GUIDE.md#1-校验安装包)
