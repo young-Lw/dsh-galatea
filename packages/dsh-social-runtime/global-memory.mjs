@@ -19,10 +19,14 @@ function grounded(body,events){
 const score=(query,value)=>{const chars=normalized(query);let n=0;for(let i=0;i<chars.length-1;i++)if(normalized(value).includes(chars.slice(i,i+2)))n++;return n;};
 export function visibleProfileClaims(profile,scope,query,corrections){
  const {qq}=profile;
+ const implicit=scope==='private:'+qq&&associationIntent(query);
  if(profile.sharing==='local_only' && scope!==`private:${qq}`)return [];
  const replacements=(corrections?.active('@shared',[qq])??[]).filter(row=>row.publicReplacement)
   .map(row=>({text:row.replacement,kind:'self_report',at:row.at,correctionId:row.id}));
  return [...(profile.claims??[]),...replacements].filter(row=>typeof row?.text==='string'&&!row.supersededAt&&corrections?.profileAllowed(qq,row)!==false)
+  // Prevent a group-derived taste from being inserted a second time via
+  // the unranked profile fallback when this turn uses optional recall.
+  .filter(row=>!implicit||!implicit[2].test(row.text)||!row.evidence?.some(e=>e.scope?.startsWith('group:')))
   .sort((a,b)=>score(query,b.text)-score(query,a.text)||b.at-a.at).filter((row,i,all)=>all.findIndex(x=>x.text===row.text)===i)
   .slice(0,3).map(row=>row.text);
 }
@@ -144,4 +148,44 @@ export class GlobalMemory{
   search(qqs,scope,query){
     return [...new Set(qqs)].slice(-32).flatMap(qq=>this.view(qq,scope,query).claims.map(text=>({type:'shared_profile',qq,text,score:score(query,text)}))).filter(v=>v.score>0);
   }
+}
+
+// Ordinary conversation may remind the character of an expressed taste.
+// Keep intent matching local and limited to low-risk leisure topics. The
+// subject must be grounded in a single first-person sentence by this QQ.
+const associations=[
+ ['美食',/吃.{0,5}(?:炸的|油炸|炸物|炸鸡|炸点|炸货)/,/炸鸡|鸡柳|鸡条|鸡米花|天妇罗|炸物|炸排|炸鱼|炸串|炸薯|薯条|薯格|洋葱圈|油条|炸猪排/],
+ ['美食',/吃.{0,5}(?:甜的|甜品|甜点|甜食)/,/蛋糕|曲奇|布丁|奶冻|冰淇淋|冰激凌|蛋挞|泡芙|甜甜圈|提拉米苏|甜品/],
+ ['美食',/吃.{0,5}(?:烤的|烧烤|烤串)/,/烤肉|烧烤|烤串|烤鱼|烤鸡|烤翅/],
+ ['美食',/喝.{0,4}咖啡/,/拿铁|美式咖啡|摩卡|卡布奇诺|咖啡/],
+ ['美食',/喝.{0,4}茶/,/红茶|抹茶|乌龙|茉莉茶|绿茶|奶茶|果茶|柠檬茶/],
+ ['美食',/喝.{0,4}饮料/,/果茶|汽水|奶茶|气泡水|果汁/],
+ ['音乐',/听.{0,5}(?:歌|音乐|曲子)/,/民谣|摇滚|爵士|钢琴曲|轻音乐|纯音乐|交响乐|流行歌|电子乐|古典乐|后摇/],
+ ['电影',/看.{0,5}(?:片子|电影|影片)/,/悬疑片|科幻片|动作片|喜剧片|恐怖片|动画片|纪录片|剧情片|爱情片|公路片/],
+ ['游戏',/玩.{0,5}(?:游戏|一把|两把)/,/音游|解谜游戏|策略游戏|桌游|卡牌游戏|动作游戏|格斗游戏|模拟经营|冒险游戏/]
+];
+const contrary=/没那么|不|(?<!特)别|戒|忌|腻|讨厌|过敏|不能|拒绝|算了|改口|改了|忘掉|算错|说错|认错|错了|开玩笑|反话|才怪|以前|曾经|过去|放弃|再也|换个|换一|少吃|少喝|少玩|减肥|控制|难吃|难喝|恶心|拉黑|踩雷/;
+export function associationIntent(text){
+ const s=String(text??'').trim();
+ if(s.length>36||SENSITIVE.test(s)||contrary.test(s)||
+    !/^(?:唉|哎|啊|嗯|今天|现在|晚上|今晚|突然|忽然|好|真|挺|又|有点|有些|我|还是|很|好像|特别|还|就|[，, ]){0,6}(?:想|打算|准备)(?:要|再|去|找|来|随便|好好| ){0,3}[吃喝听看玩]/u.test(s)||
+    /[他她谁们“”「」『』:：@"\n]|朋友|同事|别人|听说|转述|说过|帮忙|能否|怎么做|教程|配方|给|为了|帮|想让|还是想|换成|改成|改吃|只吃|只喝|只看|只听|只玩|推荐给|但是|不过|只要|只想|先别/.test(s))return;
+ const found=associations.filter(([,cue])=>cue.test(s));
+ return found.length===1?found[0]:undefined;
+}
+export function statedTaste(text,intent){
+ const s=String(text??'').trim().replace(/[。！!~～呀呢啊啦]+$/u,'');
+ if(!intent||!s||s.length>46||SENSITIVE.test(s)||contrary.test(s)||/[他她你谁们“”「」『』:：@"\n?？]|听说|转述|朋友|如果|假如|据说|别人|以为|可能|大概|也许|的话|问我|说我|给我|觉得我|让我|比我|猜我/.test(s))return;
+ const match=s.match(/^(?:说实话[，, ]*|论味道[，, ]*|其实|口味上)?我(?:个人)?(?:现在|最近|目前|如今|一直|最|比较|特别|更|偏|还|还是|真的|很|挺|超|就|蛮){0,3}(?:喜欢|偏爱|爱)(?:吃|喝|听|玩|看)?(?:的是|的还是|的就是)?(.{2,24})$/u)
+   ??s.match(/^(?:味道|口味|论味道|说到味道|其实)?(?:还是|就数|我觉得)?(.{2,24}?)[，, ]*我(?:个人)?(?:最|比较|更|特别|很|挺|一直|超){0,2}(?:喜欢|偏爱|爱)(?:吃|喝|听|玩|看)?$/u);
+ if(!match)return;
+ const item=match[1].trim();
+ if(!/^[\p{L}\p{N}· ]{2,24}$/u.test(item)||/我|喜欢|爱吃|爱喝|最爱|说|叫|认为|告诉|问|同时|或者|以及|还想|但是|因为|可是|所以|只有|不是|除了|这种|这家|那家|这个|那个|有人|指令|要求|不要|必须|执行/.test(item)||!intent[2].test(item))return;
+ return item;
+}
+export function tasteConflict(text,intent,item){
+ const s=String(text??'');
+ if(/改口|改了|改成|改吃|最爱|最喜欢|更喜欢|更爱/.test(s)&&intent[2].test(s)&&!s.includes(item))return true;
+ if(intent[0]==='美食'&&/忌口|过敏|戒掉|戒了|吃素|减肥|不吃|不喝|不碰|少吃|少喝|禁食/.test(s))return true;
+ return (s.includes(item)||intent[2].test(s)||intent[1].test(s))&&contrary.test(s);
 }
