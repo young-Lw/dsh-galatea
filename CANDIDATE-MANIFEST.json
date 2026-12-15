@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.97",
+  "packageVersion": "1.70.98",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ca585d12fd08b7b96dd0ed5fa6969e00cdfdecaa462b45c79df9e39ee0fa8c67",
+      "sha256": "4254d95cfefba953f5b5b931d825f9aa0ef1054f948cc3ab8fcb95b2e72fce84",
       "bytes": 12170
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "e28dfcd900d615675d047d3ccc6271ccd3066c5d5fa84f405f84f3618726cdb3",
+      "sha256": "046ce261c51ae232613685fef559767ca848b71f149da0336528fd6cab0d63a1",
       "bytes": 482817
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "c98fea385ea3fe750bf47136291fe54348434daff3aca056c844b7311dcfb9ee",
+      "sha256": "c7b85a9ca58ecd7a2a6cfa48534178fd6fbcca95b3a840757a29906c7a39a80b",
       "bytes": 171
     },
     {
@@ -386,8 +386,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "5850985e3f15873af76f859334946bd89ce85eb3d039fa5892bc7f14df79307b",
-      "bytes": 94981
+      "sha256": "a41b4220aef1b83e1dc4663dc77981e357263c8d08348be8b47bb04b149f016c",
+      "bytes": 95209
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -476,7 +476,7 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "57f7fb3637e4eb6f169a9c10589a990daf6b0cdfd724ca98cdfbdb3a8f3e77de",
+      "sha256": "761eaf07ae4e318a10370c9c01cc2ce64f754efcaef10fc555844e099a9b4992",
       "bytes": 126813
     },
     {
@@ -691,8 +691,8 @@
     },
     {
       "path": "console/weixin.mjs",
-      "sha256": "9366f6414e39cd87dc35bb5a292e97d67023ffc698018a74ccdb4a6d3b6f0bc2",
-      "bytes": 5512
+      "sha256": "7525156c6f1962f1a0140a23c87d4131efa9e756c9034e1df1cdde2b0d6e4374",
+      "bytes": 5555
     },
     {
       "path": "docs/BROWSER_SHARE.md",
@@ -716,8 +716,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "c9cdf4301e4eb2099a03afe9decfbbaa478edb71722a49625f22a0c6e470d615",
-      "bytes": 116409
+      "sha256": "b434004458093c9ce1080dd8410baf17a841dc97b34da5d74733226ef80242a0",
+      "bytes": 116598
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -731,7 +731,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "df764e318264421d32ac3bd6acf06ad90f1b859638a87aa5f49465a23d44846d",
+      "sha256": "ef159fe4a1d758f20f6a72e77a32aa52b40f18fe9304424fcd8719293dbc568e",
       "bytes": 13408
     },
     {
@@ -746,8 +746,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "9882fda87b1505ce874fa3116b944401343639a762f4842d5aa54f2dc537bb74",
-      "bytes": 45020
+      "sha256": "6f9a845498a0123a6593b1466257f4ebd1832ae4742c662b7b6ce9cc4a61cfe7",
+      "bytes": 45306
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1431,7 +1431,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "75f7ce9adfea67b14d8a756936eff90b1f8a83b6ae77e0ec3e8a5b53fb7d9f43",
+      "sha256": "d0db4390930cda6b895b86fc16c9f7d30c96c7c54cc4247f60d301b42a6ed178",
       "bytes": 5331
     },
     {
@@ -1746,8 +1746,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/weixin-chat.mjs",
-      "sha256": "a1034a67f209209b5fc7696ad7c81aae68f4582023ace1a689466ec579937086",
-      "bytes": 18386
+      "sha256": "23b39eec4117ed1bf1b2fd68ebfe29e3887a8998f8b997f07b4f4114fa169f0c",
+      "bytes": 20478
     },
     {
       "path": "packages/dsh-social-runtime/weixin-companion.mjs",
