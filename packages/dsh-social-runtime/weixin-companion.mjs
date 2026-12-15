@@ -7,7 +7,9 @@ import {ContextRenewals} from './context-renewal.mjs';
 import {loadIdentity,validateInterestProfile} from './identity.mjs';
 import {journalLines} from './history-journal.mjs';
 import {LifeState} from './life.mjs';
-import {Psyche} from './psyche.mjs';
+import {Psyche,bindLifeAffect} from './psyche.mjs';
+import {LifeDiary} from './life-diary.mjs';
+import {loadControls} from './controls.mjs';
 import {SelfMemory} from './self-memory.mjs';
 import {readEmotion,emotionHint} from './effective-emotion.mjs';
 import {settleSocial,settlementOn} from './emotion-social.mjs';
@@ -25,6 +27,19 @@ const scope=b=>'weixin:'+scopeOf(b);
 export const sourceFor=(b,row)=>({channel:'weixin',direction:'in',seq:row.seq,qq:b.qq,receivedAt:row.received,
   text:row.question,id:'w'+hash(scopeOf(b)+':'+row.id).slice(0,24)});
 
+// A timer must not open QQ histories, issue model requests or schedule deliveries.
+function standaloneLife(cfg){
+  const {seedInterests}=validateInterestProfile(cfg.interestProfile);
+  const life=new LifeState(cfg.root,{profile:cfg.lifeProfile});
+  const psyche=new Psyche(cfg.root,{seedInterests,lifeProfile:life.profile});
+  if(cfg.expansion?.enabled&&cfg.controls?.expandedLifeEnabled){
+    life.diary=new LifeDiary(cfg.root,{seed:life.data.seed,profile:life.profile,controls:()=>cfg.controls,
+      interests:()=> (psyche.selfMemory??new SelfMemory(cfg.root,{ownerQQ:cfg.ownerQQ,seedInterests})).activityWeights()});
+    bindLifeAffect(life.diary,psyche);
+  }
+  return {seedInterests,life,psyche};
+}
+
 // When OneBot is connected use its live objects, including its in-memory
 // profile cache. In WeChat-only mode open the same files, without QQ timers.
 export function companion(cfg,live){
@@ -32,15 +47,33 @@ export function companion(cfg,live){
   const identity=loadIdentity(cfg.adminRoot,cfg),store=new SocialStore(cfg.root,identity);
   const renewals=new ContextRenewals(cfg.root,cfg.adminRoot);
   store.contextBoundary=key=>renewals.boundary(key);
-  const {seedInterests}=validateInterestProfile(cfg.interestProfile);
-  const life=new LifeState(cfg.root,{profile:cfg.lifeProfile});
-  const psyche=new Psyche(cfg.root,{seedInterests,lifeProfile:life.profile});
+  const {seedInterests,life,psyche}=standaloneLife(cfg);
   const selfMemory=new SelfMemory(cfg.root,{ownerQQ:identity.ownerQQ,seedInterests});
   psyche.selfMemory=selfMemory;
   selfMemory.corrections=store.corrections;
   selfMemory.curiosityBoundary=store.contextBoundary;
   selfMemory.continuityControls=()=>cfg.controls;
   return {cfg,store,identity,life,psyche,selfMemory};
+}
+
+// Synchronous handoff under the host lock. Never run QQ work or retain a
+// detached writer across a change of OneBot connection.
+export function pulseWeixinLife(cfg,live,online){
+  if(!cfg.expansion?.enabled||!online())return;
+  const controls=loadControls(cfg.adminRoot)??cfg.controls;
+  if(!controls?.expandedLifeEnabled)return;
+  const rt=live??standaloneLife({...cfg,controls});
+  const ex=rt.expansion;
+  if(live){
+    if(rt.closed||!ex||ex.closed)return;
+    ex.wechatOnline=online;
+    rt.life.diary=ex.diary;
+    if(ex.ready())return;
+  }
+  const now=rt.life.now();
+  const diary=rt.life.diary;
+  if(diary.data.online?.at===now)return;
+  diary.pulse(rt.life.snapshot(now),'weixin');
 }
 
 const privateText=/(确认共享微信记忆|验证码|登录码|口令|密码|密钥|不要转述|别告诉|不要记|别记|别在.{0,8}(?:提|说)|https?:\/\/|\d{7,}|[a-z0-9_-]{28,}|<social_|<archive)/i;

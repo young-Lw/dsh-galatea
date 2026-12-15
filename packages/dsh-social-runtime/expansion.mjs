@@ -5,8 +5,8 @@ import{emotionOpportunity}from'./emotion-social.mjs';
 import{EventMotives}from'./event-motives.mjs';
 import{safePath,atomicJson}from'./store.mjs';
 import{LifeDiary,LIFE_DETAIL_PROMPT,LIFE_SHORT_PROMPT,LIFE_LONG_PROMPT}from'./life-diary.mjs';
-import{LIFE_AFFECT_PROTOCOL,legacyLifeAffectId}from'./life-affect.mjs';
-import{legacyLifeAffect}from'./psyche.mjs';
+import{LIFE_AFFECT_PROTOCOL}from'./life-affect.mjs';
+import{bindLifeAffect}from'./psyche.mjs';
 import{CrossChat,RELAY_REVIEW_PROMPT}from'./cross-chat.mjs';
 import{Lurking,lurkingPrompt}from'./lurking.mjs';
 import{SocialSchedule}from'./social-schedule.mjs';
@@ -22,13 +22,7 @@ export class SocialExpansion{
   // A request cannot survive its process. Keep the persisted attempt and cooldown.
   delete this.data.detailInFlight;
   this.motives=new EventMotives(rt,{now});this.diary=new LifeDiary(rt.cfg.root,{seed:rt.life.data.seed,profile:rt.life.profile,now,controls:()=>rt.cfg.controls??{},results:rt.store?.results,onCompleted:e=>this.motives.lifeCompleted(e),interests:()=>rt.selfMemory?.activityWeights()??rt.psyche.data.interests});this.lurking=new Lurking(rt,{now});this.schedule=new SocialSchedule(rt.cfg.root,{seed:rt.life.data.seed,now});
-  if(typeof rt.psyche?.data?.seed==='string'){
-   rt.psyche.activityDiary=this.diary;
-   this.diary.lifeAffectFallback=event=>{
-    const id=legacyLifeAffectId(event);
-    return {effect:legacyLifeAffect(event,rt.psyche.data.seed,id),legacySeen:(rt.psyche.data.seenLife??[]).includes(id)};
-   };
-  }
+  bindLifeAffect(this.diary,rt.psyche);
   this.motives.expansion=this;this.schedule.eventMotives=this.motives;this.schedule.onComplete=(slot,status)=>this.motives.finish(slot,status);if(rt.continuity)rt.continuity.eventSink=this.motives;
   this.cross=new CrossChat(rt,{now,review:(p,signal)=>this.run('relay',RELAY_REVIEW_PROMPT,p,signal)});
   this.qzoneOpportunity=new QzoneOpportunity(this);
@@ -161,5 +155,5 @@ export class SocialExpansion{
  claimInterjection(key,{focus}={}){
   return this.claimProactive(key,'chatter',{early:true,maxAdvanceMs:focus?Infinity:1800000,focusId:focus?.memberId});
  }
- close(){this.closed=true;this.abort.abort();this.qzoneOpportunity.close();this.schedule.expireOffline();this.diary.offline();this.motives.close();this.data.ready=false;this.save();}
+ close(){this.closed=true;this.abort.abort();this.qzoneOpportunity.close();this.schedule.expireOffline();if(!this.wechatOnline?.())this.diary.offline();this.motives.close();this.data.ready=false;this.save();}
 }
