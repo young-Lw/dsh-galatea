@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {safePath,stripMemoryBlocks} from './store.mjs';
 import {ilink,wxFile,readLocal,saveLocal,scopeOf} from './weixin-ilink.mjs';
-import {pulseWeixinLife,linkedQQ,thread,companion,roleState,sourceFor,sourceRule,localStamp,asksPlan,planRule,settleWeixin} from './weixin-companion.mjs';
+import {openRoleLife,pulseWeixinLife,linkedQQ,thread,companion,roleState,sourceFor,sourceRule,localStamp,asksPlan,planRule,settleWeixin} from './weixin-companion.mjs';
 import {EFFECT_PROTOCOL,stripEffectBlocks,validateEffect} from './model-effects.mjs';
 import {STYLE_BASE} from './self-memory.mjs';
 import {publicHandoffCard} from './shared-planner.mjs';
@@ -179,7 +179,11 @@ export function weixinGenerator(ctx,cfg,generate,runtime=()=>null){
 }
 
 // Run under the deployment's single host lock, independently of the OneBot socket.
-export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=weixinGenerator(ctx,cfg,undefined,runtime),interval=2000}){
+export function startWeixin({ctx,cfg,request=ilink,runtime:attached=()=>null,generate,interval=2000}){
+  let standalone;
+  const runtime=()=>attached()??standalone;
+  const detachLife=()=>{const old=standalone;standalone=null;old?.close();};
+  generate??=weixinGenerator(ctx,cfg,undefined,runtime);
   const admin=cfg.adminRoot,read=()=>readLocal(wxFile(admin,'binding.json'));
   const settle=(b,row,effect)=>settleWeixin(companion({...cfg,controls:loadControls(admin)??cfg.controls},runtime()),b,row,effect);
   let active,closed=false;
@@ -189,13 +193,20 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
     let db,lifeError=false,phase='connecting',failures=0,chatWorker,chatError,chatWake=false;
     const report=()=>{
       if(!current())return;
-      saveLocal(wxFile(admin,'status.json'),{revision:b.revision,scope:scopeOf(b),card:b.card,at:Date.now(),phase,...(lifeError?{lifeError:'WEIXIN_LIFE_FAILED'}:{}),...(db?statusOf(db,thread(b)):{})});
+      saveLocal(wxFile(admin,'status.json'),{revision:b.revision,scope:scopeOf(b),card:b.card,at:Date.now(),phase,...(lifeError||standalone?.lifeError?{lifeError:'WEIXIN_LIFE_FAILED'}:{}),...(db?statusOf(db,thread(b)):{})});
     };
     const online=()=>{
       try{return phase==='online'&&b.card==='role'&&current();}catch{return false;}
     };
     const pulse=()=>{
-      try{pulseWeixinLife(cfg,runtime(),online);lifeError=false;}
+      try{
+        if(!runtime()&&online()&&cfg.expansion?.enabled){
+          standalone=openRoleLife(cfg,ctx,online);
+          standalone.expansion.startClock();
+        }
+        standalone?.expansion.refresh();
+        pulseWeixinLife(cfg,runtime(),online);lifeError=false;
+      }
       catch{lifeError=true;}
     };
     const heartbeat=setInterval(()=>{try{pulse();report();}catch{/* retry on next turn */}},15000);
@@ -246,7 +257,7 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
         }
       }
     }finally{
-      clearInterval(heartbeat);
+      clearInterval(heartbeat);phase=phase==='expired'?phase:'closed';detachLife();
       await chatWorker;
       db?.close();
       if(phase!=='expired')await request(b,'msg/notifystop',{},undefined,3000).catch(()=>{});
@@ -269,5 +280,7 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
     }catch{active?.controller.abort();}finally{changing=false;}
   }
   const timer=setInterval(tick,interval);timer.unref();void tick();
-  return async()=>{closed=true;clearInterval(timer);active?.controller.abort();await active?.done;};
+  const stop=async()=>{closed=true;clearInterval(timer);active?.controller.abort();await active?.done;};
+  stop.detachLife=detachLife;
+  return stop;
 }

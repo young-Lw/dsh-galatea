@@ -8,6 +8,11 @@ import {loadIdentity,validateInterestProfile} from './identity.mjs';
 import {journalLines} from './history-journal.mjs';
 import {LifeState} from './life.mjs';
 import {Psyche,bindLifeAffect} from './psyche.mjs';
+import {SocialExpansion} from './expansion.mjs';
+import {Continuity} from './continuity.mjs';
+import {LearningDiagnostics} from './learning-diagnostics.mjs';
+import {SocialVideo} from './video.mjs';
+import {SocialWeb} from './web.mjs';
 import {LifeDiary} from './life-diary.mjs';
 import {loadControls} from './controls.mjs';
 import {SelfMemory} from './self-memory.mjs';
@@ -54,6 +59,37 @@ export function companion(cfg,live){
   selfMemory.curiosityBoundary=store.contextBoundary;
   selfMemory.continuityControls=()=>cfg.controls;
   return {cfg,store,identity,life,psyche,selfMemory};
+}
+
+// Same role, budget, diary, and learning services when no OneBot bridge is
+// installed. No transport, QQ tools, target list or sender is mounted here.
+export function openRoleLife(cfg,ctx,online,options){
+  const rt=companion({...cfg,controls:loadControls(cfg.adminRoot)??cfg.controls},null);
+  rt.roleOnly=true;
+  rt.jobs=new Map();rt.waitingTurns=new Map();
+  rt.interestProfile=validateInterestProfile(cfg.interestProfile);
+  rt.active=new Map();
+  rt.bridge={opts:{ctx,config:{...cfg.onebot,enabled:false}}};
+  rt.status=patch=>{if(patch.expansionError)rt.lifeError=true;else if(patch.expansion)rt.lifeError=false;};
+  rt.web=new SocialWeb({controls:()=>rt.cfg.controls});
+  rt.learning=new LearningDiagnostics(cfg.root,{enabled:()=>rt.cfg.controls?.learningDiagnosticsEnabled!==false});
+  rt.store.results.diagnostics=rt.selfMemory.diagnostics=rt.store.learning=rt.learning;
+  rt.store.continuity=rt.continuity=new Continuity(cfg.root,{controls:()=>rt.cfg.controls,diagnostics:rt.learning,corrections:rt.store.corrections,results:rt.store.results});
+  const ex=rt.expansion=new SocialExpansion(rt,options);
+  rt.life.diary=ex.diary;
+  ex.wechatOnline=online;
+  if(cfg.video)rt.video=new SocialVideo(rt);
+  ex.refresh=()=>{
+    rt.cfg.controls=loadControls(cfg.adminRoot)??cfg.controls;
+    rt.identity=loadIdentity(cfg.adminRoot,cfg);
+    rt.life.diary=rt.cfg.controls?.expandedLifeEnabled?ex.diary:null;
+  };
+  rt.close=()=>{
+    rt.closed=true;rt.video?.close();
+    ex.close();
+    rt.web.close();rt.learning.close();
+  };
+  return rt;
 }
 
 // Synchronous handoff under the host lock. Never run QQ work or retain a

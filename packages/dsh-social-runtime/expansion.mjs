@@ -30,6 +30,18 @@ export class SocialExpansion{
  }
  save(){atomicJson(this.file,this.data);}
  ready(){const c=this.rt.bridge.opts.conn;return !this.closed&&!this.rt.closed&&!this.rt.bridge.stopped&&this.rt.bridge.opts.config?.enabled===true&&!this.rt.bridge.opts.config?.dryRun&&c?.connected===true&&String(c.selfId)===String(this.rt.cfg.botQQ);}
+ lifeReady(){
+  return !this.closed&&!this.rt.closed&&(this.ready()||this.wechatOnline?.()===true);
+ }
+ startClock(){
+  if(this.timer||this.closed)return;
+  const step=()=>{try{
+   this.refresh?.();
+   void this.tick().catch(()=>this.rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));
+  }catch{this.rt.status({expansionError:'BACKGROUND_TASK_FAILED'});}};
+  this.timer=setInterval(step,30000);this.timer.unref?.();
+  this.startup=setTimeout(step,1200);this.startup.unref?.();
+ }
  budget(kind){return backgroundBudget(this.data,this.rt.cfg.controls,{kind,now:this.now(),closed:this.closed});}
  canRun(kind){this.data.calls=this.data.calls.filter(t=>this.now()-t<48*HOUR);return this.budget(kind).allowed;}
  async run(kind,system,payload,signal,images=[]){
@@ -62,11 +74,14 @@ export class SocialExpansion{
  }
  async tick(){
   if(this.running||this.closed)return;
-  if(!this.ready()){this.data.ready=false;this.schedule.expireOffline();if(this.diary.data.online&&this.now()-this.diary.data.online.at>120000)this.diary.offline();this.save();return;}
+  const qq=this.ready();
+  if(!qq)this.schedule.expireOffline();
+  this.data.lifeReady=qq||this.wechatOnline?.()===true;
+  if(!this.data.lifeReady){this.data.ready=false;if(this.diary.data.online&&this.now()-this.diary.data.online.at>120000)this.diary.offline();this.save();return;}
   this.running=true;
-  try{const rt=this.rt,c=rt.cfg.controls??{},snap=rt.life.snapshot(this.now());this.data.ready=true;
+  try{const rt=this.rt,c=rt.cfg.controls??{},snap=rt.life.snapshot(this.now());this.data.ready=qq;
    if(c.expandedLifeEnabled){
-    rt.life.diary=this.diary;this.diary.pulse(snap);const p=this.diary.detailPayload({scheduled:true});
+    rt.life.diary=this.diary;if(this.diary.data.online?.at!==this.now())this.diary.pulse(snap,qq?undefined:'weixin');const p=this.diary.detailPayload({scheduled:true});
     if(p&&this.canRun('life-details')&&!foregroundBusy(rt)){
      p.day.detailAttempts=(p.day.detailAttempts??0)+1;
      p.day.lastDetailAttempt=this.now();
@@ -76,29 +91,39 @@ export class SocialExpansion{
      this.data.detailInFlight={key:p.day.key,at:p.day.lastDetailAttempt};
      this.save();
      try{if(await this.task('life-details',LIFE_DETAIL_PROMPT,{activities:p.activities,projects:p.projects,projectStates:p.projectStates,previousResults:this.diary.results.modelReceipt('@life'),lifecycleEnabled:p.lifecycleEnabled,short:p.short,long:p.long,interests:rt.selfMemory?.summaries(),experienceMemory:rt.continuity?.enabled('lifeExperienceEnabled')?rt.continuity.data.experiences.slice(-4):undefined},r=>{
-       if(!this.ready()||!rt.cfg.controls?.expandedLifeEnabled)throw Error('STALE_LIFE_DETAILS');
+       if(!this.lifeReady()||!rt.cfg.controls?.expandedLifeEnabled)throw Error('STALE_LIFE_DETAILS');
        this.diary.applyDetails(r,p);
       },{dayKey:p.day.key,generation:p.generation}))return;
      }finally{delete this.data.detailInFlight;this.save();}
     }
    }else rt.life.diary=null;
-   const settings=loadTargetSettings(rt.cfg.adminRoot),scopes=knownScopes(rt.cfg.root,rt.cfg.ownerQQ).filter(k=>allowedScope(rt.bridge.opts.config,k));
+   const settings=qq?loadTargetSettings(rt.cfg.adminRoot):null,scopes=qq?knownScopes(rt.cfg.root,rt.cfg.ownerQQ).filter(k=>allowedScope(rt.bridge.opts.config,k)):[];
    const lifeRecap=async()=>{
-    if(!c.expandedLifeEnabled)return false;
+    if(!c.expandedLifeEnabled||foregroundBusy(rt)||!(this.lifeReady?.()??this.ready()))return false;
     const short=this.diary.shortPayload();
     if(short?.events.length){
      const sources=short.assessmentSources?.map(({proof,...source})=>source)??[];
      const system=LIFE_SHORT_PROMPT+(sources.length?'\nassessmentSources仅供activityAssessments使用，summary仍按events整理。'+LIFE_AFFECT_PROTOCOL:'');
      if(await this.task('life-short',system,{days:short.window,existing:short.existing,events:short.events,projects:short.projects,projectStates:short.projectStates,previousResults:this.diary.results.modelReceipt('@life'),lifecycleEnabled:short.lifecycleEnabled,selfInterests:rt.selfMemory?.summaries(),experienceMemory:rt.continuity?.enabled('lifeExperienceEnabled')?rt.continuity.data.experiences.slice(-4):undefined,...(sources.length?{assessmentSources:sources}:{})},r=>{
-      this.diary.applyShort(r,short);
+      const saved=this.diary.applyShort(r,short);
+      if(!saved?.saved)return;
+      const fresh=short.events.filter(e=>!short.priorThrough||e.seq>short.priorThrough);
       const value=parseJSON(r);
-      rt.selfMemory?.recordLife(value.interestSignals,short.events);
-      rt.continuity?.applyExperiences(value.experiences,short.events);
+      rt.selfMemory?.recordLife(value.interestSignals,fresh);
+      rt.continuity?.applyExperiences(value.experiences,fresh);
      }))return true;
     }
     const long=this.diary.longPayload();
     return Boolean(long&&await this.task('life-long',LIFE_LONG_PROMPT,{existing:long.existing,events:long.events,projectStates:long.projectStates,previousResults:this.diary.results.modelReceipt('@life')},r=>this.diary.applyLong(r,long)));
    };
+   // No QQ scopes, outbound messages, image review, relay or proactive slots here.
+   if(!qq){
+    if(!await lifeRecap()&&!foregroundBusy(rt)&&this.lifeReady()){
+     if(rt.roleOnly&&c.expandedLifeEnabled&&rt.video?.canWatch())await rt.video.tick();
+     if(c.forumReadingEnabled===true)await this.forumReader.tick();
+    }
+    return;
+   }
    const lurk=async()=>{if(!c.lurkingEnabled||!this.canRun('lurking')||rt.active.size)return false;for(const key of scopes.filter(k=>k.startsWith('group:')).sort((a,b)=>(this.lurking.data.groups[a]?.lastBatchAt??0)-(this.lurking.data.groups[b]?.lastBatchAt??0))){const p=targetPolicy(settings,key,rt.cfg.ownerQQ),minutes=p.lurkingMinutes??c.lurkingMinutes??120,task=await this.lurking.prepare(key,minutes,this.abort.signal);if(task)return this.task('lurking',lurkingPrompt(c,{culture:task.culture,agreements:Boolean(task.payload.existing.agreements?.length)}),task.payload,r=>{this.lurking.apply(r,task,minutes);task.g.lastBatchAt=this.now();this.lurking.save();},{through:task.page.through,sourceAt:Math.max(0,...task.page.records.map(e=>e.receivedAt??e.at??0))});}return false;};
    const first=this.data.lastKind==='life-recap'?lurk:lifeRecap,second=first===lurk?lifeRecap:lurk;
    // Due opportunities precede paid recaps so a slow recap cannot expire every slot.
@@ -155,5 +180,5 @@ export class SocialExpansion{
  claimInterjection(key,{focus}={}){
   return this.claimProactive(key,'chatter',{early:true,maxAdvanceMs:focus?Infinity:1800000,focusId:focus?.memberId});
  }
- close(){this.closed=true;this.abort.abort();this.qzoneOpportunity.close();this.schedule.expireOffline();if(!this.wechatOnline?.())this.diary.offline();this.motives.close();this.data.ready=false;this.save();}
+ close(){clearInterval(this.timer);clearTimeout(this.startup);this.data.lifeReady=false;this.closed=true;this.abort.abort();this.qzoneOpportunity.close();this.schedule.expireOffline();if(!this.rt.roleOnly&&!this.wechatOnline?.())this.diary.offline();this.motives.close();this.data.ready=false;this.save();}
 }

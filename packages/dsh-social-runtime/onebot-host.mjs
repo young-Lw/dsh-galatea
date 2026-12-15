@@ -88,11 +88,11 @@ export class OneBotHost {
     return this.serial;
   }
   async retire() {
-    const bridge=this.bridge,conn=this.connection;this.bridge=null;this.connection=null;
+    const bridge=this.bridge,conn=this.connection;this.retiring=bridge;this.bridge=null;this.connection=null;
     if(bridge){bridge.opts.config.enabled=false;bridge.stopped=true;}
     // Close the wire first. Late receipts cannot become confirmed sends in a
     // newly mounted core; an unknown send is never retried on a new connection.
-    try { await conn?.stop(); } finally { await bridge?.stop(); }
+    try { await conn?.stop(); } finally { try{await bridge?.stop();}finally{this.retiring=null;} }
   }
   async stop() {
     this.closed=true;clearInterval(this.timer);

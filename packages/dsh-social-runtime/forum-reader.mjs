@@ -106,7 +106,7 @@ export class ForumReader{
   this.interrupt();
   try{return await work();}finally{this.chatCount--;}
  }
- eligible(c){return !this.chatCount&&c.forumReadingEnabled===true&&c.expandedLifeEnabled===true&&this.exp.ready()&&
+ eligible(c){return !this.chatCount&&c.forumReadingEnabled===true&&c.expandedLifeEnabled===true&&(this.exp.lifeReady?.()??this.exp.ready())&&
   !this.exp.rt.active?.size&&!this.exp.rt.waitingTurns?.size&&!this.exp.rt.closed&&!this.exp.closed&&
   ![...(this.exp.rt.jobs?.values()??[])].some(queue=>queue.some(job=>!job.proactive));}
  async tick(){
