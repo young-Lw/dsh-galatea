@@ -784,3 +784,69 @@ body:has(#view-voice.active, #view-agents.active) #companion-guide-restore:not([
  #view-global .scope-group>summary svg { width:30px; height:30px; padding:6px; }
  #quiet-card .scope-actions .button { padding-inline:10px; }
 }
+
+/* Mutual names and the saved QQ identity */
+#view-identity { --alias-ink:#263d62; --alias-edge:#dbe5f5; color:var(--alias-ink); }
+#view-identity .scope-layout{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px}
+#view-identity .scope-main,#view-identity .scope-list,.alias-header{border:1px solid #fff;border-radius:22px;background:#ffffffdf;box-shadow:0 10px 32px #213f780b,0 0 0 1px #dee6f582}
+.alias-header{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:20px;overflow:hidden;background:linear-gradient(116deg,#e4f6fd,#f4f3ff 58%,#fff9f3)}
+.alias-header img{display:block;width:100%;height:auto;border-radius:21px}
+.alias-dialogue{min-width:0;padding:16px 26px 16px 2px}
+.alias-title,.alias-example,.alias-actions,#identity-form .alias-boundary {display:flex;align-items:center;gap:10px}
+.alias-title{justify-content:space-between;margin-bottom:12px}
+.alias-title h1{font-size:clamp(21px,2vw,27px);margin:0}
+.alias-title small{font-size:13px;color:#525d94}
+.alias-example{font-size:15px;line-height:1.5;margin-top:8px}
+.alias-example>span:first-child{flex:none;min-width:32px;text-align:center;color:#526785;font-size:13px}
+.alias-example>span+span {color:#284975;background:#e0edff;border-radius:4px 16px 16px;padding:7px 15px;overflow-wrap:anywhere;min-width:0}
+.alias-example:last-child>span+span{background:#fff;color:#56467d}
+#identity-form .scope-heading svg{color:#5856a7;background:#ecebff}
+#identity-form .field{font-weight:500;margin:14px 0}
+#identity-form .field small{font-weight:400;margin-top:5px}
+#identity-form input{font-weight:500;background:white;border-color:#ccdcef;color:var(--alias-ink);margin-top:6px}
+#identity-form #alias-hint,#identity-form .alias-boundary{color:#4f6781;font-size:13px;line-height:1.55;margin:10px 0 0}
+#identity-form .alias-boundary svg{width:17px;height:17px;flex:none;color:#218278}
+#identity-form #alias-receipt{background:#eef8f6;color:#176b64;margin:14px 0 12px}
+#identity-form:has(#reset-aliases:not([hidden])) #alias-receipt{background:#fff5e7;color:#914e1e}
+#alias-error:empty{display:none}
+#identity-form #alias-error{color:#a63144;margin:8px 0}
+.alias-actions .primary{flex:1;background:#5066ad}
+#reset-aliases[hidden]{display:none}
+#view-identity .scope-group>summary{width:100%;justify-content:flex-start;gap:12px;padding:16px 3px;border-radius:12px}
+#view-identity .scope-group>summary::after{margin-left:auto}
+#view-identity .scope-group>summary svg{width:38px;height:38px;flex:none;border-radius:13px;color:#4770a4;background:#e4efff;padding:9px}
+#view-identity .scope-group:nth-of-type(2n)>summary svg{color:#615497;background:#eee9fd}
+#view-identity .scope-group:first-of-type>summary svg{color:#13776f;background:#ddf5f0}
+#view-identity .scope-group>summary small{margin-top:4px}
+#view-identity .scope-group[open]>summary{background:#f4f7fc}
+@media(min-width:1061px){
+ #view-identity .scope-layout:not(:has(.scope-group[open])) {align-items:stretch}
+ #view-identity .scope-list:not(:has(.scope-group[open])) {display:flex;flex-direction:column}
+ #view-identity .scope-list:not(:has(.scope-group[open])) .scope-group {flex:1;display:grid}
+ #view-identity .scope-list:not(:has(.scope-group[open])) summary {height:100%}
+}
+@media(max-width:1060px){
+ #view-identity .scope-layout{grid-template-columns:minmax(0,1fr)}
+ .alias-header{grid-template-columns:1fr 1fr;gap:12px}
+ .alias-dialogue{padding:12px}
+}
+@media(max-width:740px){
+ .alias-header{display:block;margin-bottom:14px;border-radius:18px}
+ .alias-header img{border-radius:17px 17px 0 0}
+ .alias-dialogue{padding:10px 14px 14px}
+ .alias-title h1{font-size:19px}
+ .alias-title{margin-bottom:6px}
+ .alias-example{font-size:14px;gap:6px;margin-top:5px}
+ .alias-example>span+span{padding:4px 10px}
+ #view-identity .scope-layout{gap:14px}
+ #view-identity .scope-heading{margin-bottom:8px;gap:8px}
+ #view-identity .scope-main,#view-identity .scope-list{padding:14px;border-radius:18px}
+ #view-identity h2{font-size:17px}
+ #identity-form .field{margin:9px 0}
+ #identity-form input{padding:8px 12px}
+ #identity-form .field small{margin-top:2px}
+ #identity-form #alias-receipt{padding:7px 10px;margin:10px 0}
+ #view-identity .scope-group>summary{gap:7px}
+ #view-identity .scope-group>summary svg{width:30px;height:30px;padding:6px}
+ .alias-actions .button{padding-inline:10px}
+}
