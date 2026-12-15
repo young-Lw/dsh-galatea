@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {safePath,stripMemoryBlocks} from './store.mjs';
 import {ilink,wxFile,readLocal,saveLocal,scopeOf} from './weixin-ilink.mjs';
-import {linkedQQ,thread,companion,roleState,sourceFor,sourceRule,localStamp,asksPlan,planRule,settleWeixin} from './weixin-companion.mjs';
+import {pulseWeixinLife,linkedQQ,thread,companion,roleState,sourceFor,sourceRule,localStamp,asksPlan,planRule,settleWeixin} from './weixin-companion.mjs';
 import {EFFECT_PROTOCOL,stripEffectBlocks,validateEffect} from './model-effects.mjs';
 import {STYLE_BASE} from './self-memory.mjs';
 import {publicHandoffCard} from './shared-planner.mjs';
@@ -14,6 +14,7 @@ import {loadIdentity} from './identity.mjs';
 import {loadControls} from './controls.mjs';
 import {generateBrowserShareReply} from './browser-share-reply.mjs';
 import {hostTransport} from './ephemeral-social-turn.mjs';
+
 
 const require=createRequire(import.meta.url);
 export function openWeixin(admin,b){
@@ -185,12 +186,19 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
   async function loop(b,controller){
     const {signal}=controller;
     const current=()=>!signal.aborted&&read()?.revision===b.revision;
-    let db,phase='connecting',failures=0,chatWorker,chatError,chatWake=false;
+    let db,lifeError=false,phase='connecting',failures=0,chatWorker,chatError,chatWake=false;
     const report=()=>{
       if(!current())return;
-      saveLocal(wxFile(admin,'status.json'),{revision:b.revision,scope:scopeOf(b),card:b.card,at:Date.now(),phase,...(db?statusOf(db,thread(b)):{})});
+      saveLocal(wxFile(admin,'status.json'),{revision:b.revision,scope:scopeOf(b),card:b.card,at:Date.now(),phase,...(lifeError?{lifeError:'WEIXIN_LIFE_FAILED'}:{}),...(db?statusOf(db,thread(b)):{})});
     };
-    const heartbeat=setInterval(()=>{try{report();}catch{/* retry on next turn */}},15000);
+    const online=()=>{
+      try{return phase==='online'&&b.card==='role'&&current();}catch{return false;}
+    };
+    const pulse=()=>{
+      try{pulseWeixinLife(cfg,runtime(),online);lifeError=false;}
+      catch{lifeError=true;}
+    };
+    const heartbeat=setInterval(()=>{try{pulse();report();}catch{/* retry on next turn */}},15000);
     heartbeat.unref();
     try{
       db=openWeixin(admin,b);
@@ -199,6 +207,7 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
       db.function('bond_query',question=>Number(Boolean(qq)&&asksBond(question,runtime()?.identity?.botAliases??aliases)));
       // Long polling is idle. Only a real turn preempts background reading.
       const options={request,current,signal,report,settle,generate:args=>{
+        pulse();
         const reader=runtime()?.expansion?.forumReader;
         return reader?reader.duringChat(()=>generate(args)):generate(args);
       }};
@@ -217,7 +226,7 @@ export function startWeixin({ctx,cfg,request=ilink,runtime=()=>null,generate=wei
         try{
           if(phase!=='online'){
             await request(b,'msg/notifystart',{},signal,8000);
-            phase='online';report();
+            phase='online';pulse();report();
           }
           if(chatError){const error=chatError;chatError=null;throw error;}
           while(current()&&await replyNext(db,b,{...options,selection:'query'}))report();

@@ -8,6 +8,14 @@ import {legacyLifeAffectId} from './life-affect.mjs';
 const HOUR=3600000,DAY=24*HOUR;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const roll=(seed,key)=>crypto.createHmac('sha256',seed).update(key).digest().readUInt32BE()/4294967296;
+export function bindLifeAffect(diary,psyche){
+  if(typeof psyche?.data?.seed!=='string')return;
+  psyche.activityDiary=diary;
+  diary.lifeAffectFallback=event=>{
+    const id=legacyLifeAffectId(event);
+    return {effect:legacyLifeAffect(event,psyche.data.seed,id),legacySeen:(psyche.data.seenLife??[]).includes(id)};
+  };
+}
 export function legacyLifeAffect(event,seed,id=legacyLifeAffectId(event)){
  const varied=['出门散步','逛街','看动画','打游戏'].includes(event.activity);
  const strength=varied ? .14+roll(seed,id)*.2 : ['早餐','午饭','晚饭'].includes(event.activity) ? .1 : .035;

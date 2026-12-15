@@ -53,7 +53,7 @@ export class LifeDiary{
   if(!this.data.activeDays.includes(key))this.data.activeDays.push(key);this.data.activeDays=this.data.activeDays.slice(-30);const retiringDays=Object.keys(this.data.days).filter(old=>!this.data.activeDays.includes(old));preserveVideoProjectSources(this,{events:retiringDays.flatMap(key=>(this.data.days[key].events??[]).map(e=>e.id)),persist:false});for(const old of retiringDays)delete this.data.days[old];this.log(key,prior?'timezone_adjusted':'day_created',{activities:events.map(e=>({id:e.id,activity:e.activity,start:e.start,end:e.end}))});this.save();return day;
   }catch(error){this.data=before;throw error;}
  }
- pulse(snapshot){const now=this.now(),day=this.ensureDay(snapshot),previous=this.data.online,gap=!previous||now-previous.at>120000;
+ pulse(snapshot,via){const now=this.now(),day=this.ensureDay(snapshot),previous=this.data.online,gap=!previous||now-previous.at>120000;
   const before=structuredClone(this.data),logs=[],completed=[];
   this.pulseLogs=logs;
   const finish=(key,event,includeGoal)=>{
@@ -80,7 +80,7 @@ export class LifeDiary{
    for(const e of day.events){if(e.status==='planned'&&e.end<=now){e.status='missed';this.log(day.key,'missed',{activity:e.activity,event:e.id});}
     else if(e.start<=now&&now<e.end&&['planned','interrupted'].includes(e.status)){if(e.status==='interrupted')e.affectInterrupted=true;e.status='active';this.log(day.key,'started',{event:e.id,activity:e.activity,title:e.title});}
     else if(e.status==='active'&&e.end<=now)finish(day.key,e,true);}
-   this.data.online={at:now,since:gap?now:previous.since};this.save();
+   this.data.online={at:now,since:gap?now:previous.since,...(via==='weixin'?{via}:{})};this.save();
   }catch(error){this.data=before;throw error;}finally{this.pulseLogs=null;}
   try{for(const row of logs)this.appendLog(row);}catch{this.pulseLogError=true;}
   for(const event of completed)this.onCompleted?.(event);

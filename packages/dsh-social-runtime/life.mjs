@@ -83,7 +83,7 @@ export class LifeState {
     const slot=events.find(e=>e.start<=now&&now<e.end&&!isMealActivity(e.activity));
     const {wake,bed}=this.profile.sleep,scheduledSleep=wake<bed?minute<wake||minute>=bed:minute>=bed&&minute<wake;
     const sleeping=this.diary?!this.diary.data.online||now-this.diary.data.online.at>120000:scheduledSleep;
-    const activity=sleeping?'睡觉':meal?'吃'+meal.activity:slot?.activity??'在休息，顺便看群聊';
+    const activity=sleeping?'睡觉':meal?'吃'+meal.activity:slot?.activity??(this.diary?.data.online?.via==='weixin'?'在休息':'在休息，顺便看群聊');
     const lastMeal=events.filter(e=>isMealActivity(e.activity)&&e.end<=now&&(!this.diary||e.status==='completed')).at(-1);
     const end=meal?.end??slot?.end;
     return{fictional:true,place:trip?.place??'家',localTime:clock,zone,activity,meal:meal&&!sleeping?{name:meal.activity,food:this.profile.food,start:meal.start,end:meal.end}:null,until:!sleeping&&end?hhmm(end,zone):null,untilAt:!sleeping?end??null:null,
