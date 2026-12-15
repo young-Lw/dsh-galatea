@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.87",
+  "version": "1.70.88",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -41,6 +41,7 @@
     "discussion-context.mjs",
     "discussion-outcomes.mjs",
     "discussion-threads.mjs",
+    "dsh-tools.mjs",
     "effective-emotion.mjs",
     "emotion-social.mjs",
     "ephemeral-social-turn.mjs",
@@ -184,13 +185,14 @@
     "node": ">=22"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "^0.2.1-rc.2",
-    "@deepseek-ai/dsh-compaction-basic": "^0.2.1-rc.2",
-    "@deepseek-ai/dsh-web-fetch-http": "^0.2.1-rc.2",
-    "@deepseek-ai/dsh-http-proxy": "^0.2.1-rc.2",
-    "@deepseek-ai/dsh-web-deepseek-api": "^0.2.1-rc.2",
-    "@deepseek-ai/dsh-agent": "^0.2.1-rc.2",
-    "@deepseek-ai/dsh-session": "^0.2.1-rc.2"
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-compaction-basic": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-web-fetch-http": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-http-proxy": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-web-deepseek-api": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-agent": "0.2.1-rc.2 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-session": "0.2.1-rc.2 || 0.3.0-rc.2"
   },
   "dsh": {
     "bundle": {

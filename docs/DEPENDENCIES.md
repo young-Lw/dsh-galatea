@@ -4,8 +4,8 @@
 
 | 用途 | 需要什么 | 获取位置与配置入口 |
 | --- | --- | --- |
-| 控制台及本地向导 | Windows、Node.js 22（含 npm）、现代浏览器。向导能在本机查知识卡，动态形象使用 WebGL。 | [Node.js 22.20.0](https://github.com/nodejs/node/releases/tag/v22.20.0) · [初始化及启动步骤](USER_GUIDE.md) |
-| 运行角色对话 | DSH 0.2.1-rc.2、对应 SDK、Web 与代理组件，以及在 DSH 授权的模型。 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [DSH 固定版本](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.2.1-rc.2) |
+| 控制台及本地向导 | Windows、Node.js 24.24.0（含 npm）、现代浏览器。向导能在本机查知识卡，动态形象使用 WebGL。 | [Node.js 24.24.0](https://github.com/nodejs/node/releases/tag/v24.24.0) · [初始化及启动步骤](USER_GUIDE.md) |
+| 运行角色对话 | DSH 0.3.0-rc.2、对应 SDK、Web 与代理组件，以及在 DSH 授权的模型。 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [DSH 固定版本](https://www.npmjs.com/package/@deepseek-ai/dsh/v/0.3.0-rc.2) |
 | QQ 私聊与群聊 | 正向 OneBot 11 WebSocket 服务；Galatea 的内置客户端依赖 `ws`。普通 QQ 的登录在所选协议端完成。 | [OneBot 11](https://11.onebot.dev/) · [NapCatQQ](https://github.com/NapNeko/NapCatQQ) · [ws](https://github.com/websockets/ws) |
 | 用订阅里的氢回私聊、查看五小时和周额度 | 已登录自己订阅账户的官方 Antigravity CLI（本版实测 1.5.25）。额度查询需要 CLI 支持 `usage --json`；关闭浏览器后继续监测需要保持 Galatea 控制台服务运行。只用 DSH 可跳过本项。 | [Google 安装与登录](https://antigravity.google/docs/cli/tutorial/) · [配置连接与额度](EXTERNAL_AGENTS.md) |
 | 浏览器陪读 | Windows PowerShell 5.1、Chrome 或 Edge、运行中的独立 DSH、已启用的 OneBot 与选页共享。扩展和本机桥均在 ZIP 中，使用者按需安装。 | [陪读扩展和本机桥配置](BROWSER_SHARE.md) |

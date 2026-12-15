@@ -598,6 +598,12 @@
       else clearPanel(true);
     } else touchPanel();
   });
+  // Keyboard users can leave the floating guide without leaving a form hidden under it.
+  document.addEventListener('focusin', event => {
+    if(panel.hidden || navigation || root.contains(event.target))return;
+    if(!event.target.closest('.view.active, #console-sidebar'))return;
+    collapseToSteps(turns.lastElementChild?.querySelector('[data-guide-card]') || null);
+  });
   document.addEventListener('guide-owner-changed', () => clearPanel(false));
   window.addEventListener('pagehide', () => clearPanel(false));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) expired(); });
