@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.86",
+  "packageVersion": "1.70.87",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "a6d1ca14f62cae54a7a5005a1729f40227605be008fbdf6275e6b97c8312c04a",
+      "sha256": "88cec3d50f6602b078df4ea2a8caa75f7671079a581ab1c995b280386f566b55",
       "bytes": 11236
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "f07564693cf07070c74b4e4d578ffb934257aa957aa1ed2584bd1932aa4f0a68",
+      "sha256": "45e266165794f66cb25047b355ae4c131f2bdffb1d625cada322c9cd17eaf967",
       "bytes": 417995
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "2f6b0acf7e1cd6f39b4c54575442c1d148d6539be6a37d28b0ef7d12e9265484",
+      "sha256": "4aae8b12ef0044dd935fa346d79d69cb7af2b968ca8df3203c46fa4d6dda0c1c",
       "bytes": 171
     },
     {
@@ -86,8 +86,8 @@
     },
     {
       "path": "console/assets/bundled-companion/badges.jpg",
-      "sha256": "93684b0c9a16890be302009a994da2087af1b9a2b9c3e6441194e29ee76bbb13",
-      "bytes": 163578
+      "sha256": "e9ab1a5270b03d3ada1393e69cd6fbc8f2375ee54cc77739776849802dc04300",
+      "bytes": 349680
     },
     {
       "path": "console/assets/bundled-companion/beacon.jpg",
@@ -476,8 +476,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "97c25aeabd1e61a72150bf72f5691ad8acf9597ada4ad85e9a0b3f3dada1fa29",
-      "bytes": 126536
+      "sha256": "10bdbe337596f0aa69fdd12eb3194e78bb14f3c3866ce5854dad7ce5027d64f7",
+      "bytes": 126531
     },
     {
       "path": "console/public/jukebox.css",
@@ -706,8 +706,8 @@
     },
     {
       "path": "docs/COMPANION_APPEARANCE.md",
-      "sha256": "24fd6a28daaa423fc95aa9ab7694334c5cc2d377fb29be10ba035f993319c236",
-      "bytes": 4897
+      "sha256": "0e1e39facdf8852ae4f05bd57857ceb89ec1ec15304085b0d22dafc2dd9b8f13",
+      "bytes": 4892
     },
     {
       "path": "docs/COMPANION_LEARNING_PLAN.md",
@@ -731,7 +731,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "f6c1ecf57b1b006aa2ee1f81ac2c591d042ecf76efda7cc67a1acd29ea88d040",
+      "sha256": "3c4171b8cfaf41019f19b3fc43ad23fe82d2087e4e46b9486093c01fcb173052",
       "bytes": 13408
     },
     {
@@ -746,7 +746,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "6bd37536911f7214bd252f780ee860fc632883c4029ef16318733d011fd4ed37",
+      "sha256": "3e021f4eec7dc15e6e6a8154b3370602bcd57960acec0821443683f4cf328b9e",
       "bytes": 38191
     },
     {
@@ -1426,7 +1426,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "21150a4192243ee6e09fa92ab062b110bfdc4668ed2f2bdd139c228869dca2a4",
+      "sha256": "10b3a4c134a2ce2c974087f9fac434f0d0234a8c1a70fde2e2e868197a03ef56",
       "bytes": 5161
     },
     {
