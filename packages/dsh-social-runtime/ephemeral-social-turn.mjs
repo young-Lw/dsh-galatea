@@ -24,7 +24,7 @@ function refused(reason) {
   return { isError: true, content: [{ type: 'text', text: reason }] };
 }
 
-async function hostTransport(ctx) {
+export async function hostTransport(ctx) {
   const { BlockAssembler, createToolResultMessage } = await import('@deepseek-ai/dsh-llm');
   return {
     toolResult: createToolResultMessage,
