@@ -1,6 +1,6 @@
 import {modelSelection} from './model-route.mjs';
 import crypto from'node:crypto';
-import{backgroundBudget}from'./background-budget.mjs';
+import{backgroundBudget,foregroundBusy,failureKind,detailSchedule,retryAfter}from'./background-budget.mjs';
 import{emotionOpportunity}from'./emotion-social.mjs';
 import{EventMotives}from'./event-motives.mjs';
 import{safePath,atomicJson}from'./store.mjs';
@@ -42,15 +42,26 @@ export class SocialExpansion{
   if(!this.generate&&(!route||!this.rt.bridge.opts.ctx?.llm))throw new Error('BACKGROUND_MODEL_NOT_READY');
   const abort=AbortSignal.any([this.abort.signal,AbortSignal.timeout(60000),...(signal?[signal]:[])]);abort.throwIfAborted();this.data.calls.push(this.now());this.save();
   try{const result=await(this.generate?this.generate(kind,system,payload,abort,images):generateJSON(this.rt.bridge.opts.ctx,route,system,payload,abort,undefined,images));abort.throwIfAborted();
-   const u=this.data.usage[kind]??={calls:0,inputTokens:0,outputTokens:0,cacheReadTokens:0};u.calls++;for(const key of['inputTokens','outputTokens','cacheReadTokens'])u[key]+=Number(result.usage?.[key])||0;delete this.data.failures[kind];this.save();return result;
-  }catch(error){if(!this.closed){this.data.failures[kind]=this.now();this.save();}throw error;}
+   const u=this.data.usage[kind]??={calls:0,inputTokens:0,outputTokens:0,cacheReadTokens:0};u.calls++;for(const key of['inputTokens','outputTokens','cacheReadTokens'])u[key]+=Number(result.usage?.[key])||0;delete this.data.failures[kind];if(this.data.failureKinds)delete this.data.failureKinds[kind];if(this.data.retryAfter)delete this.data.retryAfter[kind];this.save();return result;
+  }catch(error){if(!this.closed){this.data.failures[kind]=this.now();(this.data.failureKinds??={})[kind]=failureKind(error);(this.data.retryAfter??={})[kind]=retryAfter(error,this.now());this.save();}throw error;}
  }
  async task(kind,system,payload,apply,metadata={}){
   if(!this.canRun(kind)||this.rt.active.size)return false;
   const diagnostic=['lurking','life-short'].includes(kind)?{id:crypto.randomUUID(),field:kind==='lurking'?'lurking_summary':'interest',origin:kind==='lurking'?'lurking':'life'}:null;let received=false;
   if(diagnostic)this.rt.learning?.record('eligible',diagnostic);
   try{const result=await this.run(kind,system,payload,this.abort.signal);received=true;this.abort.signal.throwIfAborted();apply(result);}
-  catch(error){if(diagnostic&&!received)this.rt.learning?.record(error.backgroundBudget?'rejected_limit':'request_failed',diagnostic);if(!received&&['lurking','life-details','life-short','life-long'].includes(kind)&&this.rt.store?.results){const op=this.rt.store.results.begin(kind==='lurking'?payload.scope:'@life',{origin:kind==='lurking'?'lurking':'life',through:metadata.through??Math.max(0,...(payload.events??[]).map(e=>e.seq??0)),sourceAt:metadata.sourceAt??0});for(const field of(kind==='lurking'?['profile','group_interest','member_interest']: kind==='life-details'?['life_project']:kind==='life-short'?['life_short','life_project',...(payload.assessmentSources?.length?['life_assessment']:[])]:['life_long']))op.row(field,{proposed:false}).end(error.backgroundBudget?'rejected_limit':'request_failed');op.finish();}if(!this.closed){this.data.failures[kind]=this.now();this.save();}}
+  catch(error){
+   if(!this.closed){
+    const code=failureKind(error,received?'apply':'request');
+    (this.data.failureKinds??={})[kind]=code;
+    if(kind==='life-details'){
+     const day=this.diary.currentDay();
+     if(day?.key===metadata.dayKey&&day.generation===metadata.generation&&day.detailStatus!=='complete'){
+      day.detailFailure=code;this.diary.save();
+     }
+    }
+   }
+   if(diagnostic&&!received)this.rt.learning?.record(error.backgroundBudget?'rejected_limit':'request_failed',diagnostic);if(!received&&['lurking','life-details','life-short','life-long'].includes(kind)&&this.rt.store?.results){const op=this.rt.store.results.begin(kind==='lurking'?payload.scope:'@life',{origin:kind==='lurking'?'lurking':'life',through:metadata.through??Math.max(0,...(payload.events??[]).map(e=>e.seq??0)),sourceAt:metadata.sourceAt??0});for(const field of(kind==='lurking'?['profile','group_interest','member_interest']: kind==='life-details'?['life_project']:kind==='life-short'?['life_short','life_project',...(payload.assessmentSources?.length?['life_assessment']:[])]:['life_long']))op.row(field,{proposed:false}).end(error.backgroundBudget?'rejected_limit':'request_failed');op.finish();}if(!this.closed){this.data.failures[kind]=this.now();this.save();}}
   return true;
  }
  async tick(){
@@ -59,8 +70,21 @@ export class SocialExpansion{
   this.running=true;
   try{const rt=this.rt,c=rt.cfg.controls??{},snap=rt.life.snapshot(this.now());this.data.ready=true;
    if(c.expandedLifeEnabled){
-    rt.life.diary=this.diary;this.diary.pulse(snap);const p=this.diary.detailPayload();
-    if(p&&this.canRun('life-details')&&!rt.active.size){p.day.detailAttempts++;p.day.lastDetailAttempt=this.now();this.diary.save();if(await this.task('life-details',LIFE_DETAIL_PROMPT,{activities:p.activities,projects:p.projects,projectStates:p.projectStates,previousResults:this.diary.results.modelReceipt('@life'),lifecycleEnabled:p.lifecycleEnabled,short:p.short,long:p.long,interests:rt.selfMemory?.summaries(),experienceMemory:rt.continuity?.enabled('lifeExperienceEnabled')?rt.continuity.data.experiences.slice(-4):undefined},r=>this.diary.applyDetails(r,p)))return;}
+    rt.life.diary=this.diary;this.diary.pulse(snap);const p=this.diary.detailPayload({scheduled:true});
+    if(p&&this.canRun('life-details')&&!foregroundBusy(rt)){
+     p.day.detailAttempts=(p.day.detailAttempts??0)+1;
+     p.day.lastDetailAttempt=this.now();
+     // Commit the attempt before I/O. A crash consumes one slot, never the entire day.
+     p.day.detailFailure='interrupted';
+     this.diary.save();
+     this.data.detailInFlight={key:p.day.key,at:p.day.lastDetailAttempt};
+     this.save();
+     try{if(await this.task('life-details',LIFE_DETAIL_PROMPT,{activities:p.activities,projects:p.projects,projectStates:p.projectStates,previousResults:this.diary.results.modelReceipt('@life'),lifecycleEnabled:p.lifecycleEnabled,short:p.short,long:p.long,interests:rt.selfMemory?.summaries(),experienceMemory:rt.continuity?.enabled('lifeExperienceEnabled')?rt.continuity.data.experiences.slice(-4):undefined},r=>{
+       if(!this.ready()||!rt.cfg.controls?.expandedLifeEnabled)throw Error('STALE_LIFE_DETAILS');
+       this.diary.applyDetails(r,p);
+      },{dayKey:p.day.key,generation:p.generation}))return;
+     }finally{delete this.data.detailInFlight;this.save();}
+    }
    }else rt.life.diary=null;
    const settings=loadTargetSettings(rt.cfg.adminRoot),scopes=knownScopes(rt.cfg.root,rt.cfg.ownerQQ).filter(k=>allowedScope(rt.bridge.opts.config,k));
    const lifeRecap=async()=>{
@@ -105,7 +129,7 @@ export class SocialExpansion{
    if(await second()){this.data.lastKind=second===lurk?'lurking':'life-recap';return;}
    if(c.forumReadingEnabled===true)await this.forumReader.tick();
 
-  }finally{this.running=false;if(!this.closed){this.data.lastTickAt=this.now();this.save();this.rt.status({expansion:{ready:this.data.ready,usage:this.data.usage,callsToday:this.data.calls.filter(t=>dateKey(t)===dateKey(this.now())).length,failures:Object.keys(this.data.failures),lifeDetails:this.diary.currentDay(this.now())?.detailStatus??'pending',eventWriteOK:this.motives.writeOK,eventBlocked:this.motives.blocked}});}}
+  }finally{this.running=false;if(!this.closed){this.data.lastTickAt=this.now();this.save();this.rt.status({expansion:{ready:this.data.ready,usage:this.data.usage,callsToday:this.data.calls.filter(t=>dateKey(t)===dateKey(this.now())).length,failures:Object.keys(this.data.failures),lifeDetails:detailSchedule(this.diary.currentDay(),this.now()).state,eventWriteOK:this.motives.writeOK,eventBlocked:this.motives.blocked}});}}
  }
  noteInteraction(key,qq){this.schedule.interact(key,qq);}
  proactiveGate(key,{slot,origin=slot?.origin,pending,policy}={}){

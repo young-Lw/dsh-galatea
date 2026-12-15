@@ -10,6 +10,14 @@
   };
   const topics = [
     {
+      id:'life-details-recovery',page:'expansion',title:'查看生活细节补全进度',question:'生活细节为什么一直没有补全？',scope:'当天还未开始的活动',
+      aliases:['生活细节失败了怎么办','生活细节什么时候重试','日程一直在等待补全','生活细节没生成'],searchTerms:['生活细节','补全失败','生活细节重试'],
+      controls:{details:setting('expandedLifeEnabled','模型补全生活细节'),save},landing:'details',
+      explanation:'看{details}旁的原因、次数和最早重试时间。已有经历保留，聊天时先回消息。',
+      steps:['查看{details}。只查看不用保存。','若要启用，打开开关后点{save}。'],
+      note:'一天最多尝试 5 次。当天用完后仍按基础日程生活。已经开始的活动不补写。',
+    },
+    {
       id:'curiosity-strength', page:'global', title:'调整聊天中的好奇追问', question:'她总接着问我，在哪里减少追问？', scope:'所有会话的好奇心',
       aliases:['不想让她老追问我','想让她对我的话更好奇','好奇心怎么关','她会不会一边聊自己一边追问我','我在求助时她还会为了好奇追问吗'], searchTerms:['好奇心','好奇心强度','追问','接着问','发展话题'],
       controls:{strength:setting('curiosityStrength','好奇心强度'),save}, landing:'strength',
@@ -185,9 +193,9 @@
     },
     {
       id:'meme-library', page:'memes', title:'按关键词和状态查找表情', question:'我关掉一张表情的“在聊天中启用”，还要保存吗？', scope:'选中的一张表情',
-      aliases:['怎么管理一张表情包','看不到已停用的表情','刚才取消勾选的表情会立即停用吗','怎么筛选表情再返回收藏夹','怎么找停用的晚安表情看备注'], searchTerms:['单张表情','表情收藏夹','已停用的表情','表情标签','保存表情','停用表情','表情备注'],
+      aliases:['表情审核失败了怎么办','怎么重新识别表情','怎么管理一张表情包','看不到已停用的表情','刚才取消勾选的表情会立即停用吗','怎么筛选表情再返回收藏夹','怎么找停用的晚安表情看备注'], searchTerms:['单张表情','表情收藏夹','已停用的表情','表情标签','保存表情','停用表情','表情备注'],
       controls:{query:id('meme-search','关键词'),status:{...id('meme-status-filter','状态'),options:{enabled:'已启用',disabled:'已停用',all:'全部状态'}},origin:id('meme-origin-filter','来源')}, landing:'status',
-      explanation:'收藏夹默认显示已启用项。可以搜索备注、标签或文件名，用状态和来源缩小范围。',
+      explanation:'收藏夹默认显示已启用项。可以搜索备注、标签或文件名，用状态和来源缩小范围。审核异常时选“失败或过期”，打开详情看原因。识别失败可点“重新识别”，过期原图不能重试。',
       steps:['在{query}输入“晚安”等关键词，按{status}和{origin}缩小范围，点开表情查看使用备注和标签。','修改后点“保存更改”。点“返回收藏夹”会保留搜索词、筛选和列表位置。'],
       note:'停用并保存后，该图会离开默认清单。将{status}切到“已停用”可找回。“重置筛选”会清空关键词并恢复默认状态和来源。',
     },
