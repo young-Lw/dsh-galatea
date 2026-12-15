@@ -179,12 +179,25 @@ const aliasArray=value=>value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
 const formAliases=$('#identity-form'),formOwner=$('#owner-account-form');
 const aliasFields=()=>({botAliases:aliasArray($('#identity-bot-aliases').value),ownerAliases:aliasArray($('#identity-owner-aliases').value)});
 let identityReady=false,identitySaving=false;
+function aliasProblem(values){
+ if(values.length>12)return '最多填写 12 个称呼。';
+ if(values.some(v=>v.length>24))return '单个称呼最多 24 字。';
+ return values.some(v=>/[<>\p{Cc}\p{Cf}\[\]{}]/u.test(v))?'请去掉控制符或特殊括号。':'';
+}
 function identityFeedback(){
  const aliases=aliasFields();
  const changed=['botAliases','ownerAliases'].some(k=>JSON.stringify(aliases[k])!==JSON.stringify(identity[k]));
- $('#save-identity').disabled=!identityReady||!changed||identitySaving;
+ const problem=aliasProblem(aliases.botAliases),ownerProblem=aliasProblem(aliases.ownerAliases);
+ const error=problem?'角色昵称 · '+problem:ownerProblem?'你的称呼 · '+ownerProblem:'';
+ $('#alias-error').textContent=error;
+ $('#save-identity').disabled=!identityReady||!changed||identitySaving||!!error;
+ $('#reset-aliases').hidden=!identityReady||!changed;
+ $('#reset-aliases').disabled=identitySaving;
+ $('#alias-mode').textContent=changed?'预览 · 待保存':'称呼预览';
+ $('#alias-call').textContent=aliases.botAliases[0]?aliases.botAliases[0]+'，早呀！':'早呀！';
+ $('#alias-answer').textContent=aliases.ownerAliases[0]?'早，'+aliases.ownerAliases[0]+'。':'早上好。';
  $('#save-owner-account').disabled=!identityReady||identitySaving||$('#identity-owner-qq').value.trim()===identity.ownerQQ;
- if(identityReady)$('#alias-receipt').textContent='已保存 · 角色「'+(identity.botAliases[0]||'角色')+'」 / 主人「'+(identity.ownerAliases[0]||'用户')+'」'+(changed?'　当前修改待保存':'');
+ if(identityReady)$('#alias-receipt').textContent='已保存 · 角色「'+(identity.botAliases[0]||'角色')+'」 / 你「'+(identity.ownerAliases[0]||'用户')+'」';
 }
 function populateIdentity(section='all'){
  const displayName=identity.botAliases[0]||'角色';
@@ -203,6 +216,7 @@ async function saveIdentitySection(event){
  event.preventDefault();
  if(!identityReady||identitySaving)return;
  const form=event.currentTarget,aliases=form===formAliases,section=aliases?'aliases':'owner',oldOwner=identity.ownerQQ;
+ if($(aliases?'#save-identity':'#save-owner-account').disabled)return;
  const fields=aliases?aliasFields():{ownerQQ:$('#identity-owner-qq').value.trim()};
  const controls=[...form.querySelectorAll('input:not([readonly])')];
  identitySaving=true;for(const input of controls)input.disabled=true;
@@ -212,10 +226,21 @@ async function saveIdentitySection(event){
   populateIdentity(section);
   if(oldOwner!==identity.ownerQQ)document.dispatchEvent(new Event('guide-owner-changed'));
   if(!aliases)$('#owner-receipt').textContent='主人账号已保存。';
-  toast(aliases?'称呼已保存。打开首页可以看到新的称呼。':'主人账号已保存。');
+  if(!aliases)toast('主人账号已保存。');
+  else if(!form.closest('.view.active'))toast('称呼已保存。');
  }catch(error){toast(error.message);}
- finally{identitySaving=false;for(const input of controls)input.disabled=false;identityFeedback();}
+ finally{
+  identitySaving=false;
+  for(const input of controls)input.disabled=false;
+  identityFeedback();
+  if(aliases&&document.activeElement===document.body&&form.closest('.view.active'))$('#alias-receipt').focus({preventScroll:true});
+ }
 }
+$('#reset-aliases').addEventListener('click',()=>{
+ if(!identityReady||identitySaving)return;
+ populateIdentity('aliases');
+ $('#identity-bot-aliases').focus();
+});
 for(const form of [formAliases,formOwner]){
  form.addEventListener('input',identityFeedback);
  form.addEventListener('submit',saveIdentitySection);
