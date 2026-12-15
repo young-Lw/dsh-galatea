@@ -811,6 +811,17 @@ export class SocialRuntime {
     const note=()=>{this.expansion?.noteInteraction(ref.key,String(msg.user_id));this.softMessages.add(ref.key+':'+String(msg.message_id));if(this.softMessages.size>100)this.softMessages.delete(this.softMessages.values().next().value);return true;};
     const sender=String(msg.user_id);
     if(this.recallActions.continues(ref.key,sender,msg.message_id))return note();
+    // A direct question quoting our own fresh opening can arrive without an @.
+    // No general invitation to answer the rest of the group.
+    if(ref.kind==='group'){
+      const [opening,question]=this.store?.knownRecent?.(ref.key,2)??[];
+      if(opening?.groupOpening&&opening.direction==='out'&&opening.qq===this.store.botQQ&&
+          question?.direction==='in'&&question.qq===sender&&question.messageId===String(msg.message_id)&&
+          !isForwarded(question)&&question.at>=opening.at-3000&&Date.now()-opening.at<90000){
+        const phrase=directText(question).trim().match(/^(?:你(?:刚才)?说的)?[「“‘《"']?([\p{L}\p{N}]{2,16}?)[」”’》"']?\s*(?:是啥意思|是什么意思|啥意思|什么意思|是指什么|怎么理解)[呀啊呢嘛？?!！。]*$/u)?.[1];
+        if(phrase&&opening.text.includes(phrase)&&!this.isWithdrawnQQSource(ref.key,opening.messageId,opening))return note();
+      }
+    }
     const pending=this.active.get(ref.key);
     if((!pending?.qqInputWithdrawn&&pending?.source?.qq===sender)||this.jobs.get(ref.key)?.some(j=>j.source?.qq===sender)||this.waitingTurns.get(ref.key)?.job.source.qq===sender)return note();
     const state = this.direct.get(ref.key);
@@ -1142,6 +1153,8 @@ export class SocialRuntime {
     if(job.packets&&!job.timing?.urgent){due=Math.max(due,job.collection.due);for(const p of this.pendingInbound.values())if(p.key===key&&p.until>now&&(p.source.qq===job.source.qq||p.source.seq<=job.sources[0].seq))due=Math.max(due,Math.min(p.until,now+1000));}
     const wait=due-now;
     if(wait>0){const timer=setTimeout(()=>{this.replyTimers.delete(key);this.pump(key);},wait);timer.unref?.();this.replyTimers.set(key,timer);this.status({waitingReplies:this.replyTimers.size});return;}
+    try{if(this.expansion?.cross?.prepareGroupExchange?.(key,job))return;}
+    catch{this.status({lastGroupRecall:'lookup-unavailable'});}
     queue.shift();
     const incoming=job.sources??(job.source?[job.source]:[]);
     const quoteIds=new Set(incoming.map(row=>row?.replyToMessageId).filter(Boolean));
@@ -1252,7 +1265,10 @@ export class SocialRuntime {
         return stops&&!stops.some(term=>mentionsCultureTerm(candidate.term,term))?candidate:null;
       }:undefined;
       const assembled=prepareContext(this.store,key,{boundary,curiosity,linkedAccount:qqActions?linkedSpeaker(this,key):undefined,readForumFollowup:qqActions&&!forumAnswer?readForumAnswer:null,cultureUnderstanding,selectCulture,includeSelfMaterials:!ownView,selectExpression:ordinary&&(ownView||curiosityProposal||selectCulture)?options=>selectChatExpression(this,key,job,options,{ownView,proposal:curiosityProposal}):undefined,speechHabits:speechLearning?this.speechHabits:undefined,source:job.internalVideo?{...job.source,seq:this.store.recent(key,1)[0]?.seq??job.source.seq}:job.source,sources:job.packets?job.sources:undefined,query:job.text,checkpoint:activity?undefined:checkpoint,continuity:this.continuity,eventSources:eventBinding?.sources??(curiosityBinding?[curiosityBinding.source]:[]),includeEpisodes:!job.proactive&&!job.internalVideo,maxChars:(key.startsWith('group:')?4800:3600)-(curiosityBinding?220:0)-(activity?.historyChars??0)-actionHint.length,timeZone:this.life.profile.timeZone,keepHistory});
-      const contextText=assembled.value+(qqActions?weixinRecallForQQ(this,key,job.source):'')+assembled.wordingHint+(assembled.perspective?.hint??'')+(assembled.expression?.curiosityHint??'')+actionHint;
+      let groupExchange='';
+      if(qqActions)try{groupExchange=this.expansion?.cross?.groupExchangeContext?.(key,job)??'';}
+      catch{this.status({lastGroupRecall:'source-unavailable'});}
+      const contextText=assembled.value+groupExchange+(qqActions?weixinRecallForQQ(this,key,job.source):'')+assembled.wordingHint+(assembled.perspective?.hint??'')+(assembled.expression?.curiosityHint??'')+actionHint;
       const intentContext=job.proactive?prepareIntent(this,key,{boundary,visible:assembled.visible,eventBinding,curiosityBinding,slot,focus:job.socialFocus,mode:job.proactiveOrigin==='chatter'?'chatter':'scheduled'}):null;
       if(intentContext&&!intentContext.eligible){this.settleOpportunity(job.chat,slot,'no-grounded-opening');this.status({lastProactiveDecision:'no-grounded-opening'});this.pump(key);return;}
       const evidence = new Set(this.store.recent(key,48).filter(e=>e.direction==='in'&&!assembled.withdrawnMessageIds.has(String(e.messageId))).map(e=>e.id));
@@ -1837,7 +1853,7 @@ export function installBridge(bridge, cfg = settings()) {
     if (ok && !bridge.opts.config.dryRun && !current?.activity && (!song || chat.socialLastSentMessageId)) {
       const material=!song&&current?.cultureMaterial;
       const cultureTerm=cultureTermInDelivery(material,segments,chat.socialVoiceText);
-      rt.store.sent(chat.ref.key, segments.map(s => s.type === 'image' ? { type: 'image', data: {note:'已发送受控图片',...(chat.socialMemeTrace??{})} } : s.type==='record'?{type:'record',data:{note:'已发送受控语音',...(current?.voice?.sourceId?{promiseSource:current.voice.sourceId}:{}),transcript:chat.socialVoiceText?.slice(0,160)??'',...(current?.expressionDelivery?.language?{language:current.expressionDelivery.language}:{})}}:s.type==='file'&&song?{type:'file',data:{name:s.data.name,note:'已发送点歌音频文件'}}:s),{message_id:chat.socialLastSentMessageId},{replyToMessageId:song?.messageId??current?.source?.messageId,cultureTerm});
+      rt.store.sent(chat.ref.key, segments.map(s => s.type === 'image' ? { type: 'image', data: {note:'已发送受控图片',...(chat.socialMemeTrace??{})} } : s.type==='record'?{type:'record',data:{note:'已发送受控语音',...(current?.voice?.sourceId?{promiseSource:current.voice.sourceId}:{}),transcript:chat.socialVoiceText?.slice(0,160)??'',...(current?.expressionDelivery?.language?{language:current.expressionDelivery.language}:{})}}:s.type==='file'&&song?{type:'file',data:{name:s.data.name,note:'已发送点歌音频文件'}}:s),{message_id:chat.socialLastSentMessageId},{replyToMessageId:song?.messageId??current?.source?.messageId,cultureTerm,proactive:current?.proactive===true});
       if(current?.voice?.sourceId && /^-?\d+$/.test(chat.socialLastSentMessageId) && segments.some(s=>s.type==='record')){
         const completed=rt.behavior(chat.ref.key).spokenPromises??={};
         completed[current.voice.language]={source:current.voice.sourceId,requestSeq:current.voice.requestSeq,through:current.source.seq};

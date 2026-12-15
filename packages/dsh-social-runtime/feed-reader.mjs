@@ -98,10 +98,17 @@ export function parseFeed(page,source) {
   return {sourceUrl:source,format:atom?'atom':'rss',entries:[...entries.values()]};
 }
 
-export async function fetchOfficialFeed(url,signal,{proxyRoute,fetchPage=officialFetch}={}) {
+export async function fetchOfficialFeed(url,signal,{proxyRoute,fetchPage=officialFetch,biliSpace}={}) {
   // The SDK delegates DNS to the proxy on proxied routes. Subscriptions need
   // the SDK's validated and pinned direct route, including on same-origin hops.
   const route=proxyRoute??(await import('@deepseek-ai/dsh-http-proxy')).proxyRouteFor;
+  // Only this locally generated, immutable HTTPS endpoint can use the host's
+  // proxy. Neither a user URL nor a redirect can select a proxy destination.
+  if(biliSpace && canonicalBiliSpace(biliSpace)===biliSpace && biliUploadRequest(biliSpace)===url){
+    const page=await fetchPage(url,signal,{noRedirects:true});
+    if(page?.url!==url)fail('invalid_source');
+    return page;
+  }
   if(route(new URL(url)).proxied)fail('proxy_route');
   return fetchPage(url,signal);
 }
@@ -153,7 +160,7 @@ export class FeedReader {
     try{
       const bounded=AbortSignal.any([controller.signal,AbortSignal.timeout(15000),...(signal?[signal]:[])]);
       const space=canonicalBiliSpace(url);
-      const page=await this.fetchPage(space?biliUploadRequest(space):url,bounded);
+      const page=space?await this.fetchPage(biliUploadRequest(space),bounded,{biliSpace:space}):await this.fetchPage(url,bounded);
       current(signal,isCurrent);
       if(condition && (!canonicalFeedUrl(page?.url)||new URL(page.url).origin!==new URL(url).origin))fail('invalid_source');
       const result=condition?{sourceUrl:url,format:'page',condition,observation:observePage(page,condition)}:
