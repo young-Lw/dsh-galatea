@@ -16,7 +16,7 @@ import {SocialWeb} from './web.mjs';
 import {LifeDiary} from './life-diary.mjs';
 import {loadControls} from './controls.mjs';
 import {SelfMemory} from './self-memory.mjs';
-import {readEmotion,emotionHint} from './effective-emotion.mjs';
+import {publicRoleState} from './effective-emotion.mjs';
 import {settleSocial,settlementOn} from './emotion-social.mjs';
 import {bondBehavior,asksBond,bondReply} from './bond.mjs';
 import {unavailableQQSources} from './user-collections.mjs';
@@ -245,9 +245,10 @@ export function weixinRecallForQQ(rt,key,source){
 }
 
 export async function roleState(rt,b,question,signal){
-  const qq=linkedQQ(b),e=readEmotion(rt,scope(b));
-  const mood=emotionHint(e)||rt.psyche.compact(rt.life,{force:true,includeInterests:false});
-  const state={生活:rt.life.compact(),心情:mood,兴趣:rt.psyche.interests(),表达与偏好:rt.selfMemory.compact(null,null,{query:question,includeOpinion:false})};
+  const qq=linkedQQ(b),now=Date.now(),e=publicRoleState(rt,'both',now);
+  const {localTime,activity,until}=rt.life.snapshot(now);
+  const state={生活:'当地'+localTime+'，'+activity+(until?'至'+until:''),心情:e.心情.感受,兴趣:e.兴趣.map(x=>x.主题),
+    表达与偏好:rt.selfMemory.compact(null,null,{styleOnly:true})};
   if(!qq)return {state};
   const total=rt.store.global.relationship(qq).total;
   state.关系=bondBehavior(total,{owner:qq===rt.identity.ownerQQ});

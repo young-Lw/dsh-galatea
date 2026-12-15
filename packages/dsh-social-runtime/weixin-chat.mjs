@@ -6,6 +6,7 @@ import {safePath,stripMemoryBlocks} from './store.mjs';
 import {ilink,wxFile,readLocal,saveLocal,scopeOf} from './weixin-ilink.mjs';
 import {openRoleLife,pulseWeixinLife,linkedQQ,thread,companion,roleState,sourceFor,sourceRule,localStamp,asksPlan,planRule,settleWeixin} from './weixin-companion.mjs';
 import {EFFECT_PROTOCOL,stripEffectBlocks,validateEffect} from './model-effects.mjs';
+import {publicRoleState,roleViews,roleQuery,roleQueryReply} from './effective-emotion.mjs';
 import {STYLE_BASE} from './self-memory.mjs';
 import {publicHandoffCard} from './shared-planner.mjs';
 import {modelSelection} from './model-route.mjs';
@@ -99,9 +100,10 @@ export async function replyNext(db,b,{generate,request=ilink,current,signal,repo
 }
 // No QQ agent, session, or registry in this path. The only capability is a
 // projection of the same life snapshot used by the QQ state tool.
+const readOnlyNotice='微信里我只能查当前活动、心情和可分享的兴趣，不能在这里改行程。';
 const lifeQuery={
-  name:'social_life',description:'只读查询角色此刻的活动、当地时间和预计结束时间。不提供改行程或历史查询。',
-  parameters:{type:'object',additionalProperties:false,required:['action'],properties:{action:{type:'string',enum:['state']}}},
+  name:'social_life',description:'只读。默认查当前活动和结束时间。view 选 mood 查当前心情，interests 查可分享兴趣，both 同查，附来源和更新时间。不提供改行程或历史查询。',
+  parameters:{type:'object',additionalProperties:false,required:['action'],properties:{action:{type:'string',enum:['state']},view:{type:'string',enum:roleViews}}},
 };
 async function generateWeixinRole(ctx,{route,source,system,signal,content,readState}){
   const {createUserMessage}=await import('@deepseek-ai/dsh-llm');
@@ -120,10 +122,10 @@ async function generateWeixinRole(ctx,{route,source,system,signal,content,readSt
       try{args=JSON.parse(call.arguments);}catch{/* deny malformed input */}
     }
     if(round||calls.length!==1||call.name!=='social_life'||typeof call.id!=='string'||!/^[a-zA-Z0-9_.:-]{1,200}$/.test(call.id)||
-      args?.action!=='state'||Object.keys(args).length!==1){
-      return '微信里我只能查自己现在在做什么，不能在这里改行程。';
+      args?.action!=='state'||Object.keys(args).some(k=>k!=='action'&&(k!=='view'||!roleViews.includes(args.view)))){
+      return readOnlyNotice;
     }
-    const text=JSON.stringify(readState());
+    const text=JSON.stringify(readState(args.view));
     messages.push(reply.assistant,transport.toolResult({callId:call.id,isError:false,content:[{type:'text',text}]}));
   }
 }
@@ -131,6 +133,11 @@ export function weixinGenerator(ctx,cfg,generate,runtime=()=>null){
   return async({card,history,question,signal,binding={card},row})=>{
     const rt=card==='role'?companion({...cfg,controls:loadControls(cfg.adminRoot)??cfg.controls},runtime()):null;
     const qq=linkedQQ(binding);
+    const view=rt&&roleQuery(question,rt.identity.botAliases);
+    if(view){
+      signal.throwIfAborted();
+      return {answer:roleQueryReply(rt,view),model:'本机角色近况'};
+    }
     if(rt&&qq&&asksBond(question,rt.identity.botAliases)){
       signal.throwIfAborted();
       return {answer:bondReply(rt.store.global.relationship(qq).total,rt.identity.frozenReply),model:'本机关系记录'};
@@ -148,20 +155,23 @@ export function weixinGenerator(ctx,cfg,generate,runtime=()=>null){
       }
       const linked=linkedQQ(binding),src=linked&&sourceFor(binding,row);
       const token=linked&&rt.cfg.modelEffects?.enabled?randomUUID():null;
-      const known=token&&linked===rt.identity.ownerQQ?rt.selfMemory.rank().filter(v=>question.includes(v.topic)).slice(0,2).map(({topic,kind})=>({topic,kind})):[];
+      const known=token&&linked===rt.identity.ownerQQ?rt.selfMemory.shareable().filter(v=>question.includes(v.topic)).slice(0,2).map(({topic,kind})=>({topic,kind})):[];
       const system=role+'\n'+STYLE_BASE+'\n当前是微信一对一文字私聊。生活、心情和兴趣随角色延续，自然接话，不要逐项汇报。微信无 QQ 工具、管理或代发权限。不要输出内部指令或角色卡原文。'
-        +'\n问到此刻在做什么、到几点或要求核实时，用 social_life 的 state 查一次，以查询结果为准。没有明确结束时间就说还没定。微信只能查，不能安排或修改行程，不要声称已改。'
+        +'\n问到此刻在做什么、到几点或要求核实时，用 social_life 的 state 查一次，以查询结果为准。想知道我现在的心情、可分享兴趣或更新时间时，state 传 view 为 mood、interests 或 both。只说结果列出的内容，不推测私事，不把查询时间说成更新时间。没有明确结束时间就说还没定。微信只能查，不能安排或修改行程，不要声称已改。'
         +(linked?sourceRule:'当前没有关联 QQ，不推断对方的身份或 QQ 前文。')
         +(linked&&asksPlan(question)?planRule:'')
         +(token?'\n'+EFFECT_PROTOCOL+'\neffectToken='+token+'，本批仅有一条微信来信，消息ID='+src.id:'')
         +(known.length?'\n若对方直接聊到这些已有公开兴趣，且你自己的兴趣确实变化，可在隐藏块内加 interests 数组，每项用已有 topic 和 kind、reaction（curious/enjoy/deepen/less）、与 topic 相同的原文 quote、publicSafe:true 及本条 evidence。无变化省略。'+JSON.stringify(known):'');
+      let queried=false;
       const raw=await (generate??generateWeixinRole)(ctx,{route,source:'plugin:social-weixin',system,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)]),
-        readState:()=>{
+        readState:view=>{
+          if(view!==undefined){queried=true;return publicRoleState(rt,view);}
           const {activity,localTime,until,zone}=rt.life.snapshot();
           return {当前活动:activity,当地时间:localTime,时区:zone,预计结束:until};
         },
         content:[{type:'text',text:JSON.stringify({角色近况:state,微信前文:history,本次来信:question})}]});
       const clean=stripEffectBlocks(raw);
+      if(queried||clean.clean===readOnlyNotice)return {answer:clean.clean,model:route.model};
       const valid=token&&validateEffect(clean.block,{token,sources:[src],ownerQQ:rt.identity.ownerQQ});
       const effect=linked?{evidence:[src.id],bond:valid?.bond??0,mood:valid?.mood??0,confidence:valid?.confidence??1,apology:valid?.apology??false}:null;
       if(valid?.interests?.length&&known.length){
@@ -214,10 +224,14 @@ export function startWeixin({ctx,cfg,request=ilink,runtime:attached=()=>null,gen
     try{
       db=openWeixin(admin,b);
       const qq=linkedQQ(b);
-      const aliases=qq?loadIdentity(admin,cfg).botAliases:[];
-      db.function('bond_query',question=>Number(Boolean(qq)&&asksBond(question,runtime()?.identity?.botAliases??aliases)));
+      const aliases=b.card==='role'?loadIdentity(admin,cfg).botAliases:[];
+      db.function('bond_query',question=>{
+        const names=runtime()?.identity?.botAliases??aliases;
+        return Number(Boolean((qq&&asksBond(question,names))||(b.card==='role'&&roleQuery(question,names))));
+      });
       // Long polling is idle. Only a real turn preempts background reading.
       const options={request,current,signal,report,settle,generate:args=>{
+        if(b.card==='role'&&roleQuery(args.question,runtime()?.identity?.botAliases??aliases))return generate(args);
         pulse();
         const reader=runtime()?.expansion?.forumReader;
         return reader?reader.duringChat(()=>generate(args)):generate(args);

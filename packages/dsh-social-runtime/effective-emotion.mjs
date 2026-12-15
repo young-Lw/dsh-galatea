@@ -36,6 +36,45 @@ export function readEmotion(rt,key,{now=Date.now()}={}){
  const lifeAffect=lifeAffectView(rt.expansion?.diary?.data??rt.life.diary?.data,now);
  return effectiveEmotion({mood,life,feelings,lifeAffect,controls:rt.cfg.controls,now});
 }
+// Same public view for both platforms. No sync(), session feelings, private
+// causes, free-form assessments, dialogue, project titles or source handles.
+export const roleViews=['mood','interests','both'];
+export function publicRoleState(rt,view,now=Date.now()){
+ if(!roleViews.includes(view))throw Error('INVALID_ROLE_VIEW');
+ const life=rt.life.snapshot(now),zone=life.zone;
+ const stamp=t=>Number.isSafeInteger(t)&&t>0&&t<=now?new Date(t).toLocaleString('sv-SE',{timeZone:zone}):null;
+ const result={查询时间:stamp(now),时区:zone};
+ if(view!=='interests'){
+  const controls=rt.cfg.controls??{},mood=rt.psyche.snapshot(rt.life,now);
+  const active=controls.expandedLifeEnabled!==false&&continuityOn(controls,'emotionUnifiedEnabled');
+  const lifeAffect=active?lifeAffectView(rt.expansion?.diary?.data??rt.life.diary?.data,now):{};
+  const state=effectiveEmotion({mood:{...mood,mealFeeling:'吃饭很满足'},life,lifeAffect,controls,now});
+  const meal=mood.mealBoost?life.meal?.start:0;
+  // The decay cursor advances on reads. Only report actual input changes.
+  const psyche=rt.psyche.data;
+  const times=[psyche.lastSocial?.at,...(psyche.moments??[]).map(x=>x.at),lifeAffect.updatedAt,meal].filter(t=>stamp(t));
+  result.心情={感受:state.feeling,来源:['角色心情',...(lifeAffect.updatedAt?['生活感受']:[]),...(meal?['用餐']:[])].join('、'),更新于:stamp(Math.max(...times))};
+ }
+ if(view!=='mood')result.兴趣=rt.selfMemory.shareable(now).map(x=>({主题:x.topic,来源:x.source,更新于:stamp(x.at)}));
+ return result;
+}
+// Only dedicated short queries bypass chat. Never match quoted or mixed instructions.
+export function roleQuery(body,aliases=[]){
+ let text=String(body??'').trim().replace(/[？?。！!]+$/u,'');
+ const name=aliases.find(v=>v&&text.startsWith(v));
+ if(name)text=text.slice(name.length).replace(/^[，,\s]+/u,'');
+ const m=/^(?:查(?:看|询)?(?:一下)?|看看)(?:你(?:的)?)?(?:当前|现在|最近)?(心情|兴趣|爱好)(?:[和与、及](心情|兴趣|爱好))?$/u.exec(text);
+ if(!m)return null;
+ return m[2]&&m.slice(1).includes('心情')?'both':m[1]==='心情'?'mood':'interests';
+}
+export function roleQueryReply(rt,view,now){
+ const {心情,兴趣,时区,查询时间}=publicRoleState(rt,view,now);
+ const when=t=>t?'，更新于 '+t:'';
+ const rows=[];
+ if(心情)rows.push('现在'+心情.感受+'（'+心情.来源+when(心情.更新于)+'）');
+ if(兴趣)rows.push(兴趣.length?'我的兴趣有'+兴趣.map(i=>i.主题+'（'+i.来源+when(i.更新于)+'）').join('、'):'暂时还没有可以分享的兴趣。');
+ return [...rows,'查询于 '+查询时间+' · '+时区].join('\n');
+}
 export function emotionHint(e,{urgent=false}={}){
  if(!e?.enabled||urgent)return '';
  const details=[e.feeling];

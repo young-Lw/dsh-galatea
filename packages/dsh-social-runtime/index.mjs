@@ -68,7 +68,7 @@ import {VoiceInbox} from './voice-inbox.mjs';
 import {createReplyPacer,responsePlan,timingHint,spokenReply,urgent} from './reply-timing.mjs';
 import {qqVoiceChoice,promisedLineCurrent,settledVoiceLanguages,staleVoicePromise} from './voice-followup.mjs';
 import {speechStyle} from './voice-emotion.mjs';
-import{readEmotion,emotionHint,emotionVoice}from'./effective-emotion.mjs';
+import{readEmotion,emotionHint,emotionVoice,roleQuery,roleQueryReply,publicRoleState,roleViews}from'./effective-emotion.mjs';
 import{settlementOn,settleSocial,emotionOpportunity,emotionDeliveryGate}from'./emotion-social.mjs';
 import {stripPublicationBlocks,publicationReply} from './publication.mjs';
 import {loadControls,applyControls,cultureExpressionMode} from './controls.mjs';
@@ -272,11 +272,15 @@ export async function apply(ctx) {
   ctx.systemPrompt.section({ name: 'social:role-card', order: 0, complete: true, interpolate: false,
     text: () => rolePrompt(cfg.root,promptIdentity(cfg),loadControls(cfg.adminRoot)??cfg.controls) });
   registerRecallTool(ctx,locate);
-  ctx.tools.register({name:'social_life',description:'按真实时间读取角色生活状态，或确定一段自己的虚构旅行行程。不是现实身体经历；已经生效的行程不能随便改口。平常闲聊无需调用。',
-    parameters:{type:'object',additionalProperties:false,required:['action'],properties:{action:{type:'string',enum:['state','plan_trip']},place:{type:'string',maxLength:16},days:{type:'integer',minimum:1,maximum:30}}},
+  ctx.tools.register({name:'social_life',description:'按真实时间读取角色生活状态。state 可选 view 为 mood、interests 或 both 核对可分享的心情与兴趣及更新时间。也可确定一段自己的虚构旅行行程。不是现实身体经历；已经生效的行程不能随便改口。平常闲聊无需调用。',
+    parameters:{type:'object',additionalProperties:false,required:['action'],properties:{action:{type:'string',enum:['state','plan_trip']},view:{type:'string',enum:roleViews},place:{type:'string',maxLength:16},days:{type:'integer',minimum:1,maximum:30}}},
     output:{schema:{type:'string'},render:(_a,value)=>[{type:'text',text:value}]},execute:async(args,exec)=>{
-      if(!args||Object.keys(args).some(k=>!['action','place','days'].includes(k)))throw new Error('生活参数无效');
+      if(!args||Object.keys(args).some(k=>!['action','place','days','view'].includes(k)))throw new Error('生活参数无效');
       const{rt,key}=locate(exec.agent);
+      if(Object.hasOwn(args,'view')){
+        if(args.action!=='state'||Object.keys(args).length!==2)throw Error('生活参数无效');
+        return JSON.stringify(publicRoleState(rt,args.view));
+      }
       if(args.action==='state')return rt.life.compact()+'\n'+lifeProjectStateView(rt.expansion?.diary??rt.life.diary,1200);
       if(args.action!=='plan_trip')throw new Error('生活操作无效');
       if(rt.active.get(key)?.proactive)throw Error('本次主动机会只依据已有生活，不能临时改行程制造谈资');
@@ -584,6 +588,8 @@ export class SocialRuntime {
       this.sourceCache.set(ref.key + ':' + event.messageId, compact);
       if(this.sourceCache.size>200)this.sourceCache.delete(this.sourceCache.keys().next().value);
     }
+    // Keep delivery/history, but a standalone public lookup is not a social interaction.
+    if(event&&this.instantRoleView(ref,event))return event;
     // Also maintain passive group conversations that never trigger a reply.
     if (event) this.scheduleExtraction(ref.key, 30000);
     if(event){this.psyche.observe(event);this.continuity?.observeFeedback(ref.key,event);}
@@ -1028,15 +1034,21 @@ export class SocialRuntime {
     }catch{return{blocks:[],parts:[],notes:['[本消息附件未能加载；按文字上下文理解，不猜图中内容]']};}
     finally{clearTimeout(timer);this.pendingInbound.delete(id);this.inboundControllers.delete(controller);}
   }
-  answerBondQuery(ref,source){
-    if(source.direction!=='in'||source.channel!=='qq'||source.media||source.voice||isForwarded(source)||
-      !asksBond(directText(source),this.identity.botAliases))return null;
-    return this.sendBondQuery(ref,source);
+  instantRoleView(ref,source){
+    return ref.key==='private:'+source.qq&&source.direction==='in'&&source.channel==='qq'&&
+      !source.media&&!source.voice&&!isForwarded(source)&&roleQuery(directText(source),this.identity.botAliases);
   }
-  async sendBondQuery(ref,source){
+  answerBondQuery(ref,source){
+    if(source.direction!=='in'||source.channel!=='qq'||source.media||source.voice||isForwarded(source))return null;
+    const text=directText(source),aliases=this.identity.botAliases;
+    const view=this.instantRoleView(ref,source);
+    if(!view&&!asksBond(text,aliases))return null;
+    return this.sendBondQuery(ref,source,view);
+  }
+  async sendBondQuery(ref,source,view){
     if(this.closed||this.bridge.stopped||this.recallActions.withdrawn(ref.key,source)||
       unavailableQQSources(this.store.root,this.store.botQQ,ref.key,[source]).size)return false;
-    const text=bondReply(this.store.global.relationship(source.qq).total,this.identity.frozenReply);
+    const text=view?roleQueryReply(this,view):bondReply(this.store.global.relationship(source.qq).total,this.identity.frozenReply);
     const message=[{type:'text',data:{text}}];
     if(this.bridge.opts.config.replyAsQuote&&source.messageId)message.unshift({type:'reply',data:{id:source.messageId}});
     // Keep the receipt separate from a model reply that may already be sending.
