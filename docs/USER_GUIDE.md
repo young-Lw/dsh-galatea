@@ -2,7 +2,7 @@
 
 在「Agent 与额度」顶部看当前 QQ 文字回复者。点对应连接的余量行查看更新时间。未上报或读数过期时，剩余量未知。切换规则以确认保存的设置为准。
 
-本手册适用于 Windows 预览版 **1.70.91**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.92**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ### 从今日总览检查连接
 
@@ -64,8 +64,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.91
-Set-Location .\Galatea-1.70.91
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.92
+Set-Location .\Galatea-1.70.92
 ```
 
 ## 2. 初始化自己的角色
@@ -296,7 +296,7 @@ CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。In
 
 ## 在私聊接回群里的话
 
-在「话题与记忆」打开「共同群话题跨会话回想」后保存。用同一个 QQ 私聊问「刚才在群里你怎么回我的？」。DSH 会先核实共同群、入群时段和撤回状态，优先找你和角色最近的直接问答。多个群都符合时，请补充话题。新收到的群聊提问如果紧接着角色主动发言、引用了她刚说的词并问意思，可以不加 @。其他私聊内容和其他群的原文不会因此送进群聊。
+在「话题与记忆」打开「共同群话题跨会话回想」后保存。用同一个 QQ 私聊问「刚才在群里你怎么回我的？」。DSH 会先核实共同群、入群时段和撤回状态。提到具体话题时，角色也可以回想群友的讨论。试试问「昨天和今天群里谁提了帆船？你两次都接话了吗？」。她会按天区分发言人，只有找到对应的发送记录才说自己回过。多个群都符合时，请补充话题。自动回想只取近七天的有限片段，繁忙群可能不完整。不转述标为保密、已撤回或仅限本群的内容。新收到的群聊提问如果紧接着角色主动发言、引用了她刚说的词并问意思，可以不加 @。其他私聊内容和其他群的原文不会因此送进群聊。
 
 ## B 站投稿更新未提醒
 
