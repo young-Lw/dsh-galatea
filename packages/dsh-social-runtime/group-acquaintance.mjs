@@ -5,8 +5,7 @@ import {unavailableQQSources} from './user-collections.mjs';
 
 // Consult only this group's own journal. A profile or another person's mention
 // cannot establish that a member spoke here, much less that the bot replied.
-function recentJournal(store,key,visit){
-  let remaining=4*1024*1024;
+export function recentJournal(store,key,visit,remaining=4*1024*1024){
   const files=fs.readdirSync(store.file(key,'history')).filter(n=>/^\d{4}-\d{2}-\d{2}\.jsonl$/.test(n)).sort().reverse().slice(0,31);
   for(const name of files){
     if(!remaining)break;
