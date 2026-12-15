@@ -69,5 +69,6 @@ export function detailSchedule(day,now){
  const state=!day?'missing':day.detailStatus==='complete'?'complete':
   attempts>=detailLimit?'exhausted':!day.events?.some(e=>canDetail(e,now))?'ended':
   retryAt>now?'cooldown':'pending';
- return {state,attempts,limit:detailLimit,retryAt:retryAt||null,reason:reason?failureText(reason):null};
+ return {state,attempts,limit:detailLimit,retryAt:state==='cooldown'?retryAt:null,
+  reason:state!=='complete'&&reason?failureText(reason):null};
 }
