@@ -117,7 +117,7 @@ export function lifeAffectAssessment(data, event, raw, {now = Date.now()} = {}) 
 
 export function lifeAffectView(data, now = Date.now()) {
   const states = [], reasons = [];
-  let valence = 0, energy = 0, last;
+  let valence = 0, energy = 0, last, updatedAt = 0;
   const state = ledger(data);
   if (!state || !Number.isFinite(now)) return {valence, energy, states, reasons};
   const rows = state.rows.filter(row => {
@@ -133,6 +133,7 @@ export function lifeAffectView(data, now = Date.now()) {
       last = {activity:row.activity, result, expectation, feelings:[...feelings], ...(next ? {next} : {})};
     }
     if (assessment?.applied) {
+      updatedAt = Math.max(updatedAt, assessment.at);
       const labels = assessment.feelings.map(value => feelingEffects[value]);
       const strength = clamp(labels.reduce((sum, label) => sum + label.valence, expectations[assessment.expectation]), -.26, .26);
       const energyChange = clamp(labels.reduce((sum, label) => sum + label.energy, 0), -.22, .18);
@@ -144,10 +145,11 @@ export function lifeAffectView(data, now = Date.now()) {
         if (!reasons.includes(reason) && reasons.length < 2) reasons.push(reason);
       }
     } else if (elapsed >= LIFE_AFFECT_REVIEW_MS) {
+      updatedAt = Math.max(updatedAt, row.end + LIFE_AFFECT_REVIEW_MS);
       valence += row.fallback * Math.pow(.5, elapsed / (3 * HOUR));
       const reason = '最近的' + row.activity + (row.fallback > 0 ? '带来一点好心情' : '有些不顺心');
       if (elapsed < 3 * HOUR && row.fallback !== 0 && !reasons.includes(reason) && reasons.length < 2) reasons.push(reason);
     }
   }
-  return {valence:clamp(valence, -.7, .7), energy:clamp(energy, -.3, .24), states, reasons, ...(last ? {last} : {})};
+  return {valence:clamp(valence, -.7, .7), energy:clamp(energy, -.3, .24), states, reasons, ...(updatedAt ? {updatedAt} : {}), ...(last ? {last} : {})};
 }

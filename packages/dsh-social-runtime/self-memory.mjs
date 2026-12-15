@@ -258,10 +258,31 @@ export class SelfMemory{
  summarize(){
   const s=interestSummaries(this.data,this.now());this.data.short={text:s.short};this.data.long={text:s.long};
  }
+ // Derive the public list from independent role evidence. Chat mentions,
+ // even by the owner, must not reveal a topic, its ranking or its timestamp.
+ shareable(now=this.now()){
+  const entries=new Map();
+  for(const row of Object.values(this.data.interests)){
+   if(row?.seed===true&&safeTopic(row.topic)&&KINDS.has(row.kind))
+    entries.set(row.topic,{topic:row.topic,kind:row.kind,source:'初始兴趣',at:null});
+  }
+  for(const e of this.data.events??[]){
+   if(!e||!safeTopic(e.topic)||!Object.hasOwn(this.data.interests,e.topic)||
+     !KINDS.has(e.kind)||this.data.interests[e.topic]?.kind!==e.kind||
+     !['life','video'].includes(e.origin)||!Number.isSafeInteger(e.at)||e.at<=0||e.at>now||
+     !/^[0-9a-f]{24}$/.test(e.sourceHash)||e.private||e.confidential||e.publicSafe===false)continue;
+   if(e.reaction==='less'){entries.delete(e.topic);continue;}
+   if(['curious','enjoy','deepen'].includes(e.reaction))
+    entries.set(e.topic,{topic:e.topic,kind:e.kind,source:e.origin==='life'?'日常活动':'视频体验',at:e.at});
+  }
+  return [...entries.values()].sort((a,b)=>Number(b.source!=='初始兴趣')-Number(a.source!=='初始兴趣')||(b.at??0)-(a.at??0)).slice(0,3);
+ }
  rank(){return rankInterests(this.data,this.now());}
  summaries(){return interestSummaries(this.data,this.now());}
- compact(boundary,onContext,{includeOpinion=true,opinionInTurn=false,query,videoState}={}){
-  const style=appliedStyle(this.data.style,boundary),ranked=this.rank();
+ compact(boundary,onContext,{includeOpinion=true,opinionInTurn=false,query,videoState,styleOnly=false}={}){
+  const style=appliedStyle(this.data.style,boundary);
+  if(styleOnly)return compileStyle(style);
+  const ranked=this.rank();
   const mentioned=topicMatcher(query);
   const general=query===undefined||/你(?:自己|本人)?(?:最近|平时|现在)?(?:有(?:什么|哪些|啥)(?:新)?(?:兴趣|爱好)|的(?:兴趣|爱好)(?:是|有))|你(?:最近|平时)?(?:最|比较)?(?:喜欢|爱玩|爱听|在看|在读|在玩|在追)(?:什么|啥)(?:呢|呀|啊|吗)?[?？。！!\s]*$/u.test(query);
   const relevant=general?ranked:ranked.filter(row=>mentioned(row.topic));
