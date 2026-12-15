@@ -103,13 +103,25 @@ function renderLifeRecaps(life) {
  $('#life-recap-projects').innerHTML = life.projects.map(renderLifeProject).join('')
   || '<p class="muted">日程积累后会逐渐形成小项目。</p>';
 }
+function detailStatusText(life){
+ const d=life.detail;
+ if(!d)return life.day?.detailStatus==='complete'?'今日细节已补全':life.day?'细节待补全，基础日程可用':'下次就绪生成日程';
+ const after=d.retryAt?new Date(d.retryAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+ const text={complete:'今日细节已补全',missing:'下次就绪生成日程',disabled:'补全已关闭，保留原有记录',ended:'今天没有待补全的后续活动',
+  running:'正在补全生活细节',offline:'等待 QQ 恢复连接后检查',budget:'后台额度已达上限，最早 '+after+' 再检查',
+  cooldown:'最早 '+after+' 重试',exhausted:'今日重试已用完，明天重新安排',pending:'等待聊天空闲后补全'};
+ if(['complete','disabled','missing'].includes(d.state))return text[d.state];
+ return [d.reason&&('上次未完成 · '+d.reason),text[d.state],d.attempts&&('今日已尝试 '+d.attempts+'/'+d.limit+' 次'),'保留基础日程'].filter(Boolean).join('。');
+}
 function renderExpansion(){
  const d=expansionData;if(!d)return;
  const routine=d.life.routine;
  $('#life-routine-summary').textContent=routine?'生活时区 '+routine.timeZone+' · 通常起床 '+routine.wake+' · 通常休息 '+routine.bed:'当前作息暂不可读取。';
  $('#life-routine-meals').innerHTML=(routine?.meals??[]).map(meal=>`<div class="usage-line"><span>${esc(meal.name)}${routine.food?' · '+esc(routine.food):''}</span><small>${esc(meal.time)} 前后 · 约 ${esc(meal.duration)} 分钟</small></div>`).join('');
  $('#expansion-ready').textContent=d.ready?'小世界在线':'等待社交通道就绪';
- $('#life-detail-status').textContent=d.life.day?.detailStatus==='complete'?'今日细节已补全':d.life.day?'细节待补全，基础日程可用':'下次就绪生成日程';
+ $('#life-detail-status').textContent=detailStatusText(d.life);
+ const warning=$('#life-recap-warning');
+ if(warning)warning.textContent=(d.life.recap??[]).map(e=>(e.kind==='life-short'?'短期':'长期')+'摘要上次未完成 · '+e.reason).join('。');
  renderLifeRecaps(d.life);
  const current=$('#target-select').value;$('#target-select').innerHTML=d.targets.map(t=>`<option value="${esc(t.scope)}">${t.scope.startsWith('group:')?'群聊':'私聊'} ${esc(t.scope.split(':')[1])}${t.owner?' · 主人':''}</option>`).join('');if(d.targets.some(t=>t.scope===current))$('#target-select').value=current;
  showExpansionTarget();

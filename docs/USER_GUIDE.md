@@ -2,7 +2,7 @@
 
 在「Agent 与额度」顶部看当前 QQ 文字回复者。点对应连接的余量行查看更新时间。未上报或读数过期时，剩余量未知。切换规则以确认保存的设置为准。
 
-本手册适用于 Windows 预览版 **1.70.88**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.89**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ### 从今日总览检查连接
 
@@ -64,8 +64,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.88
-Set-Location .\Galatea-1.70.88
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.89
+Set-Location .\Galatea-1.70.89
 ```
 
 ## 2. 初始化自己的角色
@@ -287,3 +287,9 @@ CosyVoice 3 可沿用参考音的读法，也可用固定指令调整语气。In
 1. 备好显卡环境、源码和权重，打开「声音实验室 → 语音引擎接入与参考音管理 → 本机 IndexTTS 2.5」。选这个环境的 Python、源码目录和权重目录，点击「保存 IndexTTS 位置」。[所需文件与下载地址](DEPENDENCIES.md#indextts-25)
 2. 在共用参考音列表里选已有录音，或添加自己的录音。回到「合成聊天语音」，选 IndexTTS 2.5、参考音和目标语言，输入中文、日文或英文台词，点击「生成并试听」。首次加载较慢。只试听时，QQ 继续使用原来的声音。
 3. 喜欢这条声音就点「设为默认聊天语音」。在「语音偏好」开启语音回复并保存设置，确认 QQ 连接支持语音发送。已选的本地引擎由聊天宿主按需加载，连续两条回复可复用，空闲两分钟释放。以后可以在同一个位置换回原声。
+
+## 生活细节和表情审核暂时失败怎么办
+
+「生活与心情 → 模型补全生活细节」会显示失败原因及下一次检查。基础作息继续。当天最多尝试 5 次，失败后分别至少等待 10 分钟、45 分钟、2 小时、6 小时。QQ 已连接、聊天空闲且后台额度足够时才会继续。只补当天未开始的活动，保留项目和已发生的经历。旧版未记录具体错误时会明确说明。短期和长期摘要分别显示。
+
+「表情收藏夹」中打开识别失败的图片，可查看原因并手动重试。每轮通常最多 2 次，明确的网络、超时、服务端或限流故障最多 3 次。审核未通过的图片不能自动发送。历史失败项不会因升级而批量重送。

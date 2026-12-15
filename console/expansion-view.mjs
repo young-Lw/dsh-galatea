@@ -1,3 +1,5 @@
+import {backgroundBudget,detailSchedule,failureText} from '../packages/dsh-social-runtime/background-budget.mjs';
+import {loadControls,CONTROL_DEFAULTS} from '../packages/dsh-social-runtime/controls.mjs';
 import{safePath}from'../packages/dsh-social-runtime/store.mjs';
 import{dateKey,readJSON}from'../packages/dsh-social-runtime/expansion-common.mjs';
 import{knownScopes,loadTargetSettings,targetPolicy,saveTargetSettings}from'../packages/dsh-social-runtime/expansion-settings.mjs';
@@ -89,8 +91,24 @@ export function expansionView(root,admin,ownerQQ,now=Date.now(),{lifeProfile}={}
  const cfg=loadTargetSettings(admin),life=readJSON(safePath(root,'life-diary.json'),{}),lurking=readJSON(safePath(root,'lurking-state.json'),{groups:{}}),schedule=report(safePath(root,'social-schedule.json')),background=readJSON(safePath(root,'expansion-state.json'),{}),relay=readJSON(safePath(root,'relay-state.json'),{requests:[]}),day=dateKey(now);
  const video=report(safePath(admin,'video-status.json')),runtime=report(safePath(admin,'runtime-status.json')),projects=(Array.isArray(life.projects)?life.projects:[]).map(p=>projectView(p,projectSourceState(p?.id,video,background,life,runtime,now))).filter(Boolean);
  const routine=routineView(lifeProfile),lifeDay=dayView(currentLifeDiaryDay(life,now,routine?.timeZone)),ready=Boolean(background.ready&&recent(instant(background.lastTickAt??life.online?.at),now));
+ const controls=loadControls(admin)??CONTROL_DEFAULTS;
+ const detail=detailSchedule(lifeDay,now);
+ const budget=backgroundBudget(background,controls,{now,kind:'life-details'});
+ if(controls.expandedLifeEnabled===false)detail.state='disabled';
+ else if(lifeDay&&ready&&detail.state!=='complete'&&background.detailInFlight?.key===lifeDay.key&&background.detailInFlight?.at===lifeDay.lastDetailAttempt&&now-lifeDay.lastDetailAttempt<65000){
+  detail.state='running';detail.reason=null;
+ }else if(detail.state==='cooldown'||detail.state==='pending'){
+  if(!ready)detail.state='offline';
+  else if(!budget.allowed&&budget.retryAt>=(detail.retryAt??0)){
+   detail.state=budget.reason==='backoff'?'cooldown':'budget';
+   detail.retryAt=budget.retryAt;
+  }
+ }
+ const recap=['life-short','life-long'].filter(k=>background.failures?.[k]).map(k=>({
+  kind:k,at:background.failures[k],reason:failureText(background.failureKinds?.[k]??'legacy')
+ }));
  return{ready,callsToday:(background.calls??[]).filter(t=>dateKey(t)===day).length,usage:background.usage??{},failures:Object.keys(background.failures??{}),
-  life:{day:lifeDay,routine,activeDays:life.activeDays?.length??0,projects,short:life.short?.text??'',long:life.long?.text??'',shortCovered:life.short?.covered??0,shortPending:life.short?.build?.covered??0,shortUpdatedAt:life.short?.updatedAt,longUpdatedAt:life.long?.updatedAt},
+  life:{day:lifeDay,detail,recap,routine,activeDays:life.activeDays?.length??0,projects,short:life.short?.text??'',long:life.long?.text??'',shortCovered:life.short?.covered??0,shortPending:life.short?.build?.covered??0,shortUpdatedAt:life.short?.updatedAt,longUpdatedAt:life.long?.updatedAt},
   targets:knownScopes(root,ownerQQ).map(scope=>{const g=lurking.groups[scope];return{scope,owner:scope==='private:'+ownerQQ,policy:targetPolicy(cfg,scope,ownerQQ),lurking:g?{nextAt:g.nextAt,lastAt:g.lastAt,lastRows:g.lastRows??0,coveredThrough:g.through,rows:g.rows??0,status:g.error??(g.end?'processing':'waiting'),retry:scope.startsWith('group:')?lurkingGuardView(root,admin,scope,now):null,topics:g.topics,people:g.people,lastSummary:g.lastSummary??'',windows:g.windows?.slice(-3)??[]}:null,proactive:{...proactiveView(schedule,scope,day,now),focus:currentFocus(runtime,scope,now,ready)}};}).sort((a,b)=>Number(b.owner)-Number(a.owner)||a.scope.localeCompare(b.scope)),
   relays:relay.requests.slice(-10).reverse().map(({at,from,target,status})=>({at,from,target,status}))};
 }

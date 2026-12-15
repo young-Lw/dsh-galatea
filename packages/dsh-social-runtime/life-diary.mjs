@@ -1,3 +1,4 @@
+import {detailSchedule,canDetail} from './background-budget.mjs';
 import{prepareLifeProjectOutcomes,settleLifeProjectOutcomes,lifeProjectOutcome}from'./life-project-outcomes.mjs';
 import{captureLifeSummaryState,assertLifeSummaryState,isLifeLongEvent}from'./life-summary-state.mjs';
 import{captureVideoLifecycle,preserveVideoProjectSources}from'./video-project-lifecycle.mjs';
@@ -48,7 +49,7 @@ export class LifeDiary{
   const prior=day,preserved=prior?.events.filter(e=>e.start<=now)??[];
   if(prior)for(const e of prior.events.filter(e=>e.start>now)){e.status='cancelled';this.log(key,'cancelled',{event:e.id,activity:e.activity,reason:'timezone-change'});}
   const planned=prior?events.filter(e=>e.start>now&&preserved.every(p=>e.start>=p.end||e.end<=p.start)):events;
-  day={key,date,zone,homeZone:this.homeZone,place:snapshot.place,createdAt:prior?.createdAt??now,generation,events:[...preserved,...planned].sort((a,b)=>a.start-b.start),detailStatus:'pending',detailAttempts:0};this.data.days[key]=day;
+  day={key,date,zone,homeZone:this.homeZone,place:snapshot.place,createdAt:prior?.createdAt??now,generation,events:[...preserved,...planned].sort((a,b)=>a.start-b.start),detailStatus:'pending',detailAttempts:prior?.detailAttempts??0,...(prior?.lastDetailAttempt?{lastDetailAttempt:prior.lastDetailAttempt}:{}),...(prior?.detailFailure?{detailFailure:prior.detailFailure}:{})};this.data.days[key]=day;
   if(!this.data.activeDays.includes(key))this.data.activeDays.push(key);this.data.activeDays=this.data.activeDays.slice(-30);const retiringDays=Object.keys(this.data.days).filter(old=>!this.data.activeDays.includes(old));preserveVideoProjectSources(this,{events:retiringDays.flatMap(key=>(this.data.days[key].events??[]).map(e=>e.id)),persist:false});for(const old of retiringDays)delete this.data.days[old];this.log(key,prior?'timezone_adjusted':'day_created',{activities:events.map(e=>({id:e.id,activity:e.activity,start:e.start,end:e.end}))});this.save();return day;
   }catch(error){this.data=before;throw error;}
  }
@@ -86,22 +87,30 @@ export class LifeDiary{
   return day;
  }
  offline(){if(!this.data.online)return;const day=this.currentDay();if(day){for(const e of day.events)if(e.status==='active'){e.status='interrupted';e.affectInterrupted=true;this.log(day.key,'interrupted',{event:e.id,activity:e.activity,title:e.title});}this.log(day.key,'offline');}this.data.online=null;this.save();}
- detailPayload(){const d=this.currentDay();if(!d||d.detailStatus==='complete'||d.detailAttempts>=2||(d.lastDetailAttempt&&this.now()-d.lastDetailAttempt<600000))return null;
+ detailPayload({scheduled=false}={}){
+  const d=this.currentDay(),now=this.now();
+  if(d?.detailAttempts)scheduled=true;
+  if(!d||d.detailStatus==='complete'||scheduled&&detailSchedule(d,now).state!=='pending')return null;
   const last=lifeAffectOn(this.controls())?lifeAffectView(this.data,this.now()).last:null;
   const detailHint=last?.next?'上一次角色活动后想到的下一步（供参考） '+last.next:'';
   const detailShort=[this.data.short.text.slice(0,700-(detailHint.length?detailHint.length+1:0)),detailHint].filter(Boolean).join('\n');
-  const p={day:d,activities:d.events.filter(e=>/^a\d+$/.test(e.category)&&e.status!=='cancelled'&&!e.type).map(({id,activity,start,end,continuation})=>({id,activity,start,end,...(projectOn(this)&&continuation?{continuation}:{})})),projects:projectOn(this)?this.data.projects.slice(-6).map(projectBrief):[],continuity:projectOn(this),lifecycleEnabled:lifecycleOn(this),lifecycleVersion:lifecycleVersion(this),generation:d.generation,short:detailShort,long:this.data.long.text.slice(0,500)};const video=captureVideoLifecycle(this,p.projects,p.activities,'details');p.projects=video.projects;p.videoLifecycle=video.snapshot;p.summaryState=captureLifeSummaryState(this);p.projectStates=p.summaryState.projectStates;return p;}
+  const p={day:d,scheduled,activities:d.events.filter(e=>scheduled?canDetail(e,now):/^a\d+$/.test(e.category)&&e.status!=='cancelled'&&!e.type).map(({id,activity,start,end,continuation})=>({id,activity,start,end,...(projectOn(this)&&continuation?{continuation}:{})})),projects:projectOn(this)?this.data.projects.slice(-6).map(projectBrief):[],continuity:projectOn(this),lifecycleEnabled:lifecycleOn(this),lifecycleVersion:lifecycleVersion(this),generation:d.generation,short:detailShort,long:this.data.long.text.slice(0,500)};const video=captureVideoLifecycle(this,p.projects,p.activities,'details');p.projects=video.projects;p.videoLifecycle=video.snapshot;p.summaryState=captureLifeSummaryState(this);p.projectStates=p.summaryState.projectStates;return p;}
  applyDetails(result,payload){
   const op=this.results.begin('@life',{origin:'life'});let meta,before,writing=false;
   try{let v;try{v=parseJSON(result);}catch(error){op.row('life_project').end('rejected_format');throw error;}
    meta=prepareLifeProjectOutcomes(this,v,payload,{operation:op,mode:'details'});const day=payload.day;
+   if(payload.scheduled&&(this.currentDay()!==day||payload.activities.some(a=>{
+    const slot=day.events.find(e=>e.id===a.id);
+    return !slot||!canDetail(slot,this.now())||slot.start!==a.start||slot.end!==a.end||
+      slot.continuation?.id!==a.continuation?.id&&payload.continuity;
+   })))throw Error('STALE_LIFE_DETAILS');
    if(this.data.days[day.key]!==day||day.generation!==payload.generation)throw Error('STALE_LIFE_DETAILS');
    const ids=new Set(payload.activities.map(e=>e.id));if(!Array.isArray(v.activities)||v.activities.length!==ids.size||v.activities.some(e=>!ids.delete(e.id)||!validLifeDetail(e,payload.activities.find(p=>p.id===e.id)?.activity)))throw Error('INVALID_LIFE_DETAILS');
    for(const value of v.activities){const e=day.events.find(e=>e.id===value.id);if(projectOn(this)&&payload.continuity&&e.continuation&&clean(value.title,45)!==e.continuation.title)throw Error('LIFE_PROJECT_TITLE_CHANGED');}
    assertLifecycleCurrent(this,payload);assertLifeSummaryState(this,payload.summaryState);before=structuredClone(this.data);const detailLogs=[];
    applyLifecycleDetails(this,v,payload);
    for(const value of v.activities){const e=day.events.find(e=>e.id===value.id);Object.assign(e,{type:clean(value.type,45),title:clean(value.title,45),goal:clean(value.goal,45)});if(!payload.continuity||!projectOn(this))delete e.continuation;if(payload.continuity)attachProject(this,e,value);detailLogs.push({id:'l'+(++this.data.sequence),seq:this.data.sequence,at:this.now(),day:day.key,type:'details',event:e.id,activity:e.activity,activityType:e.type,title:e.title,goal:e.goal});}
-   day.detailStatus='complete';writing=true;this.save();writing=false;before=null;
+   day.detailStatus='complete';delete day.detailFailure;writing=true;this.save();writing=false;before=null;
    settleLifeProjectOutcomes(meta,'saved',{data:readLifeAuthority(this.file)});
    // Readable logs follow the authority write. Their failure cannot undo it.
    try{const dir=safePath(this.root,'life-journal');fs.mkdirSync(dir,{recursive:true});for(const log of detailLogs)fs.appendFileSync(safePath(dir,day.key+'.jsonl'),JSON.stringify(log)+'\n');}catch{this.detailLogError=true;}
