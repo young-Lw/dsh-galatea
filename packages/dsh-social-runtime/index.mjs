@@ -749,7 +749,7 @@ export class SocialRuntime {
   async close() {
     for(const[key,pending]of this.active){finishExpression(this,key,pending);this.selfMemory?.finishLearning(pending?.selfLearning);}
     this.closed = true;this.video?.close();clearInterval(this.videoTimer);clearInterval(this.handoffTimer);
-    clearInterval(this.expansionTimer);clearTimeout(this.expansionStart);this.memeLibrary?.close();this.expansion?.close();
+    this.memeLibrary?.close();this.expansion?.close();
     for(const held of this.waitingTurns.values())clearTimeout(held.timer);this.waitingTurns.clear();
     for(const controller of this.inboundControllers)controller.abort();this.pendingInbound.clear();this.sourceCache.clear();
     const voiceShutdown=this.voice?.worker?.close();this.voiceInbox.close();this.inboundContent.close();for(const turn of this.active.values())turn.controller?.abort();
@@ -1741,7 +1741,7 @@ export function installBridge(bridge, cfg = settings()) {
   reloadControls();rt.controlTimer=setInterval(()=>{reloadControls();void readModelCatalog();pollVoiceService();},3000);rt.controlTimer.unref?.();
   if (bridge.opts.config.enabled && !bridge.opts.config.dryRun && chatVoiceEnabled(rt)) rt.voice.prewarm();
   rt.identityTimer=setInterval(()=>rt.refreshIdentity(),3000);rt.identityTimer.unref?.();
-  if(rt.expansion){rt.expansionTimer=setInterval(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},30000);rt.expansionTimer.unref?.();rt.expansionStart=setTimeout(()=>{void rt.expansion.tick().catch(()=>rt.status({expansionError:'BACKGROUND_TASK_FAILED'}));},1200);rt.expansionStart.unref?.();}
+  rt.expansion?.startClock();
   if(rt.video){rt.videoTimer=setInterval(()=>void rt.video.tick().catch(()=>rt.status({videoError:'VIDEO_TICK_FAILED'})),5000);rt.videoTimer.unref?.();}
   rt.status({features:{curatedMemes:rt.memes.curated().length,imageCollection:bridge.opts.config.imageCache==='all',proactiveEnabled:Boolean(bridge.opts.config.proactiveEnabled),affection:'source-bound-program-ledger'},media:rt.memes.counts});
   rt.status({ backgroundModelReady: Boolean(bridge.opts.ctx?.llm && modelSelection(bridge.opts,cfg,true)) });

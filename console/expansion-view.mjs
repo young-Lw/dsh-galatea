@@ -90,7 +90,7 @@ function dayView(day){
 export function expansionView(root,admin,ownerQQ,now=Date.now(),{lifeProfile}={}){
  const cfg=loadTargetSettings(admin),life=readJSON(safePath(root,'life-diary.json'),{}),lurking=readJSON(safePath(root,'lurking-state.json'),{groups:{}}),schedule=report(safePath(root,'social-schedule.json')),background=readJSON(safePath(root,'expansion-state.json'),{}),relay=readJSON(safePath(root,'relay-state.json'),{requests:[]}),day=dateKey(now);
  const video=report(safePath(admin,'video-status.json')),runtime=report(safePath(admin,'runtime-status.json')),projects=(Array.isArray(life.projects)?life.projects:[]).map(p=>projectView(p,projectSourceState(p?.id,video,background,life,runtime,now))).filter(Boolean);
- const routine=routineView(lifeProfile),lifeDay=dayView(currentLifeDiaryDay(life,now,routine?.timeZone)),ready=Boolean(background.ready&&recent(instant(background.lastTickAt??life.online?.at),now));
+ const routine=routineView(lifeProfile),lifeDay=dayView(currentLifeDiaryDay(life,now,routine?.timeZone)),ready=Boolean((background.lifeReady??background.ready)&&recent(instant(background.lastTickAt??life.online?.at),now));
  const controls=loadControls(admin)??CONTROL_DEFAULTS;
  const detail=detailSchedule(lifeDay,now);
  const budget=backgroundBudget(background,controls,{now,kind:'life-details'});

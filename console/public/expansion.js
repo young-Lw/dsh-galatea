@@ -108,7 +108,7 @@ function detailStatusText(life){
  if(!d)return life.day?.detailStatus==='complete'?'今日细节已补全':life.day?'细节待补全，基础日程可用':'下次就绪生成日程';
  const after=d.retryAt?new Date(d.retryAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
  const text={complete:'今日细节已补全',missing:'下次就绪生成日程',disabled:'补全已关闭，保留原有记录',ended:'今天没有待补全的后续活动',
-  running:'正在补全生活细节',offline:'等待 QQ 恢复连接后检查',budget:'后台额度已达上限，最早 '+after+' 再检查',
+  running:'正在补全生活细节',offline:'等待 QQ 或使用当前角色的微信上线后检查',budget:'后台额度已达上限，最早 '+after+' 再检查',
   cooldown:'最早 '+after+' 重试',exhausted:'今日重试已用完，明天重新安排',pending:'等待聊天空闲后补全'};
  if(['complete','disabled','missing'].includes(d.state))return text[d.state];
  return [d.reason&&('上次未完成 · '+d.reason),text[d.state],d.attempts&&('今日已尝试 '+d.attempts+'/'+d.limit+' 次'),'保留基础日程'].filter(Boolean).join('。');
