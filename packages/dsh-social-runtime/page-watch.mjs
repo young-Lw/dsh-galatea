@@ -74,6 +74,6 @@ export function watchErrorReason(code){
     condition_unknown:'没有读到能确认条件的公开正文，可能需要登录、脚本或更明确的状态文字。',
     condition_conflict:'页面同时出现互相矛盾的状态，暂时无法确认是否开放。',
     unreadable:'来源没有返回预期的可读内容。',too_large:'页面超过单次读取上限。',
-    invalid_source:'网址或跳转未通过公开来源校验。',proxy_route:'此来源当前没有可核验的直连路径。',
+    invalid_source:'网址或跳转未通过公开来源校验。',proxy_route:'上次检查被代理路径拦下，未能判断有无更新。',
     permission:'当前无法确认原会话的权限。',platform_restricted:'平台暂未允许读取该来源。'})[code]??(code?'这次检查未完成。':null);
 }

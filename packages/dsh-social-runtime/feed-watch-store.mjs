@@ -327,6 +327,21 @@ export class FeedWatchStore {
       UNION ALL SELECT e.at FROM fw_entries e JOIN fw_tasks t ON t.id=e.taskId WHERE e.queued=1 AND e.batch IS NULL AND t.status='active' AND t.mode='changes'
     )`).get(LEASE,UNKNOWN_AFTER,LEASE).wake);
   }
+  // Give old, blocked public upload checks one chance on the corrected route.
+  // Preserve the baseline, owner, schedule and revision. The normal worker still
+  // owns policy checks, leases, deduplication and delivery to the original chat.
+  recoverBlockedUploads(account) {
+    const now=this.now();
+    const eligible=db=>db.prepare(`SELECT id,url FROM fw_tasks WHERE status='active'
+      AND lastError='proxy_route' AND checkToken IS NULL AND dormant=0
+      AND nextCheckAt>? AND (endAt IS NULL OR endAt>?)`).all(now,now)
+      .filter(row=>canonicalBiliSpace(row.url)===row.url);
+    if(!this.read(account,db=>eligible(db).length,0))return;
+    this.write(account,db=>{
+      const due=db.prepare('UPDATE fw_tasks SET nextCheckAt=? WHERE id=?');
+      for(const row of eligible(db))due.run(now,row.id);
+    });
+  }
   claimCheck(account) {
     const now=this.now();
     if((this.nextWakeAt(account)??Infinity)>now)return null;
@@ -416,11 +431,17 @@ export class FeedWatchStore {
         const code=known.includes(error)||condition && (/^http_[45]\d\d$/u.test(error)||['condition_unknown','condition_conflict'].includes(error))?error:'check_failed';
         const failures=Math.min(10,row.failures+1);
         const wait=Math.max(row.intervalMinutes*MIN,Math.min(DAY,row.intervalMinutes*MIN*(2**(failures-1))));
+        const planned=nextCheck(row,now,wait);
+        // A missed daily check shouldn't cost another whole day. No catch-up on
+        // one-off schedules, access problems or a site refusing the request.
+        const retry=space && row.checkSchedule && planned!=null && failures<=2 &&
+          ['network','http','stale_cache','unavailable'].includes(code);
+        const next=retry?Math.min(planned,now+(failures===1?15:60)*MIN):planned;
         const revoked=['permission','access_revoked'].includes(code);
         if(code==='fact_conflict' && fact?.record)db.prepare('UPDATE fw_tasks SET factRecord=? WHERE id=?').run(JSON.stringify(fact.record),row.id);
         if(revoked)stopQueue(db,row.id,now,'permission');
         db.prepare(`UPDATE fw_tasks SET checkToken=NULL,claimedAt=NULL,checks=checks+1,lastCheckAt=?,lastResult='failed',lastError=?,
-          nextCheckAt=?,failures=?,baseline=CASE WHEN ?=1 THEN 0 ELSE baseline END WHERE id=?`).run(now,code,nextCheck(row,now,wait),failures,revoked?1:0,row.id);
+          nextCheckAt=?,failures=?,baseline=CASE WHEN ?=1 THEN 0 ELSE baseline END WHERE id=?`).run(now,code,next,failures,revoked?1:0,row.id);
         finishLastCheck(db,row.id);
         return true;
       }

@@ -152,7 +152,7 @@
     revised:'发现条目修订',mixed:'发现新增和修订',failed:'检查失败',review:'旧版本重新出现，待核对'};
   const checkReasons={
     budget:'本时段公开网页读取额度已用完。', network:'连接订阅源失败或超时。', http:'订阅源返回了失败状态。',
-    proxy_route:'此网址当前经过代理，无法核对目标地址。持续关注需要可核验的直连路径。',
+    proxy_route:'上次检查被代理路径拦下。B 站公开投稿可按 UID 重新核对，普通来源需可核验的直连路径。',
     invalid_source:'网址或跳转目标未通过公开来源校验。', permission:'未能确认原会话的访问权限。',
     access_revoked:'本次授权已失效，已停止读取。', unreadable:'来源未返回可核对的条目清单。',
     platform_restricted:'B 站暂未允许读取公开投稿列表。可以打开 UP 主空间查看；本次未能判断有无更新。',

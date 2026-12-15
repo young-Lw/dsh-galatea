@@ -192,11 +192,12 @@ export class SocialStore {
     item.tail.push(compact); item.tail = item.tail.slice(-200);
     atomicJson(this.file(key, 'recent.json'), item.tail);
   }
-  sent(key, segments, result, {replyToMessageId,cultureTerm}={}) {
+  sent(key, segments, result, {replyToMessageId,cultureTerm,proactive}={}) {
     const item = this.ensure(key);
     replyToMessageId??=segments.find(s=>s.type==='reply')?.data?.id;
     this.append(key, { id: 'm' + crypto.randomBytes(8).toString('hex'), seq: ++item.count,
       direction: 'out', channel: 'qq', at: Date.now(), qq: this.botQQ, messageId: String(result?.message_id ?? ''),
+      ...(proactive&&result?.message_id&&key.startsWith('group:')?{groupOpening:true}:{}),
       ...(cultureTerm&&result?.message_id?{cultureTerm}:{}),
       text: segments.map(s => s.type === 'reply'?'':s.type === 'text' ? s.data?.text ?? '' : s.type==='record'&&s.data?.transcript?'语音：'+s.data.transcript:`[${s.type}]`).join(''), segments,...(replyToMessageId?{replyToMessageId:String(replyToMessageId)}:{}) });
   }

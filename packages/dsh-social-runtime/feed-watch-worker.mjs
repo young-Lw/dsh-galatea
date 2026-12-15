@@ -34,6 +34,10 @@ export class FeedWatchWorker {
   async drain() {
     const {rt}=this, store=rt.feedWatches, account=String(rt.cfg.botQQ ?? '');
     if (this.stopped || !canUseConnection(rt) || !/^[1-9]\d{4,14}$/.test(account)) return;
+    if (!this.recovered && delegatedTasksEnabled(rt)) {
+      store.recoverBlockedUploads?.(account);
+      this.recovered=true;
+    }
     if ((store.nextWakeAt(account) ?? Infinity)>this.now()) return;
     if (!delegatedTasksEnabled(rt)) {store.suspend(account);return;}
     // Other due sources wait for the next pass after four checks.

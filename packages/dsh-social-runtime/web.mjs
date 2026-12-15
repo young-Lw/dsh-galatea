@@ -49,11 +49,11 @@ export async function officialSearch(ctx,agent,query,signal,provider) {
     resolveApiKey:async()=> (await ctx.get('credentials')?.resolve('DEEPSEEK_API_KEY'))?.value }));
   return search.search({query,maxResults:5},signal);
 }
-export async function officialFetch(url,signal) {
+export async function officialFetch(url,signal,{noRedirects=false}={}) {
   const {HttpFetchProvider}=await import('@deepseek-ai/dsh-web-fetch-http');
   // Its transport validates ALL DNS addresses, pins connections and enforces
   // same-origin redirects. No cookies, auth headers or host-file access.
-  const provider=new HttpFetchProvider({maxResponseBytes:WEB_RESPONSE_BYTES,maxBodyChars:WEB_RESPONSE_BYTES,timeoutMs:15000,maxRedirects:2,userAgent:'dsh-social-runtime/1.3 (public-information-reader)'});
+  const provider=new HttpFetchProvider({maxResponseBytes:WEB_RESPONSE_BYTES,maxBodyChars:WEB_RESPONSE_BYTES,timeoutMs:15000,maxRedirects:noRedirects?0:2,userAgent:'dsh-social-runtime/1.3 (public-information-reader)'});
   return provider.fetch({url},signal);
 }
 export class SocialWeb {
