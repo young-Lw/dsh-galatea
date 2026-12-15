@@ -26,21 +26,26 @@ export function openWeixin(admin,b){
     "CREATE TABLE IF NOT EXISTS turns(id TEXT UNIQUE, card TEXT, received INTEGER, question TEXT, context TEXT, state TEXT, answer TEXT, receipt TEXT, updated INTEGER, model TEXT);"+
     "CREATE INDEX IF NOT EXISTS queue ON turns(state);");
   if(!db.prepare("PRAGMA table_info(turns)").all().some(c=>c.name==='effect'))db.exec("ALTER TABLE turns ADD COLUMN effect TEXT");
+  if(!db.prepare("PRAGMA table_info(turns)").all().some(c=>c.name==='binding'))db.exec("ALTER TABLE turns ADD COLUMN binding TEXT");
+  // Older installs had only a wall-clock cutoff. Stamp recoverable work once.
+  db.prepare("UPDATE turns SET binding=? WHERE binding IS NULL AND card=? AND received>? AND (state='queued' OR (state='accepted' AND effect IS NOT NULL))")
+    .run(b.revision,thread(b),b.since??0);
   // A crash after an outbound attempt cannot establish which side received the packet.
-  db.exec("UPDATE turns SET state='unknown',context=NULL WHERE state='sending'");
-  db.prepare("UPDATE turns SET state='cancelled',context=NULL WHERE state='queued' AND (card<>? OR received<?)").run(thread(b),b.since??0);
+  db.exec("UPDATE turns SET state='unknown',context=NULL,effect=NULL WHERE state='sending'");
+  db.prepare("UPDATE turns SET state='cancelled',context=NULL,effect=NULL WHERE state='queued' AND (card<>? OR binding IS NOT ?)").run(thread(b),b.revision);
+  db.prepare("UPDATE turns SET effect=NULL WHERE effect IS NOT NULL AND (state<>'accepted' OR card<>? OR binding IS NOT ?)").run(thread(b),b.revision);
   return db;
 }
 export function ingest(db,b,batch){
   db.exec('BEGIN IMMEDIATE');
   try{
-    const insert=db.prepare("INSERT OR IGNORE INTO turns(id,card,received,question,context,state) VALUES(?,?,?,?,?,'queued')");
+    const insert=db.prepare("INSERT OR IGNORE INTO turns(id,card,received,question,context,state,binding) VALUES(?,?,?,?,?,'queued',?)");
     for(const m of batch.msgs??[]){
       if(m?.message_type!==1||m.group_id||m.from_user_id!==b.user||(m.to_user_id&&m.to_user_id!==b.bot)||
         !/^-?\d{1,21}$/.test(m.message_id)||!m.context_token||typeof m.context_token!=='string'||m.item_list?.length!==1)continue;
       const part=m.item_list[0],q=part?.text_item?.text;
       if(part?.type!==1||typeof q!=='string'||!q.trim()||q.length>6000||Number(m.create_time_ms)<b.since-1000)continue;
-      insert.run(String(m.message_id),thread(b),Date.now(),q.trim(),m.context_token);
+      insert.run(String(m.message_id),thread(b),Date.now(),q.trim(),m.context_token,b.revision);
     }
     if(typeof batch.get_updates_buf==='string'&&batch.get_updates_buf){
       db.exec('DELETE FROM cursor');
@@ -54,23 +59,34 @@ export function statusOf(db,card){
   const sent=db.prepare("SELECT updated FROM turns WHERE card=? AND state='accepted' ORDER BY updated DESC LIMIT 1").get(card);
   return {received:last?.received??null,result:last?.state??null,accepted:sent?.updated??null,model:last?.model??null};
 }
-function settlePending(db,b,settle){
+// A provider may ignore cancellation. Its eventual return cannot touch the queue.
+async function cancellable(signal,invoke){
+  if(!signal)return invoke();
+  signal.throwIfAborted();
+  const cancelled=Promise.withResolvers();
+  const abort=()=>cancelled.reject(signal.reason);
+  signal.addEventListener('abort',abort,{once:true});
+  try{return await Promise.race([invoke(),cancelled.promise]);}
+  finally{signal.removeEventListener('abort',abort);}
+}
+function settlePending(db,b,settle,current){
   if(!linkedQQ(b)||!settle)return;
-  for(const row of db.prepare("SELECT rowid AS seq,id,received,question,effect FROM turns WHERE state='accepted' AND card=? AND effect IS NOT NULL ORDER BY rowid LIMIT 16").all(thread(b))){
+  for(const row of db.prepare("SELECT rowid AS seq,id,received,question,effect FROM turns WHERE state='accepted' AND card=? AND binding=? AND effect IS NOT NULL ORDER BY rowid LIMIT 16").all(thread(b),b.revision)){
+    if(!current())break;
     settle(b,row,JSON.parse(row.effect));
     db.prepare('UPDATE turns SET effect=NULL WHERE id=?').run(row.id);
   }
 }
 export async function replyNext(db,b,{generate,request=ilink,current,signal,report=()=>{},settle,selection='all'}){
   if(!current())return false;
-  if(selection!=='query')settlePending(db,b,settle);
+  if(selection!=='query')settlePending(db,b,settle,current);
   const filter=selection==='query'?' AND bond_query(question)':selection==='chat'?' AND NOT bond_query(question)':'';
-  const row=db.prepare("SELECT rowid AS seq,* FROM turns WHERE card=? AND state='queued'"+filter+" ORDER BY rowid LIMIT 1").get(thread(b));
+  const row=db.prepare("SELECT rowid AS seq,* FROM turns WHERE card=? AND binding=? AND state='queued'"+filter+" ORDER BY rowid LIMIT 1").get(thread(b),b.revision);
   if(!row||!current())return false;
   const recent=db.prepare("SELECT received,question,answer FROM turns WHERE card=? AND state='accepted' AND rowid<? ORDER BY rowid DESC LIMIT 12").all(thread(b),row.seq).reverse();
   let answer,model,effect=null;
   try{
-    const output=await generate({binding:b,row,card:b.card,history:recent.map(({received,question,answer})=>({question,answer,...(linkedQQ(b)?{平台:'微信',时间:new Date(received).toISOString()}:{})})),question:row.question,signal});
+    const output=await cancellable(signal,()=>generate({binding:b,row,card:b.card,history:recent.map(({received,question,answer})=>({question,answer,...(linkedQQ(b)?{平台:'微信',时间:new Date(received).toISOString()}:{})})),question:row.question,signal}));
     answer=stripMemoryBlocks(output.answer).clean;
     model=output.model;
     if(output.effect&&linkedQQ(b))effect=JSON.stringify(output.effect);
@@ -83,18 +99,25 @@ export async function replyNext(db,b,{generate,request=ilink,current,signal,repo
   if(!current())return false;
   if(!db.prepare("UPDATE turns SET state='sending',answer=?,model=?,effect=?,updated=? WHERE id=? AND state='queued'").run(answer,model,effect,Date.now(),row.id).changes)return false;
   report();
+  // Last guard after publishing the sending status, before handing off to iLink.
+  if(!current()||signal?.aborted){
+    db.prepare("UPDATE turns SET state='cancelled',context=NULL,answer=NULL,model=NULL,effect=NULL WHERE id=? AND state='sending'").run(row.id);
+    return false;
+  }
   let state='unknown',receipt=null,expired=false;
   try{
-    const result=await request(b,'sendmessage',{msg:{from_user_id:'',to_user_id:b.user,client_id:'galatea-'+randomUUID(),
-      message_type:2,message_state:2,context_token:row.context,item_list:[{type:1,text_item:{text:answer}}]}},signal);
+    const result=await cancellable(signal,()=>request(b,'sendmessage',{msg:{from_user_id:'',to_user_id:b.user,client_id:'galatea-'+randomUUID(),
+      message_type:2,message_state:2,context_token:row.context,item_list:[{type:1,text_item:{text:answer}}]}},signal));
     receipt=result.message_id?String(result.message_id):null;
     if(receipt||result.ret===0)state='accepted';
   }catch(e){
     expired=e.message==='ILINK_EXPIRED';
     if(expired||e.message==='ILINK_REJECTED')state='rejected';
   }
-  db.prepare('UPDATE turns SET state=?,receipt=?,context=NULL,updated=? WHERE id=?').run(state,receipt,Date.now(),row.id);
-  if(state==='accepted'&&current())settlePending(db,b,settle);
+  // A late receipt belongs to the original account only. Never revive its effect on a later pairing.
+  db.prepare("UPDATE turns SET state=?,receipt=?,context=NULL,effect=?,updated=? WHERE id=? AND state='sending' AND binding=?")
+    .run(state,receipt,state==='accepted'&&current()?effect:null,Date.now(),row.id,b.revision);
+  if(state==='accepted'&&current())settlePending(db,b,settle,current);
   if(expired)throw Error('ILINK_EXPIRED');
   return true;
 }
@@ -250,7 +273,8 @@ export function startWeixin({ctx,cfg,request=ilink,runtime:attached=()=>null,gen
       while(current()){
         try{
           if(phase!=='online'){
-            await request(b,'msg/notifystart',{},signal,8000);
+            await cancellable(signal,()=>request(b,'msg/notifystart',{},signal,8000));
+            if(!current())break;
             phase='online';pulse();report();
           }
           if(chatError){const error=chatError;chatError=null;throw error;}
@@ -258,7 +282,7 @@ export function startWeixin({ctx,cfg,request=ilink,runtime:attached=()=>null,gen
           if(!current())break;
           startChat();
           const cursor=db.prepare('SELECT value FROM cursor').get()?.value??'';
-          const batch=await request(b,'getupdates',{get_updates_buf:cursor},signal,42000);
+          const batch=await cancellable(signal,()=>request(b,'getupdates',{get_updates_buf:cursor},signal,42000));
           if(!current())break;
           ingest(db,b,batch);
           failures=0;report();
@@ -273,7 +297,12 @@ export function startWeixin({ctx,cfg,request=ilink,runtime:attached=()=>null,gen
     }finally{
       clearInterval(heartbeat);phase=phase==='expired'?phase:'closed';detachLife();
       await chatWorker;
-      db?.close();
+      try{
+        if(db&&read()?.revision!==b.revision){
+          db.prepare("UPDATE turns SET state='cancelled',context=NULL WHERE state='queued' AND binding=?").run(b.revision);
+          db.prepare("UPDATE turns SET effect=NULL WHERE effect IS NOT NULL AND binding=?").run(b.revision);
+        }
+      }finally{db?.close();}
       if(phase!=='expired')await request(b,'msg/notifystop',{},undefined,3000).catch(()=>{});
     }
   }
