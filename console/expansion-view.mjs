@@ -96,7 +96,7 @@ export function expansionView(root,admin,ownerQQ,now=Date.now(),{lifeProfile}={}
  const budget=backgroundBudget(background,controls,{now,kind:'life-details'});
  if(controls.expandedLifeEnabled===false)detail.state='disabled';
  else if(lifeDay&&ready&&detail.state!=='complete'&&background.detailInFlight?.key===lifeDay.key&&background.detailInFlight?.at===lifeDay.lastDetailAttempt&&now-lifeDay.lastDetailAttempt<65000){
-  detail.state='running';detail.reason=null;
+  detail.state='running';detail.reason=null;detail.retryAt=null;
  }else if(detail.state==='cooldown'||detail.state==='pending'){
   if(!ready)detail.state='offline';
   else if(!budget.allowed&&budget.retryAt>=(detail.retryAt??0)){

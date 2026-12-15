@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.89",
+  "packageVersion": "1.70.90",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "5d597410e93a08ef791560d7cf0a1ded27db068de6956b73be5de118976fafb2",
+      "sha256": "bd784693046583fa5dbd1099715fe7fb54b911e3e1efa6a16326737134348875",
       "bytes": 11954
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "3f4fa0eedf05dc724d6360f1407e5215f8646215e8b85eaee3c547e1509ccc17",
+      "sha256": "d58966c38255f76fa1ae893d3188e40f2c9f2e31dda20df95b707e453d0857de",
       "bytes": 482817
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "4c8566a55ab430a22b4e85f792b5ab116b2cc1ff5be94096e5e89b99ab2b1e7d",
+      "sha256": "bef4a536d61574d0e9324a8b1e1a3367c430f3db565ae6dc0c6d4cc4ac1305b0",
       "bytes": 171
     },
     {
@@ -246,8 +246,8 @@
     },
     {
       "path": "console/expansion-view.mjs",
-      "sha256": "8ccf41a7a097faa16de57f6cf01f879856752f841e90eb36838507a97e4e2457",
-      "bytes": 11009
+      "sha256": "95ac414f2bf2b84abbeb49c201faa63b7477a864bea9ac5bbba42343d882b251",
+      "bytes": 11029
     },
     {
       "path": "console/global-settings-view.mjs",
@@ -731,7 +731,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "b9aaf62f0d17913f55ebff3410890031e0b3418d963179eb5edfaeff92e7e315",
+      "sha256": "bbe4c4e7efb863622d2a2857b90305754c75232df8ed034fe0acfac295261e9f",
       "bytes": 13408
     },
     {
@@ -746,7 +746,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "6669382dc0eaa28f30184dec53da89358399df56f7fb2027cb3f218d46eecad6",
+      "sha256": "598b581939f1a95556a5ec011cd5ebbac21d5a9bbb76aa9eaf9e9efc736068bf",
       "bytes": 40418
     },
     {
@@ -936,8 +936,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/background-budget.mjs",
-      "sha256": "42c580012d7bab580b4f8a4d255efd601fdd775c2c92ee58735a3da2a7d4f5e9",
-      "bytes": 5179
+      "sha256": "74e99239f922a5c54760b11f2d7d2738f7c9afce9b17a30322af12f47dcfb672",
+      "bytes": 5220
     },
     {
       "path": "packages/dsh-social-runtime/bili-upload-reader.mjs",
@@ -1121,8 +1121,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/expansion.mjs",
-      "sha256": "3a08da963aabef5b8c48115c011e038cf9a7750dac07984b5b0b39be7ed0885d",
-      "bytes": 15575
+      "sha256": "a21ba9b8ae8aa0816bfa0b365ce7814c3934c3db8c9f5d0068abf34c4f77df55",
+      "bytes": 15696
     },
     {
       "path": "packages/dsh-social-runtime/experiences.mjs",
@@ -1431,7 +1431,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "9e0f3fcc8b75119065629d2c2cf705085ad24dd2eb30a7895521e1acf3ec1522",
+      "sha256": "3a951a822f3c83be38763477ca297e2e341431247afd06bf9ab775de46291264",
       "bytes": 5331
     },
     {

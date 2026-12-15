@@ -19,6 +19,8 @@ export class SocialExpansion{
  constructor(rt,{now=Date.now,generate}={}){
   this.rt=rt;this.now=now;this.generate=generate;this.abort=new AbortController();this.running=false;this.closed=false;
   this.file=safePath(rt.cfg.root,'expansion-state.json');this.data=readJSON(this.file,{version:1,calls:[],usage:{},failures:{},ready:false});
+  // A request cannot survive its process. Keep the persisted attempt and cooldown.
+  delete this.data.detailInFlight;
   this.motives=new EventMotives(rt,{now});this.diary=new LifeDiary(rt.cfg.root,{seed:rt.life.data.seed,profile:rt.life.profile,now,controls:()=>rt.cfg.controls??{},results:rt.store?.results,onCompleted:e=>this.motives.lifeCompleted(e),interests:()=>rt.selfMemory?.activityWeights()??rt.psyche.data.interests});this.lurking=new Lurking(rt,{now});this.schedule=new SocialSchedule(rt.cfg.root,{seed:rt.life.data.seed,now});
   if(typeof rt.psyche?.data?.seed==='string'){
    rt.psyche.activityDiary=this.diary;
