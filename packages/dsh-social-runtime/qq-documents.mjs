@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import { atomicJson, safePath } from './store.mjs';
 import { createHash } from 'node:crypto';
 import { isIPv4 } from 'node:net';
 import { allowAccess } from './onebot-chat.mjs';
@@ -168,6 +170,36 @@ function readReview(raw, original, revise) {
     return { findings, revised: revise ? review.fullText.trim() : undefined };
 }
 
+// Dedicated to the bot's delivery window. Never feed attachment contents,
+// filenames, feedback or platform file handles to the conversation store.
+function documentDelivery(root, id) {
+    const file = safePath(root, 'qq-document-delivery.json');
+    const key = createHash('sha256').update(id).digest('hex');
+    const read = () => {
+        const rows = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+        if (!Array.isArray(rows)) throw Error('DOCUMENT_RECEIPTS_INVALID');
+        return rows.filter(row => row.until > Date.now());
+    };
+    return {
+        seen: () => read().some(row => row.key === key),
+        // Single DSH writer. Commit the uncertain state synchronously before
+        // the first send. A process exit cannot turn it into a fresh request.
+        mark(part, status, first) {
+            const rows = read();
+            let row = rows.find(row => row.key === key);
+            if (first) {
+                if (row) return false;
+                row = { key, until: Date.now() + TEN_MINUTES, upload: 'none', feedback: 'none' };
+                rows.push(row);
+            }
+            if (!row) throw Error('DOCUMENT_RECEIPT_MISSING');
+            row[part] = status;
+            atomicJson(file, rows);
+            return true;
+        },
+    };
+}
+
 export class QQDocuments {
     #recent = new Map();
     #handled = new Map();
@@ -213,17 +245,27 @@ export class QQDocuments {
             return Boolean(request);
         const key = bot + '/' + ref.key + '/' + actor;
         const direct = oneFile(parts, messageId);
+        if (request && (ref.kind === 'private' || mentions(parts, bot))) {
+            const id = key + '/' + messageId;
+            this.#prune(this.#handled, 256);
+            if (this.#handled.has(id)) return true;
+            try {
+                const delivery = documentDelivery(bridge.social.store.root, id);
+                if (delivery.seen()) return true;
+                this.#handled.set(id, { until: Date.now() + TEN_MINUTES });
+                if (direct) this.#remember(key, { attachment: { file: direct, until: Date.now() + TEN_MINUTES } });
+                return this.#run({ ref, msg, bot, actor, key, request, direct, messageId, delivery });
+            } catch {
+                bridge.social.status?.({ documentError: 'DOCUMENT_RECEIPTS_UNAVAILABLE' });
+                return true;
+            }
+        }
         if (direct) this.#remember(key, { attachment: { file: direct, until: Date.now() + TEN_MINUTES } });
         if (direct && TEXT_FILE.test(direct.name) && parts.length === 1) return true;
-        if (!request || ref.kind === 'group' && !mentions(parts, bot)) return false;
-        this.#prune(this.#handled, 256);
-        const id = key + '/' + messageId;
-        if (this.#handled.has(id)) return true;
-        this.#handled.set(id, { until: Date.now() + TEN_MINUTES });
-        return this.#run({ ref, msg, bot, actor, key, request, direct, messageId });
+        return false;
     }
 
-    async #run({ ref, msg, bot, actor, key, request, direct, messageId }) {
+    async #run({ ref, msg, bot, actor, key, request, direct, messageId, delivery: ledger }) {
         const bridge = this.bridge;
         const signal = AbortSignal.timeout(65000);
         const active = () => !bridge.stopped && !bridge.social.closed && bridge.opts.config.enabled &&
@@ -236,12 +278,26 @@ export class QQDocuments {
             return bridge.opts.conn.call(action, params, timeout);
         };
         const peer = ref.kind === 'group' ? { group_id: ref.id } : { user_id: ref.id };
+        let claimed = false, blocked = false;
+        const mark = (part, status) => {
+            if (blocked) return false;
+            try {
+                if (!ledger.mark(part, status, !claimed)) { blocked = true; return false; }
+                claimed = true;
+                return true;
+            } catch {
+                blocked = true;
+                bridge.social.status?.({ documentError: 'DOCUMENT_RECEIPTS_UNAVAILABLE' });
+                return false;
+            }
+        };
         const reply = async (text) => {
-            if (!active()) return;
+            if (!active() || !mark('feedback', 'unknown')) return;
             try {
                 const receipt = await bridge.opts.conn.call('send_msg', { message_type: ref.kind, ...peer,
                     message: [{ type: 'reply', data: { id: messageId } }, { type: 'text', data: { text } }] }, 12000);
-                return MESSAGE_ID.test(String(receipt?.message_id ?? ''));
+                if (!MESSAGE_ID.test(String(receipt?.message_id ?? ''))) return false;
+                return mark('feedback', 'confirmed');
             } catch { /* A timeout may mean it arrived. Do not send the same output again. */ }
         };
         if (this.#running.size >= 4 || this.#running.has(key)) return reply('我还在处理文件。等这次结束再发一遍吧。');
@@ -313,12 +369,15 @@ export class QQDocuments {
             const suffix = createHash('sha256').update(messageId).update(output).digest('hex').slice(0, 8);
             const ext = /\.(?:txt|md|markdown)$/iu.exec(file.name)[0];
             const name = safeMediaName(file.name.slice(0, -ext.length)).slice(0, 54) + '-改稿-' + suffix + ext;
+            if (!mark('upload', 'unknown')) return;
             let delivery = 'QQ 已受理改稿附件「' + name + '」。';
             try {
                 await call('upload_' + ref.kind + '_file', { ...peer, name,
                     file: 'base64://' + output.toString('base64') }, 16000);
+                mark('upload', 'accepted');
             } catch (error) {
                 if (error.code === 'ONEBOT_ACTION_REJECTED' && current()) {
+                    mark('upload', 'rejected');
                     if (!await reply(feedback + '\n\nQQ 接入拒绝了文件回传。下面发改稿正文，可以另存。')) return;
                     for (const part of revised.match(/[^]{1,800}/gu) ?? []) {
                         if (!current()) return;
@@ -330,7 +389,7 @@ export class QQDocuments {
             }
             if (current()) await reply(feedback + '\n\n' + delivery);
         } catch {
-            await reply('这次没生成可核对的批改意见。可以缩小范围后再试一次。');
+            if (!claimed) await reply('这次没生成可核对的批改意见。可以缩小范围后再试一次。');
         } finally {
             this.#running.delete(key);
         }

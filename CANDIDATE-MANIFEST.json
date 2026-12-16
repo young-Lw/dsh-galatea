@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.98",
+  "packageVersion": "1.70.99",
   "files": [
     {
       "path": "LICENSE",
@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "4254d95cfefba953f5b5b931d825f9aa0ef1054f948cc3ab8fcb95b2e72fce84",
+      "sha256": "08870aa4e7e1e528c06892b7cc650c1ca35e7ca6e4dd8a99f7a78673ea7d51d9",
       "bytes": 12170
     },
     {
@@ -36,12 +36,12 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "046ce261c51ae232613685fef559767ca848b71f149da0336528fd6cab0d63a1",
+      "sha256": "5ec34a3959a64da49f0b6ca0b58b213fd0493d3e871b477c44bde85a1ec2da70",
       "bytes": 482817
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "c7b85a9ca58ecd7a2a6cfa48534178fd6fbcca95b3a840757a29906c7a39a80b",
+      "sha256": "97bf6335603c8aae2d5602796dd82ee191007835a65a67776af677fa8f2c0b74",
       "bytes": 171
     },
     {
@@ -386,8 +386,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "a41b4220aef1b83e1dc4663dc77981e357263c8d08348be8b47bb04b149f016c",
-      "bytes": 95209
+      "sha256": "0e994b3d411a586578ae9944b0ab4246dd0499dee6dc7c8939abdc9727b0e3d8",
+      "bytes": 95389
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -476,7 +476,7 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "761eaf07ae4e318a10370c9c01cc2ce64f754efcaef10fc555844e099a9b4992",
+      "sha256": "42bd9700be098a03ffed281f27356af315988614ee37ebac32a4fbdb2fa14472",
       "bytes": 126813
     },
     {
@@ -716,8 +716,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "b434004458093c9ce1080dd8410baf17a841dc97b34da5d74733226ef80242a0",
-      "bytes": 116598
+      "sha256": "61da9c2cc9c0d5655c46f9216c6a3f3fcaba1ea9ff5c0bb30127a566ed0bef4c",
+      "bytes": 116742
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -731,7 +731,7 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "ef159fe4a1d758f20f6a72e77a32aa52b40f18fe9304424fcd8719293dbc568e",
+      "sha256": "81ec5c231b496fcdcd6c8c4bdbfe4aac607c285ffe234c3dcb49508c9f0ee700",
       "bytes": 13408
     },
     {
@@ -746,8 +746,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "6f9a845498a0123a6593b1466257f4ebd1832ae4742c662b7b6ce9cc4a61cfe7",
-      "bytes": 45306
+      "sha256": "a2b52a92dac12ac3225df3a63689a1eb68a57c58bf1bb797f30bc88609a08731",
+      "bytes": 45517
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1431,7 +1431,7 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "d0db4390930cda6b895b86fc16c9f7d30c96c7c54cc4247f60d301b42a6ed178",
+      "sha256": "9626abd712ca192ce994d1d13191e22452abe619b1ef9ed09e6ed2efd0953e09",
       "bytes": 5331
     },
     {
@@ -1481,8 +1481,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/qq-documents.mjs",
-      "sha256": "bb8fad5719644f8bcdd5dd76b28fdfabc2e9825201166e21ab9a5efdc2332644",
-      "bytes": 19926
+      "sha256": "8efb840381b29b8243748771452cb98b5bed3907ef23917338c8e169ae4b57ba",
+      "bytes": 22567
     },
     {
       "path": "packages/dsh-social-runtime/qq-recall-actions.mjs",
