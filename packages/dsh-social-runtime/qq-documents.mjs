@@ -203,7 +203,20 @@ function documentDelivery(root, id) {
 export class QQDocuments {
     #recent = new Map();
     #handled = new Map();
-    #running = new Set();
+    #running = new Map();
+
+    withdraw({account,scope,messageId}) {
+        const prefix = account + '/' + scope + '/';
+        for (const [key,entry] of this.#recent) {
+            if (key.startsWith(prefix) && entry.attachment?.file.messageId === messageId)
+                delete entry.attachment;
+        }
+        for (const [key,job] of this.#running) {
+            if (!key.startsWith(prefix) || (job.messageId !== messageId && job.fileId !== messageId)) continue;
+            this.#running.delete(key);
+            job.controller.abort();
+        }
+    }
     constructor(bridge) { this.bridge = bridge; }
 
     #prune(map, limit) {
@@ -267,8 +280,10 @@ export class QQDocuments {
 
     async #run({ ref, msg, bot, actor, key, request, direct, messageId, delivery: ledger }) {
         const bridge = this.bridge;
-        const signal = AbortSignal.timeout(65000);
-        const active = () => !bridge.stopped && !bridge.social.closed && bridge.opts.config.enabled &&
+        // Stop local work, but let an upload already handed to QQ settle on its own receipt.
+        const job = { messageId, controller: new AbortController() };
+        const signal = AbortSignal.any([job.controller.signal, AbortSignal.timeout(65000)]);
+        const active = () => !job.controller.signal.aborted && !bridge.stopped && !bridge.social.closed && bridge.opts.config.enabled &&
             !bridge.opts.config.dryRun && String(bridge.opts.conn.selfId) === bot &&
             allowAccess(bridge.opts.config, ref, actor) && !bridge.social.withdrawnQQInput(ref.key, msg) &&
             !(ref.kind === 'group' && (bridge.mutedUntil.get(ref.key) ?? 0) > Date.now());
@@ -301,7 +316,7 @@ export class QQDocuments {
             } catch { /* A timeout may mean it arrived. Do not send the same output again. */ }
         };
         if (this.#running.size >= 4 || this.#running.has(key)) return reply('我还在处理文件。等这次结束再发一遍吧。');
-        this.#running.add(key);
+        this.#running.set(key,job);
         try {
             const recent = this.#recent.get(key);
             const selected = recent?.until > Date.now() ? recent : undefined;
@@ -330,12 +345,14 @@ export class QQDocuments {
             if (quotes.length) {
                 const id = String(quotes[0].data?.id ?? '');
                 file = undefined;
+                if (MESSAGE_ID.test(id)) job.fileId = id;
                 if (MESSAGE_ID.test(id) && !bridge.social.isWithdrawnQQSource?.(ref.key, id)) {
                     const quoted = await call('get_msg', { message_id: id }).catch(() => null);
                     if (sameQuote(quoted, id, ref, actor, bot)) file = oneFile(segmentsOf(quoted.message), id);
                 }
             }
             if (!file) return await reply('没找到这次指定的文件。请重新发附件、引用原消息，或重新查群文件再选编号。');
+            job.fileId = file.messageId;
             if (!TEXT_FILE.test(file.name)) return await reply('目前能批改 UTF-8 的 TXT 和 Markdown。可以另存成文本后再发给我。');
             const current = () => active() && !(file.messageId && bridge.social.isWithdrawnQQSource?.(ref.key, file.messageId));
             if (!current()) return;
@@ -369,15 +386,16 @@ export class QQDocuments {
             const suffix = createHash('sha256').update(messageId).update(output).digest('hex').slice(0, 8);
             const ext = /\.(?:txt|md|markdown)$/iu.exec(file.name)[0];
             const name = safeMediaName(file.name.slice(0, -ext.length)).slice(0, 54) + '-改稿-' + suffix + ext;
-            if (!mark('upload', 'unknown')) return;
+            if (signal.aborted || !current() || !mark('upload', 'unknown')) return;
             let delivery = 'QQ 已受理改稿附件「' + name + '」。';
             try {
                 await call('upload_' + ref.kind + '_file', { ...peer, name,
                     file: 'base64://' + output.toString('base64') }, 16000);
                 mark('upload', 'accepted');
             } catch (error) {
-                if (error.code === 'ONEBOT_ACTION_REJECTED' && current()) {
+                if (error.code === 'ONEBOT_ACTION_REJECTED') {
                     mark('upload', 'rejected');
+                    if (!current()) return;
                     if (!await reply(feedback + '\n\nQQ 接入拒绝了文件回传。下面发改稿正文，可以另存。')) return;
                     for (const part of revised.match(/[^]{1,800}/gu) ?? []) {
                         if (!current()) return;
@@ -391,7 +409,7 @@ export class QQDocuments {
         } catch {
             if (!claimed) await reply('这次没生成可核对的批改意见。可以缩小范围后再试一次。');
         } finally {
-            this.#running.delete(key);
+            if (this.#running.get(key) === job) this.#running.delete(key);
         }
     }
 }

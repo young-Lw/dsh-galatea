@@ -193,20 +193,31 @@ async function fromQQ(rt,qq,query,signal){
   const key='private:'+qq,recent=rt.store.recent(key,200);
   const older=await olderQQ(rt,key,query,recent,signal);
   const events=[...older.sort((a,b)=>a.seq-b.seq),...recent];
-  return recall(rt,qq,'QQ',qqRows(rt,qq,events),query).map(r=>excerpt(rt,r));
+  const selected=recall(rt,qq,'QQ',qqRows(rt,qq,events),query);
+  // Keep provenance local. Never expose receipt identifiers in the model prompt.
+  const refs=[...new Set(selected.flatMap(r=>r.refs))];
+  return {items:selected.map(r=>excerpt(rt,r)),sourcesCurrent:()=>!refs.length||(
+    !refs.some(e=>rt.recallActions?.withdrawn(key,e)) &&
+    !unavailableQQSources(rt.cfg.root,rt.store.botQQ,key,refs).size)};
+
 }
 function qqRows(rt,qq,events){
   const unavailable=unavailableQQSources(rt.cfg.root,rt.store.botQQ,'private:'+qq,events);
   const rows=[];
-  let unsafe=false;
+  let unsafe=false,parent;
   for(const e of events){
     if(e.direction==='in')unsafe=!eligible(directText(e))||e.qq!==qq||e.channel!=='qq'||e.private||e.confidential||e.raw?.hidden||e.raw?.private||e.raw?.confidential||e.quote||e.richContent||e.media||e.voice||isForwarded(e);
     if(unavailable.has(e.messageId)||rt.recallActions?.withdrawn('private:'+qq,e)){unsafe=true;continue;}
     if(unsafe)continue;
     if(e.channel!=='qq'||e.confidential||e.private||e.quote||e.richContent||e.media||e.voice||isForwarded(e))continue;
-    if(e.direction==='in'&&e.qq===qq)rows.push({who:'对方',at:e.receivedAt??e.at,seq:e.seq,text:directText(e)});
+    if(e.direction==='in')parent=e;
+    const origin=e.direction==='out'&&e.replyToMessageId
+      ? events.findLast(v=>v.direction==='in'&&v.messageId===e.replyToMessageId)??{messageId:e.replyToMessageId}
+      : parent;
+    if(origin&&(unavailable.has(origin.messageId)||rt.recallActions?.withdrawn('private:'+qq,origin)))continue;
+    if(e.direction==='in'&&e.qq===qq)rows.push({refs:[e],who:'对方',at:e.receivedAt??e.at,seq:e.seq,text:directText(e)});
     else if(e.direction==='out'&&e.messageId&&e.qq===rt.store.botQQ&&e.segments?.every(s=>s.type==='text'))
-      rows.push({who:'我',at:e.at,seq:e.seq,text:e.text});
+      rows.push({refs:origin?[origin,e]:[e],who:'我',at:e.at,seq:e.seq,text:e.text});
   }
   return rows;
 }
@@ -254,8 +265,9 @@ export async function roleState(rt,b,question,signal){
   state.关系=bondBehavior(total,{owner:qq===rt.identity.ownerQQ});
   if(qq===rt.identity.ownerQQ)state.称呼=rt.identity.ownerAliases;
   if(asksBond(question,rt.identity.botAliases))return {state,answer:bondReply(total,rt.identity.frozenReply)};
-  state.另一端=await fromQQ(rt,qq,question,signal);
-  return {state};
+  const {items,sourcesCurrent}=await fromQQ(rt,qq,question,signal);
+  state.另一端=items;
+  return {state,sourcesCurrent};
 }
 
 export function settleWeixin(rt,b,row,effect){
