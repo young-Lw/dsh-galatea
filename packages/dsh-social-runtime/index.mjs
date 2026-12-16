@@ -544,6 +544,7 @@ export class SocialRuntime {
       latest:row && tail.findLast(e => e.direction === 'in' && e.qq === row.qq && e.channel !== 'browser')});
     this.bridge.recallSurface?.notice(scope,messageId);
     const saved = this.collections.store.revoke(source);
+    this.bridge.documents?.withdraw?.(source);
     this.quoteCache.delete(scope+':'+messageId);
     this.sourceCache.delete(scope+':'+messageId);
     const excluded = new Set([messageId]), cfg = conversationConfig(this.cfg.conversation);
@@ -1844,6 +1845,18 @@ export function installBridge(bridge, cfg = settings()) {
     catch(e){afterTransport(current,segments,{ok:false,dryRun:bridge.opts.config.dryRun,collectionImage});if(!collectionImage&&segments.some(s=>s.type==='image')&&!bridge.opts.config.dryRun)rt.memeLibrary?.recordSend(chat.ref.key,chat.socialMemeTrace,'unconfirmed');throw e;}
     finally{if(deliveryStarted!==null)voiceTiming.deliveryMs=performance.now()-deliveryStarted;}
     if(current?.socialSlot?.eventMotive?.fromOrdinary&&!chat.socialLastSentMessageId)ok=false;
+    // An in-flight voice send cannot be recalled locally. Retain the real
+    // receipt, without restoring the withdrawn line or learning from it.
+    if(current?.qqInputWithdrawn && segments.some(s=>s.type==='record')){
+      afterTransport(current,segments,{ok,dryRun:bridge.opts.config.dryRun});
+      if(ok&&!bridge.opts.config.dryRun&&chat.socialLastSentMessageId){
+        chat.socialVoiceSent=true;
+        chat.socialSentThisTurn=true;
+        rt.store.sent(chat.ref.key,[{type:'record',data:{note:'语音已受理，原委托已撤回'}}],
+          {message_id:chat.socialLastSentMessageId},{replyToMessageId:current.source?.messageId});
+      }
+      return ok;
+    }
     afterTransport(current,segments,{ok,dryRun:bridge.opts.config.dryRun,trace:chat.socialMemeTrace,voiceText:chat.socialVoiceText,collectionImage});
     if(!collectionImage&&ok&&!bridge.opts.config.dryRun&&segments.some(s=>s.type==='image')&&chat.socialMemeTrace?.id)rt.memes.noteUsed(chat.ref.key,chat.socialMemeTrace.id);
     if(!collectionImage&&segments.some(s=>s.type==='image')&&!bridge.opts.config.dryRun)rt.memeLibrary?.recordSend(chat.ref.key,chat.socialMemeTrace,ok?'sent':'unconfirmed',chat.socialLastSentMessageId);
