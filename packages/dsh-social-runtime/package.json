@@ -1,6 +1,6 @@
 {
   "name": "dsh-social-runtime",
-  "version": "1.70.100",
+  "version": "1.70.101",
   "files": [
     "ONEBOT_THIRD_PARTY.md",
     "VIDEO_THIRD_PARTY.md",
@@ -176,7 +176,9 @@
     "web.mjs",
     "weixin-chat.mjs",
     "weixin-companion.mjs",
-    "weixin-ilink.mjs"
+    "weixin-ilink.mjs",
+    "weixin-silk.mjs",
+    "weixin-voice.mjs"
   ],
   "private": true,
   "type": "module",
@@ -200,6 +202,7 @@
     }
   },
   "dependencies": {
+    "silk-wasm": "3.7.1",
     "ws": "^8.22.0"
   }
 }

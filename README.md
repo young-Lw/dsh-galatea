@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载当前预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.100-preview.1/Galatea-Windows-preview.zip)** · [历史版本](https://github.com/young-Lw/dsh-galatea/releases) · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载当前预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.101-preview.1/Galatea-Windows-preview.zip)** · [历史版本](https://github.com/young-Lw/dsh-galatea/releases) · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -17,7 +17,7 @@
 
 - **[先逛控制台](#先逛控制台)**　准备 Windows、Node.js 24.24.0 和浏览器。初始化要填两个不同的 QQ 号。只逛界面不用登录 QQ，也不用配模型。
 - **[用 QQ 聊天](#接入我的-qq)**　再装 DeepSeek Harness（DSH），接好聊天模型。用 NapCatQQ 等工具登录角色的 QQ 号，你照常用自己的号聊天。
-- **[用微信私聊](docs/USER_GUIDE.md#微信文字私聊)**　完成控制台初始化，准备好 DSH 和聊天模型。在「服务与诊断」用手机微信扫码。无需电脑微信，角色 QQ 可以离线。单独发「查心情和兴趣」就能看她现在的心情和最近的爱好。
+- **[用微信私聊](docs/USER_GUIDE.md#微信文字私聊)**　完成控制台初始化，准备好 DSH 和聊天模型。在「服务与诊断」用手机微信扫码。可以打字或发语音，角色用文字回复。无需电脑微信，角色 QQ 可以离线。单独发「查心情和兴趣」就能看她现在的心情和最近的爱好。
 
 **想听她说话或唱歌？** 文字聊天可以先跳过这些。聊天语音选 GPT-SoVITS、CosyVoice 3 或 IndexTTS 2.5 其中一个。翻唱另用 Seed-VC V1。
 
@@ -89,7 +89,7 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.100-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.100-preview.1/SHA256SUMS.txt) · [1.70.100 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.100-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.101-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.101-preview.1/SHA256SUMS.txt) · [1.70.101 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.101-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
 **DSH 0.3 升级前的版本**　Galatea 1.70.87 配套 DSH 0.2.1-rc.2。[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/Galatea-Windows-preview.zip) · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/SHA256SUMS.txt) · [发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.87-preview.1) · [浏览所有版本](https://github.com/young-Lw/dsh-galatea/releases)
 

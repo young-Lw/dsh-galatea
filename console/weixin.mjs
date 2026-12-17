@@ -20,7 +20,7 @@ export function createWeixinConsole(admin,request=ilink){
     const display=same;
     if(pair&&(pair.revision!==b?.revision||Date.now()>pair.until))pair=null;
     return {revision:b?.revision,...(b?{linked:b.qq?'尾号 '+b.qq.slice(-4):''}:{}),...(pair?{challenge:pair.phrase}:{}),bound:!!b,enabled:!!b?.enabled,card:b?.card??'public',phase,
-      ...(display?{received:s.received,accepted:s.accepted,result:s.result,model:s.model}:{}),
+      ...(display?{received:s.received,accepted:s.accepted,result:s.result,model:s.model,inputKind:s.inputKind}:{}),
       ...(pending?{login:pending.state,matrix:pending.matrix}:{})};
   }
   async function watch(job,pin){

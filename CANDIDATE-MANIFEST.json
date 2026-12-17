@@ -2,7 +2,7 @@
   "format": 1,
   "kind": "local-install-candidate",
   "private": true,
-  "packageVersion": "1.70.100",
+  "packageVersion": "1.70.101",
   "files": [
     {
       "path": "LICENSE",
@@ -11,8 +11,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "bd2d30502148558136bf3bebf905bd7cce08427b323608ba721cb5f621823db9",
-      "bytes": 12175
+      "sha256": "7e225afc04f715c7d219dae0662697f51c16ed0611d2ab87707a277486d46ade",
+      "bytes": 12103
     },
     {
       "path": "config/asr.example.json",
@@ -36,13 +36,13 @@
     },
     {
       "path": "config/release/windows-host/package-lock.json",
-      "sha256": "75bb75f0294e56c7ddc7741967abc388d02b334558493c57ca7fafc4a18f7cf5",
-      "bytes": 482819
+      "sha256": "0e76daed89e5835294ae113127a7837f4c28d50a6ece731d48839f0d4bbaa99f",
+      "bytes": 471913
     },
     {
       "path": "config/release/windows-host/package.json",
-      "sha256": "64b39fa8eab582c7625c62c5ff117d3e3bfbc49b42b4f5b2df82fe4fe9347fe2",
-      "bytes": 172
+      "sha256": "1cbda6f3acb4555bf99fc2084b8ac1ee6b2b42b4dabeccb018c8cecd01b2c82c",
+      "bytes": 189
     },
     {
       "path": "config/song-engine.example.json",
@@ -386,8 +386,8 @@
     },
     {
       "path": "console/public/companion-knowledge.js",
-      "sha256": "63b1c2a4e51d3bc7e552c84168d67d99b45aa6e7fcb7f0f47223699ee11c624c",
-      "bytes": 95555
+      "sha256": "eb5fe53ec2fb6b1d2b9fe2737d95ca3df014976b18534f113762cd06671f1621",
+      "bytes": 95063
     },
     {
       "path": "console/public/companion-private-skin.css",
@@ -476,8 +476,8 @@
     },
     {
       "path": "console/public/index.html",
-      "sha256": "585da630492a0a63748547103605a5cacd228dd5762856d020d92d1f4c7e396e",
-      "bytes": 126813
+      "sha256": "e710857e4ba25852eb82ddfc6d0e0a0f8bad995af320514f88097157ce8c8df4",
+      "bytes": 125955
     },
     {
       "path": "console/public/jukebox.css",
@@ -586,8 +586,8 @@
     },
     {
       "path": "console/public/weixin.js",
-      "sha256": "3a3f92399a8b14777b7bcf4f5b7bcfa52104dc080139b3498b74b86ff4c34c0d",
-      "bytes": 5866
+      "sha256": "7634906bcc92e8d0660bab97d8a4677714ae3674917fd5eeee51ad6d69989da1",
+      "bytes": 6015
     },
     {
       "path": "console/qq-music-web-browser.mjs",
@@ -691,8 +691,8 @@
     },
     {
       "path": "console/weixin.mjs",
-      "sha256": "7525156c6f1962f1a0140a23c87d4131efa9e756c9034e1df1cdde2b0d6e4374",
-      "bytes": 5555
+      "sha256": "2c6d014e7ab121dcfe69715b1abb281fbb31fddbf4f450a58cbc8533368f9a9c",
+      "bytes": 5577
     },
     {
       "path": "docs/BROWSER_SHARE.md",
@@ -716,8 +716,8 @@
     },
     {
       "path": "docs/CONSOLE_GUIDE_KNOWLEDGE.md",
-      "sha256": "94626aac808d58a9fb6584198de6f8887ea07fe2dfe5ec42e02681e21e6dfeaa",
-      "bytes": 116878
+      "sha256": "a8b43409639087357a37c3b217a2d53e948448449b35cdff9e1671e866609baa",
+      "bytes": 117052
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -731,8 +731,8 @@
     },
     {
       "path": "docs/EXTERNAL_AGENTS.md",
-      "sha256": "e0edd20477295037e61d63c6f1f68c51964d73b282e29500384e49b3f6b4a4a6",
-      "bytes": 13409
+      "sha256": "70abb38407e4469309c601bdacd5aa7d0966d8167e8f52bff974dc2d9e2ade73",
+      "bytes": 13335
     },
     {
       "path": "docs/PLANNER_OCCURRENCES.md",
@@ -746,8 +746,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "9b0a2e4f27f4aade7a1492ba71a7abb9790f9ddd29b4da6771ba982d38a422ff",
-      "bytes": 46036
+      "sha256": "2021c35fce230ed23f4ba3eb7ac2ebc14963d21240d96333be5e946488005087",
+      "bytes": 46593
     },
     {
       "path": "docs/WATCH_CANCELLATION.md",
@@ -1431,8 +1431,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/package.json",
-      "sha256": "eddd4ca89f4424058b5c0bb226c565e87f377155495cf56368713e098e3f5f5e",
-      "bytes": 5332
+      "sha256": "a200563e5b3083d42f8fed445210cffeef79f29d1cf4517b922002c242b800ac",
+      "bytes": 5405
     },
     {
       "path": "packages/dsh-social-runtime/page-watch.mjs",
@@ -1746,8 +1746,8 @@
     },
     {
       "path": "packages/dsh-social-runtime/weixin-chat.mjs",
-      "sha256": "c00ddbf141c0d6b4e2abbd00c4d93d8a2c5f3f4a2b364a34eef1e5ee8a49758b",
-      "bytes": 20788
+      "sha256": "7e604491c4cd95c639956f98f41c4119ec82ae243ccfbb54db9d3078adbb0e8f",
+      "bytes": 23201
     },
     {
       "path": "packages/dsh-social-runtime/weixin-companion.mjs",
@@ -1758,6 +1758,16 @@
       "path": "packages/dsh-social-runtime/weixin-ilink.mjs",
       "sha256": "450294b96c3b45505aa7ef169bae7019f63cf6da9ad4c38dab7efc6303a467fb",
       "bytes": 3928
+    },
+    {
+      "path": "packages/dsh-social-runtime/weixin-silk.mjs",
+      "sha256": "94b02e23b84a9ea763bc1695e8d382ff63c0a7a14029b74560ef430a0319cf17",
+      "bytes": 334
+    },
+    {
+      "path": "packages/dsh-social-runtime/weixin-voice.mjs",
+      "sha256": "9733a7cb10b31a4bb56476747941b57649e885202731160b65b476d1102c89d1",
+      "bytes": 4786
     },
     {
       "path": "screenshots/agenda.png",

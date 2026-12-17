@@ -4,7 +4,7 @@
   const el=id=>document.getElementById('wx-'+id);
   const phases={unbound:'未连接',connecting:'正在连接',online:'已连接',offline:'等待 DSH 启动或更新状态',paused:'已暂停',
     retrying:'网络中断，正在重连',expired:'登录已失效，请暂停后重新扫码',error:'无法读取微信记录，请检查本机权限后重新连接'};
-  const results={queued:'正在准备回复',sending:'正在发送',modelFailed:'模型没有回复，请检查 DSH 模型和角色卡',
+  const results={voice:'等待本机识别',queued:'正在准备回复',sending:'正在发送',modelFailed:'模型没有回复，请检查 DSH 模型和角色卡',
     unknown:'发送结果未知，已停止重发',accepted:'腾讯已受理',rejected:'腾讯拒绝了发送，请重新发一句',cancelled:'已取消'};
   const login={loading:'正在取二维码',waiting:'用来和角色聊天的微信扫码，在手机上确认。',scanned:'已扫码，请在手机上确认。',
     pin:'请输入微信显示的数字',wrong:'数字不匹配，请重新输入',expired:'二维码已过期，请重新扫码',failed:'未能绑定，请检查网络后重新扫码'};
@@ -27,7 +27,7 @@
     scanning=!!v.login;
     el('state').textContent=phases[v.phase]||'待检查';
     el('state').dataset.online=String(v.phase==='online');
-    el('received').textContent=time(v.received);
+    el('received').textContent=time(v.received)+({wechat:' · 微信转写',local:' · 本机识别',pending:' · 语音',unrecognized:' · 未听清'}[v.inputKind]||'');
     el('accepted').textContent=time(v.accepted);
     el('result').textContent=results[v.result]||'等待来信';
     el('model').textContent=v.model||'跟随 DSH 聊天模型';
