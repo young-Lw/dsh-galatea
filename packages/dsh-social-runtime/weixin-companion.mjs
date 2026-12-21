@@ -202,6 +202,8 @@ async function fromQQ(rt,qq,query,signal){
 
 }
 function qqRows(rt,qq,events){
+  const currentResult=rt.store.continuity?.episodeHistoryFilter?.('private:'+qq);
+  if(currentResult)events=events.filter(currentResult);
   const unavailable=unavailableQQSources(rt.cfg.root,rt.store.botQQ,'private:'+qq,events);
   const rows=[];
   let unsafe=false,parent;

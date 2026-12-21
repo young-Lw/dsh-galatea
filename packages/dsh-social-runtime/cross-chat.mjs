@@ -350,7 +350,8 @@ export class CrossChat{
   for(const scope of new Set(results.map(r=>r.scope))){
    const rows=results.filter(r=>r.scope===scope);
    const revoked=unavailableQQSources(this.rt.store.root,this.rt.store.botQQ,scope,rows);
-   confirmed.push(...rows.filter(r=>!revoked.has(String(r.messageId))));
+   const currentResult=this.rt.store.continuity?.episodeHistoryFilter?.(scope)??(()=>true);
+   confirmed.push(...rows.filter(r=>currentResult(r)&&!revoked.has(String(r.messageId))));
   }
   if(!this.rt.cfg.controls?.crossChatEnabled||!allowedScope(this.rt.bridge.opts.config,key))return {results:[],notice:'当前不可回想'};
   const allowed=confirmed.filter(r=>allowedScope(this.rt.bridge.opts.config,r.scope));

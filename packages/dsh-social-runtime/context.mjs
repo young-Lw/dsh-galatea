@@ -77,9 +77,9 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   maxChars??=key.startsWith('group:')?4800:3600;
   const recent=store.recent(key,200);
   const revoked=unavailableQQSources(store.root,store.botQQ,key,[...recent,...(sources??[]),source,...recent.map(e=>e.quote),...(sources??[]).map(e=>e.quote),source?.quote,...eventSources]);
-  const priorFilter=keepHistory;
-  keepHistory=row=>!revoked.has(String(row.messageId))&&priorFilter(row);
-  const tail=recent.filter(e=>!revoked.has(String(e.messageId))),byMessageId=new Map(tail.filter(e=>e.messageId).map(e=>[e.messageId,e]));
+  const priorFilter=keepHistory, currentResult=continuity?.episodeHistoryFilter?.(key)??(()=>true);
+  keepHistory=row=>!revoked.has(String(row.messageId))&&currentResult(row)&&priorFilter(row);
+  const tail=recent.filter(e=>currentResult(e)&&!revoked.has(String(e.messageId))),byMessageId=new Map(tail.filter(e=>e.messageId).map(e=>[e.messageId,e]));
   const currentSources=sources?.length?sources:source?[source]:[],currentIds=new Set(currentSources.map(e=>e.id));
   const targetFor=e=>{
     const target=(e?.replyToMessageId?byMessageId.get(e.replyToMessageId):null)??(e?.quote?{...e.quote,id:'quote-'+e.id}:null);
