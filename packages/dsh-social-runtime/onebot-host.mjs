@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
+import {createRequire} from 'node:module';
 import { atomicJson } from './store.mjs';
 import { resolveOneBotConfig } from './onebot-config.mjs';
 import {connectionPath} from './onebot-private.mjs';
@@ -20,25 +22,54 @@ export function readConnection(adminRoot) {
   return {version:1,enabled:raw.enabled,url:normalized.url,accessToken:normalized.accessToken,revision:raw.revision,...Object.fromEntries(Object.keys(policies).map(k=>[k,normalized[k]]))};
 }
 
-// Refuse a second writer. A stale process lock may be reclaimed; its contents
-// contain no connection credentials, account identity, or application data.
+// The OS releases this SQLite transaction even if the host is killed. Keep the
+// companion PID marker for upgrades and rollback to PID-only releases.
+const require=createRequire(import.meta.url);
+const occupied=()=>Error('ONEBOT_CORE_ALREADY_OWNED');
+function claimLease(adminRoot){
+  const file=path.join(adminRoot,'onebot-owner.sqlite');
+  const st=fs.lstatSync(file,{throwIfNoEntry:false});
+  if(st&&(!st.isFile()||st.isSymbolicLink()||st.nlink!==1))throw occupied();
+  const db=new (require('node:sqlite').DatabaseSync)(file);
+  try{db.exec('BEGIN IMMEDIATE');return db;}
+  catch{db.close();throw occupied();}
+}
+function staleLegacy(prior,stat,adminRoot){
+  try{process.kill(prior.pid,0);}
+  catch(e){if(e.code==='ESRCH')return true;if(e.code!=='EPERM')return false;}
+  // A live or inaccessible PID can belong to an unrelated process after
+  // reboot. Never treat an old heartbeat alone as evidence of a stale lock.
+  const beforeBoot=Date.now()-os.uptime()*1000-120000;
+  if(!UUID.test(prior.nonce)||stat.mtimeMs>=beforeBoot)return false;
+  const heartbeat=fs.statSync(path.join(adminRoot,'onebot-status.json'),{throwIfNoEntry:false});
+  return !heartbeat||heartbeat.mtimeMs<beforeBoot;
+}
 export function claimHost(adminRoot) {
   fs.mkdirSync(adminRoot,{recursive:true});
-  const file = path.join(adminRoot,'onebot-owner.lock'), nonce=crypto.randomUUID();
-  for (let attempt=0;attempt<2;attempt++) {
-    try { fs.writeFileSync(file,JSON.stringify({pid:process.pid,nonce}),{flag:'wx',mode:0o600}); break; }
-    catch (err) {
-      if (err.code!=='EEXIST' || attempt) throw Error('ONEBOT_CORE_ALREADY_OWNED');
-      let prior; try { const st=fs.lstatSync(file);if(!st.isFile()||st.isSymbolicLink()||st.size>1024)throw Error();prior=JSON.parse(fs.readFileSync(file,'utf8')); } catch { throw Error('ONEBOT_CORE_ALREADY_OWNED'); }
-      if(!Number.isInteger(prior.pid)||prior.pid<1)throw Error('ONEBOT_CORE_ALREADY_OWNED');
-      try { process.kill(prior.pid,0);throw Error('ONEBOT_CORE_ALREADY_OWNED'); }
-      catch(e) { if(e.code!=='ESRCH')throw Error('ONEBOT_CORE_ALREADY_OWNED'); }
-      // Compare the exact old owner again before removing its stale lock.
-      if(fs.readFileSync(file,'utf8')!==JSON.stringify(prior))throw Error('ONEBOT_CORE_ALREADY_OWNED');
+  const file=path.join(adminRoot,'onebot-owner.lock'),nonce=crypto.randomUUID();
+  const lease=claimLease(adminRoot);
+  const marker=JSON.stringify({pid:process.pid,nonce,lease:1});
+  try{
+    const st=fs.lstatSync(file,{throwIfNoEntry:false});
+    if(st){
+      if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>1024)throw occupied();
+      const original=fs.readFileSync(file,'utf8');
+      let prior;try{prior=JSON.parse(original);}catch{throw occupied();}
+      if(!Number.isInteger(prior?.pid)||prior.pid<1||!UUID.test(prior.nonce)||
+        (prior.lease!==1&&(prior.lease!==undefined||!staleLegacy(prior,st,adminRoot))))throw occupied();
+      if(fs.readFileSync(file,'utf8')!==original)throw occupied();
       fs.unlinkSync(file);
     }
-  }
-  return ()=>{try{const v=JSON.parse(fs.readFileSync(file,'utf8'));if(v.nonce===nonce&&v.pid===process.pid)fs.unlinkSync(file);}catch{}};
+    fs.writeFileSync(file,marker,{flag:'wx',mode:0o600});
+  }catch(e){lease.close();throw e.code==='EEXIST'?occupied():e;}
+  let done=false;
+  return ()=>{
+    if(done)return;
+    done=true;
+    try{if(fs.readFileSync(file,'utf8')===marker)fs.unlinkSync(file);}
+    catch{/* the next lease holder can recover the marker */}
+    finally{lease.close();}
+  };
 }
 
 export class OneBotHost {
@@ -97,6 +128,6 @@ export class OneBotHost {
   async stop() {
     this.closed=true;clearInterval(this.timer);
     try { await this.serial;await this.retire(); }
-    finally { this.status();this.release?.();this.release=null; }
+    finally { if(this.release){this.status();this.release();this.release=null;} }
   }
 }
