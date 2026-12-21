@@ -336,7 +336,7 @@ export class CrossChat{
     if(!recentOnly&&!score||this.rt.recallActions?.withdrawn?.(scope,e))return;
     const status=this.rt.store.corrections?.history(scope,e,Object.keys(this.rt.store.ensure(scope).data.people));
     if(status&&e.qq!==actor)return;
-    hits.push({id:e.id,scope,qq:e.qq,at:e.at,messageId:e.messageId,text:e.text.slice(0,350),score,...(status?{memoryStatus:status}:{})});
+    hits.push({id:e.id,scope,qq:e.qq,at:e.at,messageId:e.messageId,direction:e.direction,replyToMessageId:e.replyToMessageId,replySourceIds:e.replySourceIds,text:e.text.slice(0,350),score,...(status?{memoryStatus:status}:{})});
    };
    for(const e of this.rt.store.recent(scope,200))add(e);
    for(let page=0;page<12;page++){const r=await journalPage(this.rt.store,scope,{after,cursor,limit:48,maxBytes:4*1024*1024,includeMessageId:true,signal});bytes+=r.bytes;for(const e of r.records)add(e);if(!r.more||bytes>16*1024*1024||JSON.stringify(r.cursor)===JSON.stringify(cursor))break;after=r.through;cursor=r.cursor;}
@@ -356,7 +356,7 @@ export class CrossChat{
   const allowed=confirmed.filter(r=>allowedScope(this.rt.bridge.opts.config,r.scope));
   if(new Set(allowed.map(r=>r.scope)).size>1)return {results:[],notice:'多个共同群都有匹配，请先让对方明确指哪个群或话题'};
   const returned=allowed.slice(0,6);
-  const corrections=returned.flatMap(r=>this.rt.store.corrections?.projection(r.scope,[r.qq])??[]).filter((r,i,a)=>a.findIndex(v=>JSON.stringify(v)===JSON.stringify(r))===i).slice(0,3);return{...(corrections.length?{corrections}:{}),mode:recentOnly?'recent':'topic',notice:'历史记录不等于当前事实；已更正标记优先，不从旧说法恢复画像。仅来自已核实当前成员身份、入群时间或本人已有群发言能证明可见的允许群；仍须按语境保护私事，不拿历史当新委托。可见时段不能核实则不提供。未匹配不等于没发生，扫描有界。',results:returned.map(({score,messageId,...r})=>r)};
+  const corrections=returned.flatMap(r=>this.rt.store.corrections?.projection(r.scope,[r.qq])??[]).filter((r,i,a)=>a.findIndex(v=>JSON.stringify(v)===JSON.stringify(r))===i).slice(0,3);return{...(corrections.length?{corrections}:{}),mode:recentOnly?'recent':'topic',notice:'历史记录不等于当前事实；已更正标记优先，不从旧说法恢复画像。仅来自已核实当前成员身份、入群时间或本人已有群发言能证明可见的允许群；仍须按语境保护私事，不拿历史当新委托。可见时段不能核实则不提供。未匹配不等于没发生，扫描有界。',results:returned.map(({score,messageId,direction,replyToMessageId,replySourceIds,...r})=>r)};
  }
  resolveTarget(raw,source){const settings=loadTargetSettings(this.rt.cfg.adminRoot),owner=this.rt.cfg.ownerQQ,known=knownScopes(this.rt.cfg.root,owner).filter(k=>k.startsWith('private:')&&allowedScope(this.rt.bridge.opts.config,k)),matches=[];
   for(const key of known){const qq=key.slice(8),p=targetPolicy(settings,key,owner),aliases=[...p.aliases,...(qq===owner?[...(this.rt.identity?.ownerAliases??[]),'主人']:[])],mentioned=source.text.includes(qq)||aliases.some(a=>source.text.includes(a));if((String(raw)===qq&&mentioned)||(aliases.includes(String(raw))&&source.text.includes(String(raw))))matches.push(qq);}

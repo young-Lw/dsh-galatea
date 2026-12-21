@@ -84,6 +84,14 @@ function recallLookup(db) {
   };
 }
 
+// Only a journaled outgoing QQ answer depends on the incoming turn. A user's
+// reply segment is a reference, not a reason to hide their own later words.
+export function qqReplySources(row) {
+  if (row?.direction !== 'out' || row.channel && row.channel !== 'qq') return [];
+  return [row.replyToMessageId,...(Array.isArray(row.replySourceIds)?row.replySourceIds:[])]
+    .filter(id=>id!=null && MESSAGE.test(id)).map(String);
+}
+
 // Resolve a bounded set of platform IDs in one read-only transaction. A ledger
 // error withholds its evidence for this read, without modifying original messages.
 export function unavailableQQSources(root, account, scope, rows) {
@@ -97,7 +105,10 @@ export function unavailableQQSources(root, account, scope, rows) {
       for (const row of candidates) {
         const id = String(row.messageId);
         const at=Object.hasOwn(row,'qqSourceAt') ? row.qqSourceAt : row.at;
-        if (lookup(receiptKey(scope, id), at)) unavailable.add(id);
+        // A reply timestamp is not the input's timestamp. Use the conservative
+        // ledger fence when an old source receipt has been compacted.
+        if (lookup(receiptKey(scope, id), at) ||
+            qqReplySources(row).some(source=>lookup(receiptKey(scope,source),undefined))) unavailable.add(id);
       }
     });
   } catch { for (const row of candidates) unavailable.add(String(row.messageId)); }

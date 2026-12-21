@@ -39,7 +39,7 @@ function compact(row,bot,aliases){
   const base={id,at,qq,seq:row.seq,messageId:String(messageId),reply:replyToMessageId==null?'':String(replyToMessageId),
     ...(qqSourceAt===undefined?{}:{qqSourceAt})};
   if(direction==='out'&&qq===bot){
-    return {...base,out:true,valid:!row.groupOpening&&!row.statusQuery&&
+    return {...base,direction,replyToMessageId,replySourceIds:row.replySourceIds,out:true,valid:!row.groupOpening&&!row.statusQuery&&
       !/^LV\d+（/u.test(row.text??'')&&/[\p{L}\p{N}]/u.test(String(row.text??'').replace(/\[[^\]]*\]/g,''))};
   }
   if(direction!=='in'||!qqId.test(qq)||qq===bot||row.confidential||row.private||row.raw?.self_id&&String(row.raw.self_id)!==bot)return;

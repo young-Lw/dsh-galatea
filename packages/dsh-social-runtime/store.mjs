@@ -196,10 +196,13 @@ export class SocialStore {
     item.tail.push(compact); item.tail = item.tail.slice(-200);
     atomicJson(this.file(key, 'recent.json'), item.tail);
   }
-  sent(key, segments, result, {replyToMessageId,cultureTerm,proactive,statusQuery}={}) {
+  sent(key, segments, result, {replyToMessageId,replySources,cultureTerm,proactive,statusQuery}={}) {
     const item = this.ensure(key);
     replyToMessageId??=segments.find(s=>s.type==='reply')?.data?.id;
+    const replySourceIds=[...new Set((replySources??[]).filter(row=>row?.direction==='in'&&row.channel==='qq'&&
+      row.journalRef?.scope===key&&/^-?\d{1,24}$/.test(row.messageId)).map(row=>String(row.messageId)))].filter(id=>id!==String(replyToMessageId));
     this.append(key, { id: 'm' + crypto.randomBytes(8).toString('hex'), seq: ++item.count,
+      ...(replySourceIds.length?{replySourceIds}:{}),
       direction: 'out', channel: 'qq', at: Date.now(), qq: this.botQQ, messageId: String(result?.message_id ?? ''),
       ...(proactive&&result?.message_id&&key.startsWith('group:')?{groupOpening:true}:{}),
       ...(cultureTerm&&result?.message_id?{cultureTerm}:{}),...(statusQuery?{statusQuery:true}:{}),
@@ -402,7 +405,7 @@ export class SocialStore {
           let e; try { e = JSON.parse(line.raw.toString('utf8')); } catch { continue; }
           const score = rank(query, String(e.text ?? '') + (e.media?.images ? ' [图片]' : '')); if (!score) continue;
           const receipt = typeof projectHistory === 'function' ? sourceReceipt(key, { ...e, journalRef: { scope: key, file, offset: line.offset, bytes: line.bytes, sha256: crypto.createHash('sha256').update(line.raw).digest('hex') } }) : null;
-          hits.push({ type: 'history', id: e.id, at: e.at, qq: e.qq, messageId:e.messageId, text: text(e.text, 350), score,...(receipt?{_imageSource:receipt}:{}),...(this.corrections.history(key,e,qqs)?{memoryStatus:this.corrections.history(key,e,qqs)}:{}) });
+          hits.push({ type: 'history', id: e.id, at: e.at, qq: e.qq, messageId:e.messageId, direction:e.direction, channel:e.channel, replyToMessageId:e.replyToMessageId, replySourceIds:e.replySourceIds, text: text(e.text, 350), score,...(receipt?{_imageSource:receipt}:{}),...(this.corrections.history(key,e,qqs)?{memoryStatus:this.corrections.history(key,e,qqs)}:{}) });
           if (hits.length > 200) hits = hits.sort((a, b) => b.score - a.score || b.at - a.at).slice(0, 50);
         }
       if (partial) break;
@@ -420,7 +423,7 @@ export class SocialStore {
         ...experiences.map(({title,cause,result,question,status,at})=>({
           type:'experience',at,text:[title,cause,result,question].filter(Boolean).join(' · '),...(status?{status}:{})
         })),
-        ...hits.sort((a, b) => b.score - a.score || b.at - a.at).slice(0,6-experiences.length).map(({score,_imageSource,messageId,...v})=>{
+        ...hits.sort((a, b) => b.score - a.score || b.at - a.at).slice(0,6-experiences.length).map(({score,_imageSource,messageId,direction,channel,replyToMessageId,replySourceIds,...v})=>{
           if (_imageSource && typeof projectHistory === 'function') try { return { ...v, ...projectHistory(_imageSource) }; } catch {}
           return v;
         })

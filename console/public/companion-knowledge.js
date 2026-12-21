@@ -177,10 +177,10 @@
     }),
     card({
       id:'qq-recall',question:'撤回打错的消息后她会等我重发吗？',title:'查看 QQ 撤回后的回复方式',page:'global',pageTitle:'全局设置',scope:'当前 QQ 私聊或群聊中可核对的消息',
-      aliases:['我打错字撤回重发她会看哪句','撤回后我换个话题呢','为什么撤回后她还在回旧消息','我撤回后没再说话会怎样','群友撤回时会等一下吗'],
+      aliases:['我打错字撤回重发她会看哪句','撤回后我换个话题呢','为什么撤回后她还在回旧消息','我撤回后没再说话会怎样','群友撤回时会等一下吗','撤回后还会搜到她复述的内容吗'],
       searchTerms:['消息撤回','撤回重发','撤回后','打错撤回','旧消息','撤回消息'],
       controls:{notice:id('qq-platform-actions','QQ 撤回与戳一戳')},landing:'notice',
-      explanation:'底座通知撤回后，插件按原会话和消息号取消还在排队或准备发送的旧答复，给发言者留出改口的时间。再发一句就从仍有效的消息继续；改聊别的也可以。已经送出的气泡可能已经被看见。',
+      explanation:'底座通知撤回后，插件按原会话和消息号取消还在排队或准备发送的旧答复，给发言者留出改口的时间。再发一句就从仍有效的消息继续；改聊别的也可以。接话和历史搜索也会跳过原消息及可核实的对应回复。已经送出的气泡可能已经被看见，送达记录仍保留。',
       steps:['到「全局设置」的{notice}查看说明。直接在原 QQ 会话撤回；想更正时，把新说法发在同一会话。'],
       note:'插件需要及时收到可核对的撤回通知。接下来 90 秒给同一人留出改口的机会；新消息可以马上接续，到期也不会补答旧句。平台已经接到的发送可能早于撤回通知。',
     }),
@@ -695,5 +695,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:118, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:119, entries, settings, get, search, rank});
 })();

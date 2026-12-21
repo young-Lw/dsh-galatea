@@ -1,3 +1,4 @@
+import { qqReplySources } from './user-collections.mjs';
 import { addTurnPacket } from './turn-batch.mjs';
 
 // Only the next input from the same person can inherit a withdrawal. Expiry is
@@ -20,7 +21,8 @@ export class QQRecallActions {
   revision = 0;
 
   withdrawn(scope, row) {
-    return row?.channel !== 'browser' && this.recentReceipts.has(receiptKey(scope, row?.messageId));
+    return row?.channel !== 'browser' && (this.recentReceipts.has(receiptKey(scope, row?.messageId)) ||
+      qqReplySources(row).some(id=>this.recentReceipts.has(receiptKey(scope,id))));
   }
 
   notice(scope, messageId, row, { duplicate, latest, addressed, now = Date.now() }) {
