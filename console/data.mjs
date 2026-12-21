@@ -100,7 +100,7 @@ export function saveIdentity(input){
  return identity();
 }
 export function people(query=''){return readPeople(paths.root,identity(),query);}
-export function person(qq){return personDetail(paths.root,identity(),qq,{controls:settings(),boundary:continuityBoundary()});}
+export function person(qq){return personDetail(paths.root,identity(),qq,{adminRoot:paths.admin,controls:settings(),boundary:continuityBoundary()});}
 export function expansion(){const cfg=deployment();return expansionView(paths.root,paths.admin,loadIdentity(paths.admin,cfg).ownerQQ,Date.now(),{lifeProfile:cfg.lifeProfile});}
 export function saveTarget(input){return updateTarget(paths.root,paths.admin,identity().ownerQQ,input);}
 export function retryLurking(input){return requestLurkingRetry(paths.root,paths.admin,input);}

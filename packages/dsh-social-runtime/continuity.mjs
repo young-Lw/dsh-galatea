@@ -24,6 +24,24 @@ const safe=v=>!/(?:密码|密钥|令牌|身份证|住址|病史|性取向|政治
 const fields=(v,names)=>plain(v)&&Object.keys(v).every(k=>names.includes(k));
 const learningSettings={focus:'topicMemoryEnabled',concern:'followupEnabled',habit:'habitLearningEnabled',feeling:'feelingMemoryEnabled',opinion:'interestOpinionsEnabled',correction:'memoryCorrectionEnabled',feedback:'feedbackAdaptiveEnabled',episode:'topicSourceRecallEnabled',relationship:'habitLearningEnabled'};
 const socialFields=[...Object.keys(learningSettings),'delivery'];
+// A confirmed outcome can already be present in focus. Reuse its literal
+// source, or an explicit mutual result from the speaker, never model prose.
+function outcomeEpisode(social,source,{key,botQQ,visible,sourceRecords}){
+ const words=directText(source).trim();
+ if(!words||source.direction!=='in'||source.voice||source.confidential||isForwarded(source)||
+    words.length>60||/[?？\n]|如果|要是|可能|没有|没能|没做|没看|没完|打算|准备|希望|明天|假如|据说|转述|并非|不|别记|的话|就好|才怪|开玩笑/u.test(words))return;
+ const focus=social?.focus;
+ if(key.startsWith('private:')&&focus?.action==='resolve'&&Array.isArray(focus.anchors)&&focus.anchors.includes(source.id)&&typeof focus.topic==='string'&&
+    /(?:完成|办好|通过|成功|写完|看完|做好|弄好|定下|选定|拼好)了/u.test(words)&&words.includes(focus.topic)&&focus.result===words&&/^(?:咱俩|你和我|我和你|我们俩|我们一起)/u.test(words))
+   return {title:focus.topic,result:words,anchors:[source.id]};
+ // Require a named outcome, a specific reciprocal confirmation, and a sent
+ // message from this bot in the same visible thread containing that name.
+ const title=words.match(/^(?:咱俩|你和我|我和你|我们俩|我们一起)(?:一起)?(?:终于)?(?:选定了|定下了|完成了|看完了|做完了|读完了|拼好了|写完了)[《「“]?([\p{L}\p{N}· ]{2,22})[》」”]?[。！!]?$/u)?.[1];
+ if(!title||!botQQ||!source.replyToMessageId)return;
+ const prior=sourceRecords.find(v=>v.direction==='out'&&v.qq===botQQ&&v.messageId===source.replyToMessageId&&
+   v.seq<source.seq&&v.at<=source.at&&visible.some(e=>e.id===v.id)&&directText(v).includes(title));
+ if(prior)return {title,result:words,anchors:[source.id]};
+}
 export const EPISODE_PROTOCOL='episode是可选的本会话共同经历，仅在确有值得以后找回的事时提交，算一类维护。格式{title:"原话短标题≤28字",cause:"原话起因≤60字",result:"已发生结果的完整原话句≤60字",question:"尚未解决问题的原话≤48字",aliases:["原话中的别称，最多3个，每个≤20字"],anchors:["1至4个实际可见消息ID，含本批本人消息"],id:"更新时使用已展示的经历ID",topicId:"可选已展示且有共同来源的话题ID"}。新建时title与anchors必填，更新可省略不变的title，其余按需要省略。各片段逐字来自所引直接发言，至少一段来自本批本人。不要截去否定或条件，也不要把猜测、计划或转发当成结果。续谈已展示的同一经历才用其id，不凭相似词合并。';
 export const CONTINUITY_PROTOCOL=`[连贯相处；同次回复的可选维护，不逐项填写]
 正常台词最重要。确有新信息时，可在已有social_effect内加social，最多选三类变化，通常省略。必须基于本批真实外层发言，不把转发署名、图片旁白或引用当本人自述。字段如下：
@@ -81,6 +99,11 @@ export class Continuity{
   const traceId=diagnosticId??hash([key,sources.map(s=>s.id),social]),trace=(stage,field='all')=>this.diagnostics?.record(stage,{id:traceId,field,origin});
   trace('eligible');
   if(!this.enabled()){trace('ignored_disabled');if(social?.focus?.discussion!==undefined)prepareDiscussionOutcomes(blockedDiscussionReview(social.focus.discussion,'disabled'),{results:this.results,key,id:traceId,origin,actual:sources,operation:learningOperation});return null;}
+  if(origin==='chat'&&this.episodesEnabled()&&source&&sources.length===1&&sources[0].id===source.id&&
+     (social==null||plain(social)&&!Object.hasOwn(social,'episode')&&Object.keys(social).length<3)){
+   const episode=outcomeEpisode(social,source,{key,botQQ,visible,sourceRecords});
+   if(episode)social={...social,episode};
+  }
   // One known nesting alias, then the same scope/source/revision checks apply.
   if(plain(social)&&Object.hasOwn(social,'discussion')&&plain(social.focus)&&!Object.hasOwn(social.focus,'discussion')){const{discussion,...rest}=social;social={...rest,focus:{...social.focus,discussion}};trace('normalized_alias','discussion');}
   if(social===undefined||social===null||plain(social)&&!Object.keys(social).some(k=>k!=='delivery')){

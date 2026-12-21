@@ -49,7 +49,7 @@ function standaloneLife(cfg){
 // profile cache. In WeChat-only mode open the same files, without QQ timers.
 export function companion(cfg,live){
   if(live&&!live.closed)return live;
-  const identity=loadIdentity(cfg.adminRoot,cfg),store=new SocialStore(cfg.root,identity);
+  const identity=loadIdentity(cfg.adminRoot,cfg),store=new SocialStore(cfg.root,{...identity,adminRoot:cfg.adminRoot});
   const renewals=new ContextRenewals(cfg.root,cfg.adminRoot);
   store.contextBoundary=key=>renewals.boundary(key);
   const {seedInterests,life,psyche}=standaloneLife(cfg);
@@ -262,9 +262,10 @@ export async function roleState(rt,b,question,signal){
     表达与偏好:rt.selfMemory.compact(null,null,{styleOnly:true})};
   if(!qq)return {state};
   const total=rt.store.global.relationship(qq).total;
-  state.关系=bondBehavior(total,{owner:qq===rt.identity.ownerQQ});
+  const familiarity=rt.store.familiarity?.('private:'+qq,qq,b);
+  state.关系=bondBehavior(total,{owner:qq===rt.identity.ownerQQ,familiarity});
   if(qq===rt.identity.ownerQQ)state.称呼=rt.identity.ownerAliases;
-  if(asksBond(question,rt.identity.botAliases))return {state,answer:bondReply(total,rt.identity.frozenReply)};
+  if(asksBond(question,rt.identity.botAliases))return {state,answer:bondReply(total,rt.identity.frozenReply,familiarity)};
   const {items,sourcesCurrent}=await fromQQ(rt,qq,question,signal);
   state.另一端=items;
   return {state,sourcesCurrent};

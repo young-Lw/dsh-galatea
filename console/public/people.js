@@ -43,6 +43,11 @@ function renderSocialState(r){
  $('#mood-reason').textContent=reasons[0]??'情绪随经历变化，也会慢慢平复';
  $('#schedule').innerHTML=(life?.schedule??[]).map(e=>`<div class="schedule-item ${esc(e.state==='active'&&life.activity==='睡觉'?'paused':e.state)}"><time>${esc(new Date(e.start).toLocaleTimeString('zh-CN',{timeZone:life.zone,hour:'2-digit',minute:'2-digit'}))}</time><i></i><span>${esc(lifeActivityLabel(e.activity))}${e.detail?'<small class="schedule-detail">'+esc(e.detail)+'</small>':''}</span><small>${e.state==='active'?(life.activity==='睡觉'?'原计划':'正在进行'):e.state==='done'?'已完成':e.state==='missed'?'未完成 / 中断':'稍后'}</small></div>`).join('')||'<p class="muted">本地时序尚未载入。</p>';
 }
+function familiarityMarkup(rows=[]){
+ const items=rows.map(r=>`<li><b>${esc(r.scope.startsWith('group:')?'群 '+r.scope.slice(6):'私聊')} · ${esc(r.stage)}</b>
+ <p>${r.days?'往来跨度 '+r.span+' 天 · 互动 '+r.days+' 天 · 近 28 天 '+r.recent+' 天'+(r.away>=28?' · 已有 '+r.away+' 天没聊':'')+(r.episodes?' · 可核对的共同结果 '+r.episodes+' 件':''):'见过发言，还没有可确认的直接往来。'}</p></li>`).join('');
+ return `<section class="relationship-impressions"><h3>熟悉程度</h3><p class="muted">按实际往来判断，和好感分开。已配对私聊同日只算一天，各群独立。</p>${items?'<ul>'+items+'</ul>':'<p>暂无可核对的往来记录。</p>'}</section>`;
+}
 function relationshipMarkup(relationship){
  if(!relationship)return '';
  const sections=(relationship.scopes??[]).map(({scope,impressions,experiences})=>{
@@ -99,7 +104,7 @@ function renderPeople(rows){
     <span class="person-qq">${person.nickname?'QQ '+number:'未记录昵称'}${person.owner?' <em>主人</em>':''}</span>
     ${person.matchedAlias?`<small>曾用昵称 ${esc(person.matchedAlias)}</small>`:''}
    </span>
-   <span class="person-level">LV${esc(person.level)} · ${esc(person.stage)}</span>
+   <span class="person-level">好感 LV${esc(person.level)} · ${esc(person.stage)}</span>
    <span class="person-open">查看画像</span>
   </button>`;
  }).join('')||'<p class="muted">没有匹配的昵称或 QQ 号。</p>';
@@ -140,8 +145,8 @@ $('#people-list').addEventListener('click',async event=>{
   const {person}=await json('people/'+encodeURIComponent(qq),undefined,request.controller.signal);
   if(personPreview!==request||!personDialog.open)return;
   if(person?.qq!==qq)throw Error('返回的关系记录不匹配，请刷新。');
-  personBody.innerHTML=`<p class="person-detail-stage">${coastMark(qq)}LV${esc(person.level)} · ${esc(person.stage)} · 本级经验 ${esc(person.exp)}/100</p>`+
-   profileMarkup(person)+detailMarkup(person);
+  personBody.innerHTML=`<p class="person-detail-stage">${coastMark(qq)}好感 LV${esc(person.level)} · ${esc(person.stage)} · 本级经验 ${esc(person.exp)}/100</p>`+
+   familiarityMarkup(person.familiarity)+profileMarkup(person)+detailMarkup(person);
  }catch(error){
   if(personPreview===request&&personDialog.open)personBody.textContent=error.message;
  }

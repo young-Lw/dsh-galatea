@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { journalLines } from './history-journal.mjs';
+import {relationshipHistory} from './familiarity.mjs';
 import { bondView, changeBond, judgeInteraction } from './bond.mjs';
 import {GlobalMemory,overlaps,shareableClaim,normalized} from './global-memory.mjs';
 import {isForwarded,directText,inboundSegments} from './inbound-content.mjs';
@@ -54,11 +55,14 @@ export function stripMemoryBlocks(reply) {
 }
 
 export class SocialStore {
-  constructor(root, { ownerQQ = '', botQQ = '' } = {}) {
+  constructor(root, { ownerQQ = '', botQQ = '', adminRoot, botAliases=[] } = {}) {
     this.root = path.resolve(root); this.ownerQQ = ownerQQ; this.botQQ = botQQ;
     safePath(this.root); fs.mkdirSync(this.root, { recursive: true });
     this.cache = new Map();this.results=new LearningResults();
     this.corrections=new MemoryCorrections(this.root);this.global=new GlobalMemory(this.root,{ownerQQ,corrections:this.corrections,results:this.results});
+    this.familiarity=(key,qq,binding)=>relationshipHistory({root:this.root,adminRoot,botQQ,botAliases,
+      continuity:this.continuity,boundary:this.contextBoundary?.(key)},key,qq,binding);
+    this.global.familiarity=this.familiarity;
   }
   dir(key) {
     return conversationPath(this.root, key);
@@ -192,13 +196,13 @@ export class SocialStore {
     item.tail.push(compact); item.tail = item.tail.slice(-200);
     atomicJson(this.file(key, 'recent.json'), item.tail);
   }
-  sent(key, segments, result, {replyToMessageId,cultureTerm,proactive}={}) {
+  sent(key, segments, result, {replyToMessageId,cultureTerm,proactive,statusQuery}={}) {
     const item = this.ensure(key);
     replyToMessageId??=segments.find(s=>s.type==='reply')?.data?.id;
     this.append(key, { id: 'm' + crypto.randomBytes(8).toString('hex'), seq: ++item.count,
       direction: 'out', channel: 'qq', at: Date.now(), qq: this.botQQ, messageId: String(result?.message_id ?? ''),
       ...(proactive&&result?.message_id&&key.startsWith('group:')?{groupOpening:true}:{}),
-      ...(cultureTerm&&result?.message_id?{cultureTerm}:{}),
+      ...(cultureTerm&&result?.message_id?{cultureTerm}:{}),...(statusQuery?{statusQuery:true}:{}),
       text: segments.map(s => s.type === 'reply'?'':s.type === 'text' ? s.data?.text ?? '' : s.type==='record'&&s.data?.transcript?'语音：'+s.data.transcript:`[${s.type}]`).join(''), segments,...(replyToMessageId?{replyToMessageId:String(replyToMessageId)}:{}) });
   }
   interact(key, event,options) {

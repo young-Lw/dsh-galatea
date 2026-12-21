@@ -123,7 +123,7 @@ export class GlobalMemory{
     const p=this.ensure(qq),old=p.relationship,admitted=new Map(sources.map(s=>[s.id,s]));
     if(effect.evidence.some(id=>!admitted.has(id)||admitted.get(id).seq<=(old.cursors?.[scope]??0)))return{applied:false};
     const now=this.now(),day=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Asia/Hong_Kong'}),budget=old.modelBudget?.day===day?{...old.modelBudget}:{day,positive:0,negative:0};
-    let credit=effect.bond,reason=credit>0?'模型判断：更熟悉一些':credit<0?'模型判断：受到冒犯或伤害':'模型判断：关系保持自然';
+    let credit=effect.bond,reason=credit>0?'模型判断：好感增加':credit<0?'模型判断：受到冒犯或伤害':'模型判断：关系保持自然';
     if(!Number.isFinite(credit)||credit<-2||credit>1||!Number.isFinite(effect.confidence)||effect.confidence<MODEL_BOND_POLICY.confidence||effect.confidence>1||!Number.isFinite(effect.mood)||Math.abs(effect.mood)>.08)return{applied:false};
     if(credit>0&&now-(old.lastModelPositiveAt??0)<30*60000){credit=0;reason='模型建议已收到，正向积累冷却中';}
     if(credit>0){credit=Math.min(credit,Math.max(0,3-budget.positive));if(!credit)reason='今日模型正向积累已达3点上限';}
@@ -142,7 +142,7 @@ export class GlobalMemory{
   }
   view(qq,scope,query=''){
     const p=this.ensure(qq);
-    return{qq:p.qq,nickname:p.aliases[0]??'',relationship:bondBehavior(p.relationship.total,{owner:p.qq===this.ownerQQ,group:scope.startsWith('group:')}),
+    return{qq:p.qq,nickname:p.aliases[0]??'',relationship:bondBehavior(p.relationship.total,{owner:p.qq===this.ownerQQ,group:scope.startsWith('group:'),familiarity:this.familiarity?.(scope,qq)}),
       claims:visibleProfileClaims(p,scope,query,this.corrections)};
   }
   search(qqs,scope,query){
