@@ -145,19 +145,20 @@ function serviceIssues(data,services){
  const localQQ=managed&&data.home?.wake?.actions?.includes('start-napcat');
  const qq=data.qqConnection,code=qq?.connection?.errorCode;
  const configure=qq?.configuration?.enabled===false||qq?.configuration?.valid===false;
- const startQQ=localQQ&&!configure&&!services.napcat.portOpen&&!services.napcat.desktop&&
+ const stale=managed&&!host&&!configure&&!services.napcat.ready&&qq?.configuration?.enabled===true&&qq.connection?.fresh===false;
+ const startQQ=localQQ&&!stale&&!configure&&!services.napcat.portOpen&&!services.napcat.desktop&&
    !['AUTH_FAILED','IDENTITY_MISMATCH','IDENTITY_UNAVAILABLE'].includes(code);
  const tts=services.tts;
  const idle=!!tts.engineLabel&&!tts.ready&&!tts.process&&!['error','host-offline'].includes(tts.localState);
  const missing=managed?voice.filter(k=>!services[k]?.ready&&(
     k==='tts'?data.home.voiceEnabled&&!idle&&tts.localState!=='host-offline':data.home.asrEnabled===true)):[];
- return {managed,host,startQQ,localQQ,configure,code,idle,missing,voice};
+ return {managed,host,stale,startQQ,localQQ,configure,code,idle,missing,voice};
 }
 function renderRepairs(data,services){
  const rows=[];
- const {host:hostDown,startQQ,missing}=serviceIssues(data,services);
+ const {host:hostDown,stale,startQQ,missing}=serviceIssues(data,services);
  if(hostDown||!services.napcat.ready){
-  rows.push({title:hostDown?'QQ 宿主未就绪':'QQ 未连接',label:hostDown?'查看聊天宿主':'处理 QQ 连接',target:hostDown?'service-host-title':startQQ?'service-napcat-title':'onebot-url'});
+  rows.push(stale?{title:'QQ 插件状态未更新',label:'检查 DSH 聊天宿主',target:'service-host-title'}:{title:hostDown?'QQ 宿主未就绪':'QQ 未连接',label:hostDown?'查看聊天宿主':'处理 QQ 连接',target:hostDown?'service-host-title':startQQ?'service-napcat-title':'onebot-url'});
  }
  if(missing.length&&!hostDown){
   const pending=missing.some(k=>services[k].process);
@@ -235,11 +236,11 @@ function renderHome(data,services){
  note.hidden=!help;note.textContent=help;
 }
 function renderStation(data,s){
- const {managed,host,startQQ,localQQ,configure,code,idle,missing,voice}=serviceIssues(data,s);
+ const {managed,host,stale,startQQ,localQQ,configure,code,idle,missing,voice}=serviceIssues(data,s);
  const qq=s.napcat.ready&&!host,voiceMissing=missing.length>0;
  const busy=data.job?.state==='running';
  const message=(selector,value)=>{const el=$(selector);if(el.textContent!==value)el.textContent=value;};
- const hint=host?'先启动 DSH，再确认 QQ 连接。':
+ const hint=stale?'请先确认 DSH 中的插件已启动，保留当前 QQ 登录和连接设置。':host?'先启动 DSH，再确认 QQ 连接。':
    qq?'已核对登录账号，可以收发 QQ 消息。':
    configure?'请检查是否已启用 QQ 连接并填写协议端地址。':
    code==='AUTH_FAILED'?'访问令牌未通过，请核对两端令牌。':
@@ -256,7 +257,7 @@ function renderStation(data,s){
    !data.home?.voiceEnabled?'语音回复已关闭，可在声音实验室开启。':'';
  message('#station-qq-note',hint);
  message('#station-voice-note',voiceHint);
- message('#station-host-note',!managed?'由外部程序管理。':host?'请先启动聊天宿主，再检查 QQ 和语音。':'负责聊天、记忆和 QQ 消息收发。');
+ message('#station-host-note',!managed?'由外部程序管理。':stale?'DSH 已启动，尚未收到插件状态。刚启动请稍等，持续无更新时检查是否重复启动了同一部署，再关闭并重新启动 DSH。':host?'请先启动聊天宿主，再检查 QQ 和语音。':'负责聊天、记忆和 QQ 消息收发。');
  message('#service-state-napcat',host?'等待宿主':qq?'QQ 身份已确认':data.qqConnection?.configuration?.enabled===false?'已停用':'未连接');
  for(const key of ['tts','asr']){
   if(managed&&!voice.includes(key))message('#service-state-'+key,'未配置');
@@ -264,13 +265,13 @@ function renderStation(data,s){
  }
  const checking=busy&&data.job.stage;
  const attention=host||!qq||voiceMissing;
- const lead=host?'DSH 未就绪':!qq?'QQ 未连接':voiceMissing?missing.length===2?'语音服务未就绪':missing[0]==='tts'?'语音合成未就绪':'语音识别未就绪':'QQ 已就绪';
+ const lead=stale?'QQ 插件状态未更新':host?'DSH 未就绪':!qq?'QQ 未连接':voiceMissing?missing.length===2?'语音服务未就绪':missing[0]==='tts'?'语音合成未就绪':'语音识别未就绪':'QQ 已就绪';
  message('#station-lead',lead);
  message('#station-tip',checking||(!qq?(host?'先恢复聊天宿主，再核对 QQ 和语音。':'当前无法在 QQ 收发消息。'+(voiceMissing?'语音也需要检查。':'')):voiceMissing?'QQ 文字仍可正常收发，语音请看下方状态。':
    !managed?'本机服务由外部程序管理。':idle?'语音合成按需唤醒。':
    voice.length&&voice.every(k=>s[k].ready)?'QQ 身份已确认，已配置的语音服务均就绪。':'QQ 身份已确认。'));
  $('#station').dataset.state=checking?'busy':attention?'attention':'ready';
- for(const [name,needsHelp] of Object.entries({host,qq:!qq&&!host,voice:voiceMissing})){
+ for(const [name,needsHelp] of Object.entries({host:host||stale,qq:!qq&&!host&&!stale,voice:voiceMissing})){
   $('#station-'+name).dataset.attention=String(needsHelp);
  }
  $('#station-start-qq').hidden=!startQQ||host;

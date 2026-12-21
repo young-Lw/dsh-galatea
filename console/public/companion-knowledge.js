@@ -19,9 +19,9 @@
   const entries = [
     card({
       id:'diagnose-qq', question:'QQ 断线怎么恢复？',title:'检查 QQ 连接',page:'services',pageTitle:'服务与诊断',scope:'当前部署的 QQ 账号',
-      aliases:['QQ 断线了怎么办','怎么重新连接 QQ'],searchTerms:['QQ 断线','QQ 未连接'],
+      aliases:['QQ 已登录但角色不回复','QQ 插件状态未更新','QQ 断线了怎么办','怎么重新连接 QQ'],searchTerms:['QQ 断线','QQ 未连接'],
       controls:{qq:id('service-napcat-title','QQ 连接'),settings:id('station-config','QQ 连接设置')},landing:'qq',
-      explanation:'先看{qq}里的提示。',steps:['本机客户端退出时，启动客户端并登录。','如果提示认证失败，打开{settings}核对地址、账号和令牌。'],note:'显示「QQ 身份已确认」后再回到今日总览。'
+      explanation:'先看{qq}里的提示。',steps:['QQ 已登录但插件状态未更新时，先看 DSH 聊天宿主。刚启动请稍等，持续无更新再检查重复运行的实例并重启 DSH，无需重新登录 QQ。','本机客户端退出时，启动客户端并登录。','如果提示认证失败，打开{settings}核对地址、账号和令牌。'],note:'显示「QQ 身份已确认」后再回到今日总览。'
     }),
     card({
       id:'diagnose-voice',question:'语音服务未启动怎么办？',title:'恢复语音服务',page:'services',pageTitle:'服务与诊断',scope:'本机语音合成与识别',
@@ -695,5 +695,5 @@
     return result('match',[first.entry],focusFor(query,first.entry));
   }
 
-  globalThis.CompanionKnowledge = Object.freeze({revision:116, entries, settings, get, search, rank});
+  globalThis.CompanionKnowledge = Object.freeze({revision:117, entries, settings, get, search, rank});
 })();

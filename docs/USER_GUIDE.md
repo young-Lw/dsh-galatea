@@ -2,7 +2,7 @@
 
 在「Agent 与额度」顶部看当前 QQ 文字回复者。点对应连接的余量行查看更新时间。未上报或读数过期时，剩余量未知。切换规则以确认保存的设置为准。
 
-本手册适用于 Windows 预览版 **1.70.101**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
+本手册适用于 Windows 预览版 **1.70.102**。Galatea 控制台负责设置和查看记录，DeepSeek Harness（DSH）负责运行角色，OneBot 服务负责把消息送到 QQ。三个部分可以分别启动，文字聊天无需语音引擎。
 
 ### 从今日总览检查连接
 
@@ -79,8 +79,8 @@ $lines = @(Get-Content .\SHA256SUMS.txt | Where-Object { $_ -match '^[a-fA-F0-9]
 if ($lines.Count -ne 1) { throw '校验文件中找不到唯一匹配的安装包' }
 $expected = ($lines[0] -split '\s+')[0]
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) { throw '安装包校验失败' }
-Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.101
-Set-Location .\Galatea-1.70.101
+Expand-Archive -LiteralPath $archive -DestinationPath .\Galatea-1.70.102
+Set-Location .\Galatea-1.70.102
 ```
 
 ## 2. 初始化自己的角色
@@ -208,6 +208,10 @@ QQ 私聊里，语音还没发出时，角色会避免反复催你检查。发�
 
 这两页收起问答时，角色停在侧栏，可随时点她提问。先前拖动过角色时会沿用你放的位置。
 
+### QQ 已登录但插件状态未更新
+
+在「服务与诊断」检查 DSH 聊天宿主。刚唤醒时请等插件加载。若状态一直不更新，确认同一部署只运行一份，再关闭并启动 DSH。保留 QQ 登录和原连接设置，不要手动删锁。异常关机后新版会自动接管已释放的运行锁。看到「QQ 身份已确认」后即可收发。
+
 ## 6. 升级或回退
 
 1. 为当前安装保留旧 ZIP 和校验文件。停止正在使用该 profile 的 DSH 与 Galatea 控制台，可在各自启动窗口按 Ctrl+C。备份数据目录、管理目录和当前配置。
@@ -251,7 +255,7 @@ if ($LASTEXITCODE -ne 0) { throw '回退未完成，请查看以上错误' }
 
 在 QQ 私聊发一句普通消息，再问「请调用 social_life 的 state，查一下现在在做什么，不改行程」。核对回答与「生活与心情」的当前活动。若有即将到期的「一定提醒」，可以在「手账」核对送达记录。已完成的生活项目和原有兴趣可分别在「生活与心情」「兴趣与好奇」查看。微信连接单独显示，微信正在重试时也可以继续用 QQ。
 
-Galatea 1.70.101 在 Windows 隔离环境中分别搭配 DSH 0.2.1-rc.2 和 0.3.0-rc.2 验证过上述行为。固定同一插件，只切换宿主时，原私聊可续接，已送达的提醒没有重发。测试使用本地模拟的消息、模型和平台回执。实际账号登录和网络状态仍需在自己的部署中核对。更换插件版本前请保留备份。
+Galatea 1.70.102 在 Windows 隔离环境中分别搭配 DSH 0.2.1-rc.2 和 0.3.0-rc.2 验证过上述行为。固定同一插件，只切换宿主时，原私聊可续接，已送达的提醒没有重发。测试使用本地模拟的消息、模型和平台回执。实际账号登录和网络状态仍需在自己的部署中核对。更换插件版本前请保留备份。
 
 ## 供审阅者复验
 
