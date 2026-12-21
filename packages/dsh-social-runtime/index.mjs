@@ -1796,7 +1796,8 @@ export function installBridge(bridge, cfg = settings()) {
   };
   bridge.mem.readRecent = async (key, count = 12) => {
     const rows = rt.store.recent(key,Math.min(count,12)), revoked = unavailableQQSources(rt.store.root,rt.store.botQQ,key,rows);
-    return rows.filter(row => !revoked.has(row.messageId) && !rt.recallActions.withdrawn(key,row) &&
+    const currentResult=rt.continuity.episodeHistoryFilter(key);
+    return rows.filter(row => currentResult(row) && !revoked.has(row.messageId) && !rt.recallActions.withdrawn(key,row) &&
       automaticHistoryRow(row,rt.store.contextBoundary(key))).map(e => `${e.nickname || e.qq}: ${e.text.slice(0, 600)}`);
   };
   const oldImage = bridge.sendImagePath.bind(bridge);

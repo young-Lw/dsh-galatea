@@ -24,25 +24,76 @@ const safe=v=>!/(?:密码|密钥|令牌|身份证|住址|病史|性取向|政治
 const fields=(v,names)=>plain(v)&&Object.keys(v).every(k=>names.includes(k));
 const learningSettings={focus:'topicMemoryEnabled',concern:'followupEnabled',habit:'habitLearningEnabled',feeling:'feelingMemoryEnabled',opinion:'interestOpinionsEnabled',correction:'memoryCorrectionEnabled',feedback:'feedbackAdaptiveEnabled',episode:'topicSourceRecallEnabled',relationship:'habitLearningEnabled'};
 const socialFields=[...Object.keys(learningSettings),'delivery'];
-// A confirmed outcome can already be present in focus. Reuse its literal
-// source, or an explicit mutual result from the speaker, never model prose.
-function outcomeEpisode(social,source,{key,botQQ,visible,sourceRecords}){
+// The reply chain identifies an occasion. A title alone cannot merge events.
+// Only a literal correction by this speaker can revise a uniquely named event.
+function reconcileOutcome(runtime,social,source,{key,botQQ,visible,sourceRecords,boundary,visibleConcerns}){
  const words=directText(source).trim();
- if(!words||source.direction!=='in'||source.voice||source.confidential||isForwarded(source)||
-    words.length>60||/[?？\n]|如果|要是|可能|没有|没能|没做|没看|没完|打算|准备|希望|明天|假如|据说|转述|并非|不|别记|的话|就好|才怪|开玩笑/u.test(words))return;
+ if(!words||source.direction!=='in'||source.voice||source.confidential||source.private||isForwarded(source)||
+    words.length>60||!safe(words)||/[?？\n]|如果|要是|可能|打算|准备|希望|明天|假如|据说|听说|转述|别记|的话|就好|才怪|开玩笑|别人|他说|她说|朋友说|另一(?:次|件|场|个)|下(?:次|一场)|新的一(?:次|场)/u.test(words))return;
+ const correction=/^(?:不对|更正(?:一下)?|改口|(?:我)?(?:刚才|之前|刚刚)?(?:说错了|记错了|弄错了|搞错了))[，,：:、\s]*/u.test(words);
+ const incomplete=/(?:还差|还缺|只差|尚未|没(?:有)?(?:拼好|完成|办成|办好|做完|做成|弄好|结束|看完|读完|写完|定下|选定)|还没(?:好|完|弄完|拼完|办完)|没完工)/u.test(words);
+ const finished=!incomplete&&!/没有|没能|并非|不|别|还要|不是|好像|大概/u.test(words)&&
+    /(?:完成|办好|办成|通过|成功|写完|看完|读完|做好|做完|弄好|定下|选定|拼好)了/u.test(words);
+ if(!finished&&!incomplete&&!correction)return;
+ if(incomplete&&!correction&&/^(?:他|她|他们|她们|大家|朋友|人家|别人)/u.test(words))return;
+ if(correction&&!incomplete&&!finished&&!/(?:实际|应该|改成|改到|才是|是|换成|没去|取消)/u.test(words))return;
+ const quote=source.replyToMessageId, qq=source.qq, cutoff=source.seq;
+ const opts={key,qq,root:runtime.root,corrections:runtime.corrections,botQQ,now:runtime.now(),boundary,cutoff};
+ const scope=runtime.data.scopes[key], rows=scope?.sharedExperiences??[];
  const focus=social?.focus;
- if(key.startsWith('private:')&&focus?.action==='resolve'&&Array.isArray(focus.anchors)&&focus.anchors.includes(source.id)&&typeof focus.topic==='string'&&
-    /(?:完成|办好|通过|成功|写完|看完|做好|弄好|定下|选定|拼好)了/u.test(words)&&words.includes(focus.topic)&&focus.result===words&&/^(?:咱俩|你和我|我和你|我们俩|我们一起)/u.test(words))
-   return {title:focus.topic,result:words,anchors:[source.id]};
- // Require a named outcome, a specific reciprocal confirmation, and a sent
- // message from this bot in the same visible thread containing that name.
- const title=words.match(/^(?:咱俩|你和我|我和你|我们俩|我们一起)(?:一起)?(?:终于)?(?:选定了|定下了|完成了|看完了|做完了|读完了|拼好了|写完了)[《「“]?([\p{L}\p{N}· ]{2,22})[》」”]?[。！!]?$/u)?.[1];
- if(!title||!botQQ||!source.replyToMessageId)return;
- const prior=sourceRecords.find(v=>v.direction==='out'&&v.qq===botQQ&&v.messageId===source.replyToMessageId&&
-   v.seq<source.seq&&v.at<=source.at&&visible.some(e=>e.id===v.id)&&directText(v).includes(title));
- if(prior)return {title,result:words,anchors:[source.id]};
+ const title=finished&&words.match(/^(?:咱俩|你和我|我和你|我们俩|我们一起)(?:一起)?(?:终于)?(?:选定了|定下了|完成了|办好了|办成了|看完了|做完了|读完了|拼好了|写完了)[《「“]?([\p{L}\p{N}· ]{2,22})[》」”]?[。！!]?$/u)?.[1];
+ const prior=quote&&sourceRecords.find(v=>v.direction==='out'&&v.qq===botQQ&&v.messageId===quote&&
+   v.seq<source.seq&&v.at<=source.at&&visible.some(e=>e.id===v.id));
+ let topic=title&&prior&&directText(prior).includes(title)?title:null;
+ if(!topic&&finished&&key.startsWith('private:')&&focus?.action==='resolve'&&Array.isArray(focus.anchors)&&
+    focus.anchors.includes(source.id)&&typeof focus.topic==='string'&&words.includes(focus.topic)&&focus.result===words&&
+    /^(?:咱俩|你和我|我和你|我们俩|我们一起)/u.test(words))topic=focus.topic;
+ const named=row=>[row.title,...row.aliases].some(name=>words.includes(name));
+ const agreements=runtime.enabled('followupEnabled')?(scope?.concerns??[]).filter(c=>c.qq===qq&&c.agreement?.kind==='mutual'&&
+   c.agreement.botQQ===botQQ&&c.status!=='dropped'&&c.expires>opts.now&&agreementAvailable(c,opts)):[];
+ const dayLabel=words.match(/(?:周|星期)[一二三四五六日天]/u)?.[0];
+ const byDay=c=>!dayLabel||c.text.includes(dayLabel);
+ const possible=title?agreements.filter(c=>byDay(c)&&c.text.includes(title)):[];
+ const paired=quote?agreements.find(c=>c.agreement.own.id===prior?.id):
+   possible.length===1&&visibleConcerns.some(c=>c.id===possible[0].id)?possible[0]:null;
+ if(!topic&&paired&&title&&paired.text.includes(title))topic=title;
+ if(!quote&&possible.length>1)return {ambiguous:true};
+ if(prior&&scope?.concerns?.some(c=>c.agreement?.own?.id===prior.id&&c.qq!==qq))return {ambiguous:true};
+ const active=rows.length?runtime.sharedExperienceOverview(key,{qq,boundary,cutoff}).filter(e=>e.state==='available'&&e.result):[];
+ const matches=[];
+ const previous=sourceRecords.filter(v=>v.direction==='in'&&v.seq<source.seq).at(-1);
+ for(const e of active){
+  const row=rows.find(r=>r.id===e.id);
+  if(row.owner!==qq)continue;
+  const origin=readTopicSource(runtime.root,key,row.sources.find(s=>s.id===row.origin),opts);
+  const target=quote&&(origin?.replyToMessageId===quote||row.duplicates?.some(d=>d.messageId===quote)||
+    row.sources.some(s=>s.qq===qq&&readTopicSource(runtime.root,key,s,opts)?.messageId===quote));
+  const direct=correction&&incomplete&&previous?.id===row.latest&&source.seq-previous.seq<=2;
+  if(quote?!target:!named(row)&&!direct)continue;
+  if(!quote&&dayLabel&&!agreements.some(c=>c.id===row.agreementId&&byDay(c)))continue;
+  if(!quote&&paired&&row.agreementId&&paired.id!==row.agreementId)continue;
+  if(topic&&topic!==row.title&&!row.aliases.includes(topic))continue;
+  matches.push(row);
+ }
+ const changed=correction||incomplete;
+ if(matches.length>1)return {ambiguous:true};
+ if(changed&&!matches.length)return;
+ const old=matches.length===1?matches[0]:null;
+ if(old&&changed&&!named(old)&&!incomplete)return;
+ if(old&&changed&&!named(old)&&!/(?:^|[，,。\s])(?:其实|我|我们|咱俩|还|并|都|刚才|根本|只)*(?:差|缺|没|尚未)/u.test(words))return;
+ if(old&&!changed&&!topic&&!named(old))return;
+ if(old&&!quote&&!changed&&old.result!==words&&!old.pendingOutcome)return;
+ if(old&&quote&&!changed&&!topic&&!old.pendingOutcome&&old.result!==words)return;
+ if(!old&&!topic)return;
+ if(!old&&paired&&!paired.text.includes(topic))return;
+ const event=old?.id;
+ const agreement=old?agreements.find(c=>c.id===old.agreementId)??paired:paired;
+ // A repeat can be far from the previous answer. Direct verified receipts
+ // authorize only this internally constructed revision, never model-supplied IDs.
+ const episode={...(old?{id:event}:{title:topic}),result:words,anchors:[source.id]};
+ return {episode,old,agreement,finished,incomplete,confirmation:prior?.id};
 }
-export const EPISODE_PROTOCOL='episode是可选的本会话共同经历，仅在确有值得以后找回的事时提交，算一类维护。格式{title:"原话短标题≤28字",cause:"原话起因≤60字",result:"已发生结果的完整原话句≤60字",question:"尚未解决问题的原话≤48字",aliases:["原话中的别称，最多3个，每个≤20字"],anchors:["1至4个实际可见消息ID，含本批本人消息"],id:"更新时使用已展示的经历ID",topicId:"可选已展示且有共同来源的话题ID"}。新建时title与anchors必填，更新可省略不变的title，其余按需要省略。各片段逐字来自所引直接发言，至少一段来自本批本人。不要截去否定或条件，也不要把猜测、计划或转发当成结果。续谈已展示的同一经历才用其id，不凭相似词合并。';
+export const EPISODE_PROTOCOL='episode是可选的本会话共同经历，仅在确有值得以后找回的事时提交，算一类维护。格式{title:"原话短标题≤28字",cause:"原话起因≤60字",result:"已发生结果的完整原话句≤60字",question:"尚未解决问题的原话≤48字",aliases:["原话中的别称，最多3个，每个≤20字"],anchors:["1至4个实际可见消息ID，含本批本人消息"],id:"更新时使用已展示的经历ID",topicId:"可选已展示且有共同来源的话题ID"}。新建时title与anchors必填，更新可省略不变的title，其余按需要省略。各片段逐字来自所引直接发言，至少一段来自本批本人。不要截去否定或条件，也不要把猜测、计划或转发当成结果。续谈已展示的同一经历才用其id，不凭相似词合并。同名经历看agreement中的具体安排，无法区分先问哪次；有更正时只按最新说法接话，不能把还差一步当办成。';
 export const CONTINUITY_PROTOCOL=`[连贯相处；同次回复的可选维护，不逐项填写]
 正常台词最重要。确有新信息时，可在已有social_effect内加social，最多选三类变化，通常省略。必须基于本批真实外层发言，不把转发署名、图片旁白或引用当本人自述。字段如下：
 focus:{action:"open/update/resolve/drop/reopen",id:"已有话题ID，open省略",topic:"话题短摘要，可更新标题",anchors:["可见消息ID，更新含本批真实外层消息"],question:"仍未解决的问题，可空",result:"解决结果或结束说明，可省略"}；同一件事用已有id继续，别因改名新建。分清不同人/不同事；关系不明宁可省略，不凭词相似合并。只有明确结果、确认已解决或明确结束才resolve/drop，自己答了一句不等于对方已解决；没续句不等于结束。结束后不再当未完问题，重新提起才reopen。
@@ -77,7 +128,30 @@ export class Continuity{
    return {...options,root:this.root,key,topics:s?.topics??[],sourceRefs:s?.sourceRefs??{},corrections:this.corrections,now:this.now(),retentionDays:this.config().topicRetentionDays};
   }
   sharedExperienceSelection(key,options){
-   return this.episodesEnabled()?selectEpisodes(this.data.scopes[key]?.sharedExperiences,this.episodeOptions(key,options)):[];
+   if(!this.episodesEnabled())return [];
+   const rows=this.data.scopes[key]?.sharedExperiences;
+   const chosen=selectEpisodes(rows,this.episodeOptions(key,options));
+   if(chosen.length&&options?.qq&&this.enabled('followupEnabled')){
+    const agreements=this.agreementOverview(key,{qq:options.qq,boundary:options.boundary,cutoff:options.cutoff});
+    for(const e of chosen){
+     const row=rows.find(v=>v.id===e.id&&v.owner===options.qq);
+     const plan=agreements.find(c=>c.id===row?.agreementId);
+     if(plan)e.agreement=plan.text;
+    }
+   }
+   return chosen;
+  }
+  episodeHistoryFilter(key){
+   const ids=new Set(),messages=new Set();
+   for(const row of this.data.scopes[key]?.sharedExperiences??[]){
+    if(row.scope!==key)continue;
+    for(const item of [...(row.previousResults??[]),...(row.duplicates??[])]){
+     if(!item?.id)continue;
+     ids.add(item.id);if(item.messageId)messages.add(item.messageId);
+    }
+   }
+   return row=>!ids.has(row.id)&&!(row.direction==='out'&&
+    (messages.has(row.replyToMessageId)||row.replySourceIds?.some(id=>messages.has(id))));
   }
   sharedExperienceOverview(key,options){
    return this.episodesEnabled()?episodeOverview(this.data.scopes[key]?.sharedExperiences,this.episodeOptions(key,options)):[];
@@ -99,10 +173,16 @@ export class Continuity{
   const traceId=diagnosticId??hash([key,sources.map(s=>s.id),social]),trace=(stage,field='all')=>this.diagnostics?.record(stage,{id:traceId,field,origin});
   trace('eligible');
   if(!this.enabled()){trace('ignored_disabled');if(social?.focus?.discussion!==undefined)prepareDiscussionOutcomes(blockedDiscussionReview(social.focus.discussion,'disabled'),{results:this.results,key,id:traceId,origin,actual:sources,operation:learningOperation});return null;}
+  let outcome;
   if(origin==='chat'&&this.episodesEnabled()&&source&&sources.length===1&&sources[0].id===source.id&&
-     (social==null||plain(social)&&!Object.hasOwn(social,'episode')&&Object.keys(social).length<3)){
-   const episode=outcomeEpisode(social,source,{key,botQQ,visible,sourceRecords});
-   if(episode)social={...social,episode};
+     (social==null||plain(social))){
+   outcome=reconcileOutcome(this,social,source,{key,botQQ,visible,sourceRecords,boundary,visibleConcerns});
+   if(outcome?.ambiguous){
+    if(plain(social)){social={...social};delete social.episode;if(social.concern?.action==='resolve')delete social.concern;}
+   }else if(outcome?.episode){
+    social={...social,episode:outcome.episode};
+    if(outcome.old)visibleEpisodes=[{id:outcome.old.id,revision:outcome.old.revision}];
+   }
   }
   // One known nesting alias, then the same scope/source/revision checks apply.
   if(plain(social)&&Object.hasOwn(social,'discussion')&&plain(social.focus)&&!Object.hasOwn(social.focus,'discussion')){const{discussion,...rest}=social;social={...rest,focus:{...social.focus,discussion}};trace('normalized_alias','discussion');}
@@ -134,7 +214,9 @@ export class Continuity{
   if(fields(c,['action','id','text','quote','days','agreement'])&&quoted(c.quote)){
    const open=c.action==='open'&&clean(c.text,90)&&safe(c.text)&&Number.isInteger(c.days)&&c.days>=1&&c.days<=14;
    if(open&&Object.hasOwn(c,'agreement')){
-    const target=scope.concerns.find(x=>x.id===(c.id??hash([key,source.qq,c.text]))&&x.qq===source.qq);
+    const target=scope.concerns.find(x=>x.qq===source.qq&&(c.id!==undefined?x.id===c.id:
+      x.text===c.text&&(x.status!=='resolved'||x.agreement?.kind!=='mutual'||
+       c.agreement?.kind!=='mutual'||x.agreement.member.id===c.agreement.member?.id)));
     const shown=target&&visibleConcerns.some(x=>x.id===target.id&&x.qq===target.qq);
     if(origin!=='chat')concernStatus='ignored_disabled';
     else if(c.id!==undefined&&(!target?.agreement||!shown||target.text!==c.text)||target&&target.status!=='open')concernStatus='rejected_stale';
@@ -142,12 +224,12 @@ export class Continuity{
      const options={key,qq:source.qq,botQQ,root:this.root,now:this.now(),boundary,cutoff:Math.max(0,...actual.map(s=>s.seq??0)),corrections:this.corrections};
      const proposal=proposeAgreement(c.agreement,{...options,text:c.text,quote:c.quote,actual,shown:sourceRecords});
      if(proposal.pending)out.agreement={pending:proposal.pending,options:{boundary,cutoff:options.cutoff},
-      id:target?.id??hash([key,source.qq,c.text]),priorThrough:target?.agreement?.through,days:c.days};
+      id:target?.id??hash([key,source.qq,c.text,proposal.pending.member.id]),priorThrough:target?.agreement?.through,days:c.days};
      else concernStatus=proposal.status;
     }
    }else if(open){
     const id=hash([key,source.qq,c.text]);
-    if(scope.concerns.some(x=>x.id===id&&x.agreement))concernStatus='rejected_stale';
+    if(scope.concerns.some(x=>x.qq===source.qq&&x.text===c.text&&x.agreement))concernStatus='rejected_stale';
     else out.concern={id,qq:source.qq,text:c.text,expires:this.now()+Math.min(c.days,this.config().followupMaxDays)*DAY,status:'open',at:this.now(),evidence:out.evidence};
    }else if(['resolve','drop'].includes(c.action)&&!Object.hasOwn(c,'agreement')){
     const prior=scope.concerns.find(x=>x.id===c.id&&x.qq===source.qq);
@@ -182,8 +264,26 @@ export class Continuity{
     const proposal=proposeEpisode(submitted.episode,this.episodeOptions(key,{
      rows:scope.sharedExperiences,qq:source.qq,actual,visible,sourceRecords,visibleEpisodes,visibleTopics,boundary,cutoff
     }));
-    if(!proposal.candidate){trace(proposal.status,field);continue;}
+    if(!proposal.candidate){
+     const old=outcome?.old;
+     if(proposal.status==='unchanged'&&old?.result===directText(source).trim()&&source.seq>old.through){
+      out.repeat={id:old.id,revision:old.revision,receipt:sourceReceipt(key,source),boundary};
+     }
+     trace(proposal.status,field);continue;
+    }
     out.episode=proposal.candidate;
+    if(outcome?.episode){
+     const {record}=out.episode;
+     if(!outcome.old&&outcome.confirmation)record.confirmationId=outcome.confirmation;
+     if(outcome.incomplete)record.pendingOutcome=true;
+     if(outcome.finished)delete record.pendingOutcome;
+     const a=outcome.agreement;
+     if(a){
+      record.agreementId=a.id;
+      out.outcomeBinding={id:a.id,through:a.agreement.through,finished:outcome.finished,incomplete:outcome.incomplete};
+      if(out.closeConcern?.id===a.id)delete out.closeConcern;
+     }
+    }
     out.episodeContext={boundary,cutoff};
    }else if(!this.enabled(learningSettings[field])){trace('ignored_disabled',field);continue;}
    else if(field==='relationship'){
@@ -249,7 +349,7 @@ export class Continuity{
    const prior=s.concerns.find(row=>row.id===id&&row.qq===p.qq);
    const sameSource=s.concerns.find(row=>row.id!==id&&row.qq===p.qq&&row.agreement?.member?.id===agreement?.member.id);
    if(!agreement)trace('rejected_source','concern');
-   else if(sameSource||prior&&(
+   else if(sameSource||s.concerns.some(row=>row.qq===p.qq&&row.text===pending.text&&row.status==='dropped')||prior&&(
     prior.status!=='open'||prior.agreement?.through!==priorThrough||
     (prior.agreement?.through??0)>=agreement.through||prior.agreement?.kind==='mutual'&&agreement.kind!=='mutual'
    ))trace('rejected_stale','concern');
@@ -265,10 +365,36 @@ export class Continuity{
   if(p.focus?.discussion&&p.discussionCorrectionRevision!==this.corrections.revision(p.key,p.focus.participants)){
    s.topics=structuredClone(rollback?.scopes[p.key]?.topics??[]);focusSaved=false;settleDiscussionOutcomes(review,'rejected_stale');trace('rejected_stale','focus');
   }
+  if(p.repeat&&this.episodesEnabled()){
+   // Remember only the secondary source ID so a later correction also retires
+   // echoes of this duplicate. Do not renew the result, revision or retention.
+   const {id,revision,receipt}=p.repeat;
+   const event=readTopicSource(this.root,p.key,receipt,{botQQ:store?.botQQ});
+   const row=s.sharedExperiences?.find(v=>v.id===id&&v.owner===p.qq&&v.revision===revision);
+   const boundary=store?.contextBoundary?.(p.key)??p.repeat.boundary;
+   if(row&&event?.qq===p.qq&&event.seq>row.through&&directText(event).trim()===row.result&&
+      this.sharedExperienceOverview(p.key,{boundary,qq:p.qq}).some(v=>v.id===id&&v.state==='available')){
+    row.duplicates=[...(row.duplicates??[]),{id:event.id,messageId:event.messageId}].slice(-12);
+   }
+  }
   if(p.episode){
    const boundary=store?.contextBoundary?store.contextBoundary(p.key):p.episodeContext.boundary;
    const result=commitEpisode(s.sharedExperiences,p.episode,this.episodeOptions(p.key,{...p.episodeContext,boundary}));
-   if(result.status==='saved')s.sharedExperiences=result.rows;
+   if(result.status==='saved'){
+    s.sharedExperiences=result.rows;
+    const link=p.outcomeBinding, row=p.episode.record;
+    if(link&&this.enabled('followupEnabled')){
+     const c=s.concerns.find(c=>c.qq===p.qq&&c.id===link.id&&c.agreement?.through===link.through);
+     const options={root:this.root,key:p.key,qq:p.qq,now:at,boundary,cutoff:row.through,corrections:this.corrections};
+     if(c&&c.expires>at&&agreementAvailable(c,options)){
+      if(link.finished&&c.status==='open'){
+       Object.assign(c,{status:'resolved',closedAt:at,closingEvidence:[row.latest],closedByEpisode:row.id});
+      }else if(link.incomplete&&c.status==='resolved'&&c.closedByEpisode===row.id){
+       c.status='open';delete c.closedAt;delete c.closingEvidence;delete c.closedByEpisode;
+      }
+     }
+    }
+   }
    else trace(result.status,'episode');
   }
   if(p.relationship){

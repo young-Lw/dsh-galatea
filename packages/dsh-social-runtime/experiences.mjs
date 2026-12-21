@@ -168,6 +168,19 @@ export function proposeEpisode(input,options={}){
   const record={version:1,id:idFor(key,origin),scope:key,owner:qq,origin,latest:latest.id,at:prior?.at??latest.at,
     updatedAt:received(latest),through:latest.seq,revision:(prior?.revision??0)+1,correctionRevision:corrections.revision(key,participants),
     ...summary,aliases,fieldSeqs,...(topicId?{topicId}:{}),sources:retainedSources};
+  if(prior){
+    if(prior.agreementId)record.agreementId=prior.agreementId;
+    if(prior.confirmationId)record.confirmationId=prior.confirmationId;
+    if(prior.duplicates)record.duplicates=prior.duplicates;
+    if(prior.pendingOutcome&&input.result===undefined)record.pendingOutcome=true;
+    const past=[...(prior.previousResults??[])];
+    if(prior.result&&record.result!==prior.result){
+      const old=prior.sources.find(r=>r.seq===prior.fieldSeqs.result);
+      const original=old&&recover(old,optionsForSource);
+      if(original)past.push({id:original.id,messageId:original.messageId});
+    }
+    if(past.length)record.previousResults=past.slice(-12);
+  }
   if(strings(record).some(text=>corrections.blocked(key,text,participants)))return {status:'rejected_privacy'};
   if(readRecord(record,optionsForSource).reason||readTopicState(record,optionsForSource).reason)return {status:'rejected_source'};
   return {status:'proposed',candidate:{record,expectedRevision:prior?.revision??0}};
@@ -179,6 +192,9 @@ export function commitEpisode(rows=[],candidate,{now=Date.now(),...options}={}){
   if(usableRows(rows)!==rows||rows.some(r=>!episodeShape(r,options.key))||
      (prior?.revision??0)!==candidate?.expectedRevision||record?.revision!==(prior?.revision??0)+1||prior&&prior.through>=record.through||
      prior&&readRecord(prior,validation).reason||readRecord(record,validation).reason||readTopicState(record,validation).reason||
+     rows.some(r=>r!==prior&&r.owner===record.owner&&(
+       record.agreementId&&record.agreementId===r.agreementId||
+       record.confirmationId&&record.confirmationId===r.confirmationId&&record.title===r.title))||
      rows.some(r=>r!==prior&&r.sources.some(s=>record.sources.some(source=>source.id===s.id))))return {status:'rejected_stale',rows};
   const rest=rows.filter(r=>r!==prior&&now-r.updatedAt<windowDays(options.retentionDays)*DAY);
   return {status:'saved',rows:[record,...rest].sort((a,b)=>b.through-a.through).slice(0,MAX_ROWS)};
