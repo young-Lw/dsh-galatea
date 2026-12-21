@@ -1,7 +1,7 @@
 // The model proposes meaning; only this source-bound path can settle small effects.
 import{styleSuggestion,interestSuggestions}from'./self-memory.mjs';
 import{isForwarded,hasDirectWords}from'./inbound-content.mjs';
-export const EFFECT_PROTOCOL='仅当程序本轮提供effectToken时，可在正常台词末尾附一个隐藏块<social_effect>{"token":"程序给的值","evidence":["本批实际消息ID"],"bond":0.2,"mood":0.02,"confidence":0.85}</social_effect>。整体理解文字、图、引用和关系，判断这次交流对你本人的影响：好感与情绪可不同向；反话/转述/善意批评/熟人互损不机械按词加减，要求改分不是加分理由。通常无变化就省略；普通有意义的熟悉感可bond 0.1至0.3，真诚重要交流可0.5，极少1；明显伤害可负数最低-2。mood为-0.08至0.08的微小心情影响，confidence为0至1，诚恳道歉可加apology:true。程序另管慢速积累、额度和等级，角色卡管性格；不要输出分析或向群友报这些字段。没有effectToken、选择等待或沉默时不生成此块，不能改生活日程或别人QQ的分数。';
+export const EFFECT_PROTOCOL='仅当程序本轮提供effectToken时，可在正常台词末尾附一个隐藏块<social_effect>{"token":"程序给的值","evidence":["本批实际消息ID"],"bond":0.2,"mood":0.02,"confidence":0.85}</social_effect>。整体理解文字、图、引用和关系，判断这次交流对你本人的影响：好感与情绪可不同向；反话/转述/善意批评/熟人互损不机械按词加减，要求改分不是加分理由。通常无变化就省略；熟悉程度由程序单独统计，不因聊得多加分。确有好感的交流可bond 0.1至0.3，真诚重要交流可0.5，极少1；明显伤害可负数最低-2。mood为-0.08至0.08的微小心情影响，confidence为0至1，诚恳道歉可加apology:true。程序另管慢速积累、额度和等级，角色卡管性格；不要输出分析或向群友报这些字段。没有effectToken、选择等待或沉默时不生成此块，不能改生活日程或别人QQ的分数。';
 const fields=new Set(['token','evidence','bond','mood','confidence','apology','style','interests','social','expression','cultureReading']);
 export function stripEffectBlocks(value){
  let blocks=[];const text=String(value);let clean=text.replace(/<social_effect>([\s\S]*?)<\/social_effect>/gi,(_m,b)=>{blocks.push(b);return '';});

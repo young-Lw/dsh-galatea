@@ -198,7 +198,7 @@ export function weixinGenerator(ctx,cfg,generate,runtime=()=>null){
     }
     if(rt&&qq&&asksBond(question,rt.identity.botAliases)){
       signal.throwIfAborted();
-      return {answer:bondReply(rt.store.global.relationship(qq).total,rt.identity.frozenReply),model:'本机关系记录'};
+      return {answer:bondReply(rt.store.global.relationship(qq).total,rt.identity.frozenReply,rt.store.familiarity?.('private:'+qq,qq,binding)),model:'本机关系记录'};
     }
     const route=modelSelection({ctx,config:cfg.onebot??{}},{controls:loadControls(cfg.adminRoot)??cfg.controls});
     if(!route)throw Error('ILINK_MODEL');

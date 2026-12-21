@@ -2,6 +2,18 @@ import fs from'node:fs';import{safePath}from'../packages/dsh-social-runtime/stor
 import{Continuity}from'../packages/dsh-social-runtime/continuity.mjs';
 import{continuityOn}from'../packages/dsh-social-runtime/continuity-controls.mjs';
 import{MemoryCorrections}from'../packages/dsh-social-runtime/memory-corrections.mjs';
+import {relationshipHistory} from '../packages/dsh-social-runtime/familiarity.mjs';
+import {conversationRoot} from '../packages/dsh-social-runtime/conversation-paths.mjs';
+function familiarityRows(root,identity,qq,{controls,boundary,adminRoot}){
+ try{
+  const continuity=new Continuity(root,{controls});
+  const dir=conversationRoot(root);
+  const groups=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>/^group-[1-9]\d{4,14}$/.test(f)&&fs.existsSync(safePath(dir,f,'members',qq))).map(f=>f.replace('-',':')):[];
+  return ['private:'+qq,...groups].map(key=>({
+    scope:key,...relationshipHistory({...identity,root,adminRoot,continuity,boundary:boundary?.(key)},key,qq)
+  })).filter(row=>row.stage!=='记录不足');
+ }catch{return [];}
+}
 const MAX_RELATIONSHIP_SCOPES=6;
 const cleanName=value=>value.replace(/[\p{Cc}\p{Bidi_Control}]/gu,'').trim().slice(0,60);
 const searchable=value=>value.normalize('NFKC').toLowerCase();
@@ -60,5 +72,5 @@ export function personDetail(root,identity,qq,options={}){
    if(Array.isArray(profile.claims))claims=visibleProfileClaims(profile,'@shared','',new MemoryCorrections(root));
   }
  }catch{}
- return{...row,changes,carry,claims,policy:{mode:'model',...MODEL_BOND_POLICY},relationship:relationshipDetail(root,qq,options)};
+ return{...row,changes,carry,claims,familiarity:familiarityRows(root,identity,qq,options),policy:{mode:'model',...MODEL_BOND_POLICY},relationship:relationshipDetail(root,qq,options)};
 }
