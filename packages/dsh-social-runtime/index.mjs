@@ -28,6 +28,7 @@ import{MemeLibrary}from'./meme-library.mjs';
 import{LearningDiagnostics}from'./learning-diagnostics.mjs';
 import{continuityOn,enabledContinuityProtocol}from'./continuity-controls.mjs';
 import{Continuity,CONTINUITY_PROTOCOL,EPISODE_PROTOCOL,stripSocialState}from'./continuity.mjs';
+import {episodeStatusReply} from './experiences.mjs';
 import{RELATIONSHIP_PROTOCOL}from'./relationship-impressions.mjs';
 import { MemeStore,fetchImage } from './memes.mjs';
 import{prepareIntent,decideIntent,commitIntent,noteIntentWeb,intentDeliveryGate,INTENT_FOOTER}from'./social-intent.mjs';
@@ -1303,6 +1304,7 @@ export class SocialRuntime {
         pending.voiceRecentTexts=[...recent,...current].filter(Boolean).slice(-3);
       }
       pending.cultureGuard=assembled.cultureGuard;
+      if(ordinary&&!job.soft&&!relationship?.frozen)pending.episodeCheck=assembled.episodeCheck;
       if(pending.cultureMaterial){
         const bound=pending.cultureMaterial;
         pending.cultureStillCurrent=()=>{
@@ -1523,6 +1525,18 @@ export class SocialRuntime {
       if(waiting&&!pending?.internalVideo||(pending?.job?.forceReply&&!pending?.reminderReceipt&&/^__SKIP__\s*[。.!！]?$/i.test(effects.clean))){effects.clean='这句我还没接准，你想让我回应哪一部分？';effects.block=null;}
       const publishing=stripPublicationBlocks(effects.clean);
       let { clean, blocks } = stripMemoryBlocks(publishing.clean);
+      if(pending?.episodeCheck&&clean&&!/^__/u.test(clean)&&!actionAlreadyStarted&&!pending.publication?.length&&
+        !pending.voice?.line&&!pending.reminderReceipt&&event.data?.reason?.kind==='done'){
+        const check=pending.episodeCheck;
+        const answer=episodeStatusReply(check,pending.visibleEpisodes,()=>this.continuity.sharedExperienceSelection(key,{
+          query:check.query,qq:pending.source.qq,boundary:this.store.contextBoundary?.(key),cutoff:pending.source.seq,
+          replyMessageId:check.replyMessageId,replyToId:check.replyToId,redirect:this.continuity.episodeHistoryFilter(key).redirect(check.replyMessageId)
+        }));
+        if(answer){
+          clean=answer;
+          effects.block=null;blocks=[];expression.block=null;
+        }
+      }
       // Only a model-requested wait or a near-identical edit can interrupt pacing.
       // Never restart an action or a reply already handed to the transport.
       if(revisable && key.startsWith('private:') && !activity && !job.browserActivity && !proactive &&

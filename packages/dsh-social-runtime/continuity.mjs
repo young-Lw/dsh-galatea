@@ -111,6 +111,7 @@ ${FEEDBACK_PROTOCOL}
 不要为了记录而编信息、总结每句、重复原话。群里分清发言者与被回应对象；先聊对方刚提起、还没人回应的事，话题已结束可沉默。熟人可随意些，生人稍收敛；本人偏好优先于关系分数，亲近不等于可以越界或强行调侃。recentExpression是最近已发回复的说法统计。repeatedStructure提示反复出现的外形，自己判断这轮是否需要；要区分概念、真心回应或纠错时照常表达。用它调整自己的节奏，不能据此推断对方的感受或关系。`;
 export const CONTINUITY_FOOTER='[本轮内部维护] 有实际变化才在正常台词后附同次social_effect，普通闲聊可省略。表达提醒用顶层style；本人更正/相处习惯用social.correction/habit，讨论进展用social.focus及对应discussion，明确接话才用feedback；沿用已有ID和本批来源。外层须有本轮token、evidence:[本批真实ID]、confidence及social，无好感变化可bond:0。未获保存回执不声称已更新，正常接话即可。';
 
+const retiredSubject=(scope,name)=>crypto.createHash('sha256').update(scope+'|'+name.normalize('NFKC').toLowerCase()).digest('hex');
 export class Continuity{
  constructor(root,{now=Date.now,controls=()=>({}),diagnostics,corrections,results}={}){
   this.diagnostics=diagnostics;this.root=root;this.results=results??new LearningResults({now,diagnostics});this.corrections=corrections??new MemoryCorrections(root,{now});
@@ -129,8 +130,19 @@ export class Continuity{
   }
   sharedExperienceSelection(key,options){
    if(!this.episodesEnabled())return [];
-   const rows=this.data.scopes[key]?.sharedExperiences;
-   const chosen=selectEpisodes(rows,this.episodeOptions(key,options));
+   const scope=this.data.scopes[key],rows=scope?.sharedExperiences;
+   const chosen=selectEpisodes(rows,this.episodeOptions(key,{...options,agreements:()=>this.agreementOverview(key,{
+    qq:options?.qq,boundary:options?.boundary,cutoff:options?.cutoff
+   })}));
+   // After eviction we only need a negative signal for an exact progress
+   // question. The marker cannot supply a result, participant or title.
+   if(!chosen.length&&options?.onResolution&&scope?.retiredResults?.length){
+    const name=String(options.query??'').trim().match(/^([^，。！？\n]{2,28}?)(?:后来|最后|现在)(?:怎么样了?|如何了?|有结果了吗)[？?呀呢]*$/u)?.[1];
+    const subject=name&&retiredSubject(key,name);
+    if(subject&&scope.retiredResults.some(item=>item.subject===subject)){
+     options.onResolution({status:'unavailable'});
+    }
+   }
    if(chosen.length&&options?.qq&&this.enabled('followupEnabled')){
     const agreements=this.agreementOverview(key,{qq:options.qq,boundary:options.boundary,cutoff:options.cutoff});
     for(const e of chosen){
@@ -142,16 +154,41 @@ export class Continuity{
    return chosen;
   }
   episodeHistoryFilter(key){
-   const ids=new Set(),messages=new Set();
-   for(const row of this.data.scopes[key]?.sharedExperiences??[]){
-    if(row.scope!==key)continue;
-    for(const item of [...(row.previousResults??[]),...(row.duplicates??[])]){
-     if(!item?.id)continue;
-     ids.add(item.id);if(item.messageId)messages.add(item.messageId);
-    }
+   const scope=this.data.scopes[key],ids=new Set(),messages=new Map();
+   const add=(id,mid,episode)=>{
+    if(!id)return;
+    ids.add(id);
+    if(mid)messages.set(String(mid),episode);
+   };
+   for(const item of scope?.retiredResults??[])add(item.id,item.messageId,item.episode);
+   // Also cover existing installations before their first write on this version.
+   for(const row of scope?.sharedExperiences??[])if(row.scope===key){
+    for(const item of [...(row.previousResults??[]),...(row.duplicates??[])])add(item.id,item.messageId,row.id);
    }
-   return row=>!ids.has(row.id)&&!(row.direction==='out'&&
-    (messages.has(row.replyToMessageId)||row.replySourceIds?.some(id=>messages.has(id))));
+   const keep=row=>!ids.has(row.id)&&!(row.channel!=='browser'&&messages.has(String(row.messageId)))&&
+    !(row.direction==='out'&&(messages.has(row.replyToMessageId)||row.replySourceIds?.some(id=>messages.has(id))));
+   keep.redirect=messageId=>messages.get(String(messageId));
+   return keep;
+  }
+  rememberRetiredResults(key,rows,store){
+   // Persist only provenance, in the same transaction as the correction. An
+   // expired episode must never make its superseded words searchable again.
+   const s=this.data.scopes[key],known=new Set(s.retiredResults?.map(item=>item.id));
+   const remember=(item,episode,title)=>{
+    if(!item?.id||known.has(item.id))return;
+    known.add(item.id);
+    (s.retiredResults??=[]).push({id:item.id,messageId:item.messageId,episode,...(title?{subject:retiredSubject(key,title)}:{})});
+   };
+   for(const row of rows)if(row.scope===key){
+    for(const item of [...(row.previousResults??[]),...(row.duplicates??[])])remember(item,row.id,row.title);
+   }
+   if(!s.retiredResults?.length)return;
+   const index=this.episodeHistoryFilter(key);
+   for(const row of store?.recent?.(key,200)??[]){
+    if(row.direction!=='out')continue;
+    const matches=new Set([row.replyToMessageId,...(row.replySourceIds??[])].map(index.redirect).filter(Boolean));
+    if(matches.size)remember(row,matches.size===1?[...matches][0]:null);
+   }
   }
   sharedExperienceOverview(key,options){
    return this.episodesEnabled()?episodeOverview(this.data.scopes[key]?.sharedExperiences,this.episodeOptions(key,options)):[];
@@ -374,13 +411,16 @@ export class Continuity{
    const boundary=store?.contextBoundary?.(p.key)??p.repeat.boundary;
    if(row&&event?.qq===p.qq&&event.seq>row.through&&directText(event).trim()===row.result&&
       this.sharedExperienceOverview(p.key,{boundary,qq:p.qq}).some(v=>v.id===id&&v.state==='available')){
-    row.duplicates=[...(row.duplicates??[]),{id:event.id,messageId:event.messageId}].slice(-12);
+    row.duplicates=[...(row.duplicates??[]),{id:event.id,messageId:event.messageId}];
+    this.rememberRetiredResults(p.key,[row],store);
+    row.duplicates=row.duplicates.slice(-12);
    }
   }
   if(p.episode){
    const boundary=store?.contextBoundary?store.contextBoundary(p.key):p.episodeContext.boundary;
    const result=commitEpisode(s.sharedExperiences,p.episode,this.episodeOptions(p.key,{...p.episodeContext,boundary}));
    if(result.status==='saved'){
+    this.rememberRetiredResults(p.key,[...(s.sharedExperiences??[]),p.episode.record],store);
     s.sharedExperiences=result.rows;
     const link=p.outcomeBinding, row=p.episode.record;
     if(link&&this.enabled('followupEnabled')){
