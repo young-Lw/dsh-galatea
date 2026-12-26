@@ -4,6 +4,7 @@ import {atomicJson} from './store.mjs';
 import {recentSummary} from './discussion-context.mjs';
 import {trimDiscussion} from './discussion-threads.mjs';
 import {directText,isForwarded} from './inbound-content.mjs';
+import {episodeFollowup} from './experiences.mjs';
 import {selectGroupCulture,conversationReadings} from './group-culture.mjs';
 import {mentionsCultureTerm} from './culture-readings.mjs';
 import {unavailableQQSources} from './user-collections.mjs';
@@ -128,8 +129,18 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   const oldExplicit=quoted.filter(t=>boundary&&(!automatic(t)||!Number.isSafeInteger(t.seq))).map(t=>t.id);
   const notSelected=new Set();
   const ordinaryReply=includeEpisodes&&source?.direction==='in';
-  const sharedExperiences=ordinaryReply
-    ?continuity?.sharedExperienceSelection?.(key,{...topicOptions,onUnselected:()=>notSelected.add('episode')})??[]:[];
+  const replyMessageId=ordinaryReply&&currentSources.length===1&&!isForwarded(source)&&
+    source.replyToMessageId&&!revoked.has(String(source.replyToMessageId))?String(source.replyToMessageId):undefined;
+  const replyContext=ordinaryReply&&source.channel==='qq'&&!source.replyToMessageId&&currentSources.length===1&&
+    !isForwarded(source)&&continuity?.sharedExperienceSelection&&episodeFollowup(source,
+      tail.slice(-6).filter(e=>e.seq<source.seq&&automatic(e)),store.botQQ,
+      query=>continuity.sharedExperienceSelection(key,{...topicOptions,query}));
+  const followupQuery=replyContext?.query;
+  let resolution=replyContext?.unclear?{status:'unclear'}:null;
+  const sharedExperiences=ordinaryReply&&!replyContext?.unclear
+    ?continuity?.sharedExperienceSelection?.(key,{...topicOptions,query:followupQuery||query,replyMessageId,
+      redirect:replyMessageId?currentResult.redirect?.(replyMessageId):undefined,
+      onResolution:v=>{resolution=v;},onUnselected:()=>notSelected.add('episode')})??[]:[];
   const relationshipImpressions=ordinaryReply
     ?continuity?.relationshipSelection?.(key,{...topicOptions,episodes:sharedExperiences,onUnselected:()=>notSelected.add('relationship')})??[]:[];
   const cultureQuery=ordinaryReply&&key.startsWith('group:')&&continuity?.enabled('topicMemoryEnabled')
@@ -146,6 +157,15 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
   const visible={scope:key,self:store.botQQ,current:source?{id:source.id,qq:source.qq,nickname:source.nickname,...(mentioned.size?{mentionsByMessage:Object.fromEntries(mentioned)}:{}),...(currentSources.length>1?{ids:[...currentIds],...(targets.length?{replyToByMessage:Object.fromEntries(currentSources.filter(e=>targetFor(e)).map(e=>[e.id,targetFor(e).id]))}:{})}:{}),...(target?{replyTo:target.id}:{})}:null,
     ...(refresh?memory:{memoryUnchanged:true,...(memory.corrections?.length?{corrections:memory.corrections}:{}),...(memory.correctionStatus?{correctionStatus:memory.correctionStatus}:{})}),
     quoted:quoted.map(t=>makeRow(t,rows.length)),...(oldExplicit.length?{用户本轮所引旧原话:oldExplicit}:{}),recent:rows.map(makeRow),...(continuity?.enabled()!==false&&continuity?{social:continuity.view(key,source?.qq,{...topicOptions,includeSelfMaterials,materialQuery,agreements:ordinaryReply,onUnselected:field=>notSelected.add(field)})}:{}),...(sharedExperiences.length?{sharedExperiences}:{}),...(relationshipImpressions.length?{relationshipImpressions}:{})};
+  if(resolution){
+    visible.episodeGuidance={
+      unclear:'指代不清，先问是哪件事，不替另一位发言人选择场次。',
+      unavailable:'经历依据不可用。只说当前能核实的事实，缺少依据就问对方，不猜结果、感受或来自哪个群。',
+      ambiguous:'同名的不同场次，不能串成一件事。分场说清记录，或先问指哪场。别补写感受或后续。',
+      separate:'分别说明每件事，不把一条当作另一条的后续。',
+      single:'仅按选中场次最后可核实的说法回答。更正取代旧话，不据此推断此后进度或心情。'
+    }[resolution.status];
+  }
   const followup=ordinaryReply&&readForumFollowup&&key.startsWith('private:')&&currentSources.length===1
     ?forumFollowup(directQuery,source,recent,e=>automatic(e)&&!store.corrections?.unavailable&&!store.corrections?.history?.(key,e),readForumFollowup,store.botQQ):null;
   if(followup){
@@ -219,6 +239,7 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     else if(visible.recent.some(e=>e.text.length>140)){const e=visible.recent.find(e=>e.text.length>140);e.text=historyExcerpt(e.text,140);}
     else if(visible.people?.some(p=>p.claims.length)){visible.people.find(p=>p.claims.length).claims.pop();}
     else if(visible.relationshipImpressions?.length>1)visible.relationshipImpressions.pop();
+    else if(visible.sharedExperiences?.length>1&&resolution?.status==='ambiguous')delete visible.sharedExperiences;
     else if(visible.sharedExperiences?.length>1)visible.sharedExperiences.pop();
     else if(visible.groupCulture?.length>1)visible.groupCulture.pop();
     else if(visible.recent.length>6)dropBridgeRow();
@@ -233,11 +254,14 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     else if(visible.sharedExperiences)delete visible.sharedExperiences;
     else if(visible.quoted.some(e=>e.text.length>140)){const e=visible.quoted.find(e=>e.text.length>140);e.text=historyExcerpt(e.text,140);}
     else if(visible.social)delete visible.social;
+    else if(visible.episodeGuidance)delete visible.episodeGuidance;
     else if(visible.recent.length)dropBridgeRow();
     else break;
     value=encode();
   }
   const attachedEpisodes=visible.sharedExperiences??[];
+  const episodeCheck=resolution&&currentSources.length===1&&source.channel==='qq'&&!isForwarded(source)&&
+    !source.voice&&!source.richContent&&!source.media?.images&&{resolution,replyMessageId,replyToId:target?.id,query:followupQuery||directQuery};
   if(visible.relationshipImpressions?.some(row=>row.episodeId&&!attachedEpisodes.some(e=>e.id===row.episodeId))){
     const stillRelevant=continuity.relationshipSelection(key,{...topicOptions,episodes:attachedEpisodes});
     visible.relationshipImpressions=visible.relationshipImpressions.flatMap(row=>stillRelevant.filter(candidate=>candidate.id===row.id));
@@ -293,6 +317,6 @@ export function prepareContext(store,key,{source,sources,query='',checkpoint,max
     }
   }
   return{value,speakerRelation:source&&context.people?.find(p=>p.qq===source.qq)?.relationship,wordingHint,perspective,expression,cultureMaterial,cultureGuard:material,visible,evidence,topicSources:[...tail,...restored].filter(e=>evidence.has(e.id)),topicRecovery:{restored:restored.filter(e=>visible.quoted.some(q=>q.id===e.id)).map(e=>e.id),missing:continuity?.enabled('topicSourceRecallEnabled')!==false?[...focusIds].filter(id=>!tail.some(e=>e.id===id)&&!restored.some(e=>e.id===id)):[]},learningContext:{before:learningBefore,attached:attachedFields(),notSelected:[...notSelected]},legacyLearning:{before:refresh?[...(memory.summary?['summary']:[]),...(memory.state?['summary_state']:[])]:[],attached:[...(visible.summary?['summary']:[]),...(visible.state?['summary_state']:[])]},maintenance:context.maintenance,
-    wordingOpportunity,withdrawnMessageIds:revoked,delivery:{...checkpoint,seq:store.recent(key,1)[0]?.seq??0,memoryHash,turnsSinceMemory:refresh?0:(checkpoint?.turnsSinceMemory??0)+1}};
+    episodeCheck,wordingOpportunity,withdrawnMessageIds:revoked,delivery:{...checkpoint,seq:store.recent(key,1)[0]?.seq??0,memoryHash,turnsSinceMemory:refresh?0:(checkpoint?.turnsSinceMemory??0)+1}};
 }
 export function saveDelivery(store,key,value){atomicJson(store.file(key,'context-delivery.json'),value);}

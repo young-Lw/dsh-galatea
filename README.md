@@ -1,6 +1,6 @@
 ![Galatea · 今天，也想和你聊聊。](screenshots/galatea-cover.png)
 
-**[下载当前预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.105-preview.1/Galatea-Windows-preview.zip)** · [历史版本](https://github.com/young-Lw/dsh-galatea/releases) · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
+**[下载当前预览版](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.106-preview.1/Galatea-Windows-preview.zip)** · [历史版本](https://github.com/young-Lw/dsh-galatea/releases) · [先逛控制台](#先逛控制台) · [接入 QQ](#接入我的-qq) · [微信私聊](docs/USER_GUIDE.md#微信文字私聊)
 
 # Galatea · 伽拉忒亚
 
@@ -89,7 +89,7 @@
 
 ## 先逛控制台
 
-**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.105-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.105-preview.1/SHA256SUMS.txt) · [1.70.105 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.105-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
+**[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.106-preview.1/Galatea-Windows-preview.zip)** · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.106-preview.1/SHA256SUMS.txt) · [1.70.106 发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.106-preview.1) · [老用户升级](docs/USER_GUIDE.md#6-升级或回退)
 
 **DSH 0.3 升级前的版本**　Galatea 1.70.87 配套 DSH 0.2.1-rc.2。[Windows ZIP](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/Galatea-Windows-preview.zip) · [校验文件](https://github.com/young-Lw/dsh-galatea/releases/download/v1.70.87-preview.1/SHA256SUMS.txt) · [发行说明](https://github.com/young-Lw/dsh-galatea/releases/tag/v1.70.87-preview.1) · [浏览所有版本](https://github.com/young-Lw/dsh-galatea/releases)
 

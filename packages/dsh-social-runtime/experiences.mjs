@@ -219,13 +219,56 @@ function projectEpisode(row,topic){
     ...(question&&status!=='resolved'&&status!=='dropped'&&topicThrough<=fieldSeqs.question?{question}:{}),...(status?{status}:{})};
 }
 
-export function selectEpisodes(rows,{query='',replyToId,qq,limit=2,onUnselected,...options}={}){
+const weekday=text=>[...new Set([...String(text??'').matchAll(/(?:星期|周|礼拜)([一二三四五六日天])/gu)].map(m=>'周'+(m[1]==='天'?'日':m[1])))];
+
+function clarification(episodes){
+  const tags=episodes.map(e=>weekday(e.agreement??e.title)).map(days=>days.length===1?days[0]:'');
+  return tags.length===2&&tags.every(Boolean)&&tags[0]!==tags[1]
+    ?'你问的是'+tags[0]+'那场，还是'+tags[1]+'那场？':'你说的是哪一次呀？给我个时间或引用一下当时那句话吧。';
+}
+
+export function episodeFollowup(source,prior,botQQ,select){
+  const text=directText(source).trim();
+  if(!/^(?:我说的是|我问的是|就是|是)?(?:周|星期|礼拜)[一二三四五六日天](?:的)?(?:那|这)?(?:一)?(?:场|次)?[呀啊。！! ]*$/u.test(text))return;
+  const [ask,answer]=prior.slice(-2);
+  const interrupted=()=>prior.some(row=>row.direction==='out'&&row.qq===botQQ&&source.at-row.at<=900000&&
+     /^你问的是周[一二三四五六日]那场，还是周[一二三四五六日]那场？$/u.test(row.text))?{unclear:true}:undefined;
+  if(ask?.direction!=='in'||ask.qq!==source.qq||answer?.direction!=='out'||answer.qq!==botQQ||
+     !ask.messageId||answer.replyToMessageId!==ask.messageId||ask.seq+1!==answer.seq||answer.seq+1!==source.seq||
+     source.at-answer.at>900000||source.at<answer.at||isForwarded(ask)||ask.confidential||ask.private){
+    // A bare weekday cannot transfer a pending question between speakers or
+    // across an intervening exchange. Don't name either original occurrence.
+    return interrupted();
+  }
+  const query=directText(ask);
+  const options=select(query);
+  if(options.length!==2||options[0].title!==options[1].title||answer.text!==clarification(options))return interrupted();
+  return {query:weekday(text)[0]+'那场'+options[0].title+'后来怎么样了？'};
+}
+
+export function selectEpisodes(rows,{query='',replyToId,replyMessageId,redirect,agreements,qq,limit=2,onUnselected,onResolution,...options}={}){
   const cap=Math.max(0,Math.min(Number.isInteger(limit)?limit:2,2));
-  if(!cap||!replyToId&&!String(query).trim())return [];
+  if(!cap||!replyToId&&!replyMessageId&&!String(query).trim())return [];
   const normalized=String(query).slice(0,600).normalize('NFKC').toLowerCase();
   const words=topicTerms(normalized).filter(word=>!COMMON_QUERY_TERMS.has(word));
-  const candidates=usableRows(rows).filter(row=>episodeShape(row,options.key)).map(row=>({row,score:relevance(row,normalized,words,replyToId)}))
+  const valid=usableRows(rows).filter(row=>episodeShape(row,options.key));
+  // A reply identifies an occurrence, even if its old text is suppressed.
+  // Never resolve a missing/revoked target by substituting a namesake.
+  const exact=redirect!==undefined?valid.filter(row=>row.id===redirect):valid.filter(row=>
+    replyToId&&(row.confirmationId===replyToId||row.sources.some(s=>s.id===replyToId))||
+    replyMessageId&&(!replyToId||replyToId.startsWith('quote-'))&&row.sources.some(s=>readTopicSource(options.root,options.key,s,options)?.messageId===replyMessageId));
+  const explicit=redirect!==undefined||exact.length>0;
+  let candidates=(explicit?exact:valid).map(row=>({row,score:explicit?1000:relevance(row,normalized,words,replyToId)}))
     .filter(({score})=>score>0).sort((a,b)=>b.score-a.score||Number(b.row.owner===qq)-Number(a.row.owner===qq)||b.row.through-a.row.through);
+  const named=candidates.some(c=>c.score>=50);
+  const days=weekday(normalized);
+  if(!explicit&&named){
+    candidates=candidates.filter(c=>c.score>=50);
+    if(days.length===1&&agreements){
+      const labels=new Map(agreements().map(v=>[v.id,v.text]));
+      candidates=candidates.filter(({row})=>weekday(labels.get(row.agreementId)??row.title).includes(days[0]));
+    }
+  }
   const selected=[];
   for(const {row} of candidates){
     const read=readRecord(row,options);
@@ -236,6 +279,11 @@ export function selectEpisodes(rows,{query='',replyToId,qq,limit=2,onUnselected,
     const {id,revision,at}=row;
     selected.push({id,revision,at,...projectEpisode(row,topic),
       anchors:read.sources.map(e=>e.id),participants:read.participants});
+  }
+  if(onResolution&&(explicit||named)){
+    const same=selected.length>1&&new Set(selected.map(v=>v.title.normalize('NFKC').toLowerCase())).size===1;
+    const status=!selected.length?'unavailable':same?'ambiguous':selected.length===1?'single':'separate';
+    onResolution({status,explicit,day:days.length===1?days[0]:undefined});
   }
   return selected;
 }
@@ -255,4 +303,31 @@ export function episodeSourcePreview(rows,id,options){
   const read=readRecord(row,options);
   if(read.reason || readTopicState(row,options).reason)return null;
   return {title:row.title,sources:read.sources};
+}
+
+// Limit the factual answer guard to a single, short progress check. An edit,
+// a request to do something or a longer conversation still follows the role.
+export function episodeStatusReply(check,shown,refresh){
+  if(!check)return;
+  if(check.resolution.status==='unclear')return '你说的是哪件事呀？';
+  const question=check.query.trim().normalize('NFKC');
+  if(question.length>55||/[。!！\n]/u.test(question)||
+     !/(?:怎么样|怎样|后来呢|结果呢|进展如何|结果如何|什么结果|还差多少|还差几[个块步]|[\p{L}]{0,2}(?:好|成|完|完成|结束)(?:了没|没有|没|了吗))[了呢呀啊嘛吗吧? ]*$/u.test(question))return;
+  const tags=shown.map(e=>weekday(e.agreement??e.title)).map(days=>days.length===1?days[0]:'');
+  const {status,explicit}=check.resolution;
+  if(status==='separate')return;
+  if(!explicit&&!shown.some(e=>question.includes(e.title))&&status!=='unavailable')return;
+  if(/(?:提醒|帮我|语音|查一下|搜索|顺便|如果|假如|为什么|说错|改成|取消|还有件)/u.test(question))return;
+  const unknown='后来的结果我这边确认不了。你还记得上次说到哪儿了吗？';
+  if(!shown.length||status==='unavailable')return unknown;
+  const fresh=refresh();
+  if(shown.some(row=>!fresh.some(e=>e.id===row.id&&e.revision===row.revision&&e.result===row.result&&e.agreement===row.agreement)))return unknown;
+  if(status==='ambiguous')return clarification(shown);
+  const item=shown[0];
+  if(!item.result)return unknown;
+  if(!explicit&&!tags[0]&&item.revision===1)return;
+  // Only verbatim, short first-party reports. No markup or delivery commands.
+  const words=item.result.replace(/^(?:说错了|记错了|我说错了)[，, ]*/u,'').replace(/[。！!]+$/u,'');
+  if(!/^[\p{L}\p{N}，、,《》· ]{2,56}$/u.test(words))return;
+  return (tags[0]?tags[0]+'那场，':'')+'我记得最后说的是「'+words+'」。';
 }
